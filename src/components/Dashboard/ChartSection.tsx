@@ -204,25 +204,38 @@ const SignalMarker: React.FC<{
     return (
         <g className="signal-marker-group" style={{ pointerEvents: 'none' }}>
             <title>{titleText}</title>
+            {/* Outer glow ring */}
             <circle
                 cx={cx}
                 cy={cy}
-                r={isHovered || isSelected ? 20 : 14}
+                r={isSelected ? 24 : (isHovered ? 20 : 14)}
                 fill="none"
                 stroke={color}
-                strokeWidth={2}
-                opacity={0.3}
+                strokeWidth={isSelected ? 3 : 2}
+                opacity={isSelected ? 0.5 : 0.3}
                 className={(isHovered || isSelected) ? 'animate-signal-pulse' : ''}
             />
+            {/* Middle circle */}
             <circle
                 cx={cx}
                 cy={cy}
-                r={isHovered || isSelected ? 16 : 12}
-                fill={`${color}30`}
+                r={isSelected ? 18 : (isHovered ? 16 : 12)}
+                fill={isSelected ? `${color}50` : `${color}30`}
                 stroke={color}
-                strokeWidth={2}
+                strokeWidth={isSelected ? 3 : 2}
                 style={{ transition: 'all 0.2s ease' }}
             />
+            {/* Inner dot (for selected state) */}
+            {isSelected && (
+                <circle
+                    cx={cx}
+                    cy={cy}
+                    r={6}
+                    fill={color}
+                    opacity={0.9}
+                />
+            )}
+            {/* Arrow icon */}
             <polygon
                 points={isBuy
                     ? `${cx},${cy - 6} ${cx - 5},${cy + 3} ${cx + 5},${cy + 3}`
@@ -557,31 +570,36 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
 
             {/* Selected Signal Tooltip Overlay */}
             <AnimatePresence>
-                {selectedSignal && selectedTooltipPos && (
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.95 }}
-                        transition={{ duration: 0.2 }}
-                        style={{
-                            position: 'absolute',
-                            left: selectedTooltipPos.x + 20, // Offset to right
-                            top: Math.max(10, selectedTooltipPos.y - 100), // Prevent going off top
-                            zIndex: 50,
-                            pointerEvents: 'none'
-                        }}
-                    >
-                        {(() => {
-                            const dataItem = chartData.find(d => d.date === selectedSignal.date);
-                            if (!dataItem) return null;
-                            return (
-                                <div className="bg-slate-900/95 backdrop-blur-md border border-slate-700/50 rounded-lg shadow-xl p-1">
-                                    <TooltipContent data={dataItem} comparisonSymbol={comparisonSymbol} />
-                                </div>
-                            );
-                        })()}
-                    </motion.div>
-                )}
+                {selectedSignal && selectedTooltipPos && (() => {
+                    const dataItem = chartData.find(d => d.date === selectedSignal.date);
+                    if (!dataItem) return null;
+
+                    // Calculate optimal position (to the right if space, otherwise to the left)
+                    const containerRect = chartContainerRef.current?.getBoundingClientRect();
+                    const tooltipWidth = 240; // Approximate width
+                    const leftPosition = selectedTooltipPos.x + 30;
+                    const rightOverflow = containerRect ? leftPosition + tooltipWidth > containerRect.width : false;
+
+                    return (
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.95 }}
+                            transition={{ duration: 0.2 }}
+                            style={{
+                                position: 'absolute',
+                                left: rightOverflow ? selectedTooltipPos.x - tooltipWidth - 30 : leftPosition,
+                                top: Math.max(10, selectedTooltipPos.y - 100),
+                                zIndex: 50,
+                                pointerEvents: 'none'
+                            }}
+                        >
+                            <div className="bg-slate-900/98 backdrop-blur-md border border-slate-600/50 rounded-xl shadow-2xl p-3">
+                                <TooltipContent data={dataItem} comparisonSymbol={comparisonSymbol} />
+                            </div>
+                        </motion.div>
+                    );
+                })()}
             </AnimatePresence>
 
             {/* Main Chart */}

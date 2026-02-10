@@ -715,7 +715,12 @@ function App() {
                   hoveredSignalIndex={hoveredSignalIndex}
                   onHoverSignal={setHoveredSignalIndex}
                   selectedSignal={selectedSignal}
-                  onSelectSignal={setSelectedSignal}
+                  onSelectSignal={(signal) => {
+                    // Toggle selection: if clicking the same signal, deselect it
+                    setSelectedSignal(prev =>
+                      prev?.index === signal.index && prev?.indicator === signal.indicator ? null : signal
+                    );
+                  }}
                 />
 
                 <div className="flex-1 flex flex-col gap-4 min-w-0">

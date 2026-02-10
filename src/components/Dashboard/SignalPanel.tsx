@@ -53,7 +53,7 @@ export const SignalPanel: React.FC<SignalPanelProps> = ({
                             Signal Feed
                         </h4>
                         <p className="text-xs text-slate-500 mt-0.5">
-                            Hover to highlight on chart
+                            Click to view details • Hover to highlight
                         </p>
                     </div>
                 </div>
