@@ -6,6 +6,8 @@ import { ChartSection } from './components/Dashboard/ChartSection';
 import { SignalPanel } from './components/Dashboard/SignalPanel';
 import { StatisticsPanel } from './components/Dashboard/StatisticsPanel';
 import { WatchlistSidebar } from './components/Dashboard/WatchlistSidebar';
+import { PMOPane } from './components/Dashboard/PMOPane';
+import { OscillatorPane } from './components/Dashboard/OscillatorPane';
 import { DateRangeSelector } from './components/UI/DateRangeSelector';
 import { ChartModeToggle } from './components/UI/ChartModeToggle';
 import { ApiKeyModal } from './components/UI/ApiKeyModal';
@@ -69,6 +71,7 @@ function App() {
   const [hoveredSignalIndex, setHoveredSignalIndex] = useState<number | null>(null);
   const [dateRange, setDateRange] = useState<number | null>(null);
   const [chartMode, setChartMode] = useState<'line' | 'candlestick'>('line');
+  const [pmoMethod, setPmoMethod] = useState<'A' | 'B'>('A');
   const [visibility, setVisibility] = useState<ChartVisibility>({
     sma: true,
     wma: false,
@@ -206,6 +209,10 @@ function App() {
     const wma = calculateWMA(prices, 20);
     const ema = calculateEMA(prices, 12);
 
+    // PMO Moving Averages (for Method A)
+    const sma10 = calculateSMA(prices, 10);
+    const sma20_pmo = calculateSMA(prices, 20);
+
     // Oscillators
     const rsi = calculateRSI(prices, 14);
     const macd = calculateMACD(prices, 12, 26, 9);
@@ -303,28 +310,31 @@ function App() {
       }
 
       // ============================================
-      // PMO - Signal Line Crossover + Zero Line
+      // PMO - Two Methods
       // ============================================
 
-      const pmoVal = pmo.pmo[i];
-      const pmoSignal = pmo.signal[i];
-      const prevPmo = i > 0 ? pmo.pmo[i - 1] : NaN;
-      const prevPmoSignal = i > 0 ? pmo.signal[i - 1] : NaN;
+      const sma10Val = sma10[i];
+      const sma20Val = sma20_pmo[i];
+      const prevSma10 = i > 0 ? sma10[i - 1] : NaN;
+      const prevSma20 = i > 0 ? sma20_pmo[i - 1] : NaN;
 
-      // Signal line crossover
-      if (detectCrossAbove(prevPmo, pmoVal, prevPmoSignal, pmoSignal)) {
-        signals.push({ type: 'Buy', reason: 'PMO bullish cross', value: pmoVal, indicator: 'pmo' });
+      // METHOD A: SMA10 crosses SMA20
+      if (detectCrossAbove(prevSma10, sma10Val, prevSma20, sma20Val)) {
+        signals.push({ type: 'Buy', reason: 'PMO: SMA10 crossed above SMA20', value: sma10Val, indicator: 'pmo' });
       }
-      if (detectCrossBelow(prevPmo, pmoVal, prevPmoSignal, pmoSignal)) {
-        signals.push({ type: 'Sell', reason: 'PMO bearish cross', value: pmoVal, indicator: 'pmo' });
+      if (detectCrossBelow(prevSma10, sma10Val, prevSma20, sma20Val)) {
+        signals.push({ type: 'Sell', reason: 'PMO: SMA10 crossed below SMA20', value: sma10Val, indicator: 'pmo' });
       }
 
-      // Zero-line cross
-      if (detectCrossAbove(prevPmo, pmoVal, 0, 0)) {
-        signals.push({ type: 'Buy', reason: 'PMO crossed above 0', value: pmoVal, indicator: 'pmo' });
+      // METHOD B: T10-20 crosses zero line
+      const t1020 = !isNaN(sma10Val) && !isNaN(sma20Val) ? sma10Val - sma20Val : NaN;
+      const prevT1020 = !isNaN(prevSma10) && !isNaN(prevSma20) ? prevSma10 - prevSma20 : NaN;
+
+      if (detectCrossAbove(prevT1020, t1020, 0, 0)) {
+        signals.push({ type: 'Buy', reason: 'PMO: T10-20 crossed above 0', value: t1020, indicator: 'pmo' });
       }
-      if (detectCrossBelow(prevPmo, pmoVal, 0, 0)) {
-        signals.push({ type: 'Sell', reason: 'PMO crossed below 0', value: pmoVal, indicator: 'pmo' });
+      if (detectCrossBelow(prevT1020, t1020, 0, 0)) {
+        signals.push({ type: 'Sell', reason: 'PMO: T10-20 crossed below 0', value: t1020, indicator: 'pmo' });
       }
 
       // ============================================
@@ -529,6 +539,9 @@ function App() {
         pmo: {
           pmo: pmo.pmo[i],
           signal: pmo.signal[i],
+          sma10: sma10[i],
+          sma20: sma20_pmo[i],
+          t1020: !isNaN(sma10[i]) && !isNaN(sma20_pmo[i]) ? sma10[i] - sma20_pmo[i] : NaN,
         },
         ppo: {
           ppo: ppo.ppo[i],
@@ -688,6 +701,35 @@ function App() {
 
                   <ChartLegend visibility={visibility} onToggle={handleVisibilityToggle} />
 
+                  {/* PMO Method Toggle - Only visible when PMO is enabled */}
+                  {visibility.pmo && (
+                    <div className="flex items-center gap-2 px-3 py-1 bg-slate-800/50 rounded-lg border border-slate-700">
+                      <span className="text-xs text-slate-400">PMO:</span>
+                      <div className="flex bg-slate-900/50 rounded p-0.5">
+                        <button
+                          onClick={() => setPmoMethod('A')}
+                          className={`px-2 py-0.5 text-xs font-medium rounded transition-all ${
+                            pmoMethod === 'A'
+                              ? 'bg-blue-500 text-white'
+                              : 'text-slate-400 hover:text-slate-300'
+                          }`}
+                        >
+                          Method A
+                        </button>
+                        <button
+                          onClick={() => setPmoMethod('B')}
+                          className={`px-2 py-0.5 text-xs font-medium rounded transition-all ${
+                            pmoMethod === 'B'
+                              ? 'bg-blue-500 text-white'
+                              : 'text-slate-400 hover:text-slate-300'
+                          }`}
+                        >
+                          Method B
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setShowCompareModal(true)}
@@ -715,12 +757,7 @@ function App() {
                   hoveredSignalIndex={hoveredSignalIndex}
                   onHoverSignal={setHoveredSignalIndex}
                   selectedSignal={selectedSignal}
-                  onSelectSignal={(signal) => {
-                    // Toggle selection: if clicking the same signal, deselect it
-                    setSelectedSignal(prev =>
-                      prev?.index === signal.index && prev?.indicator === signal.indicator ? null : signal
-                    );
-                  }}
+                  onSelectSignal={setSelectedSignal}
                 />
 
                 <div className="flex-1 flex flex-col gap-4 min-w-0">
@@ -743,8 +780,43 @@ function App() {
                         setRawCompareData([]);
                       }}
                       selectedSignal={selectedSignal}
+                      pmoMethod={pmoMethod}
                     />
                   </motion.div>
+
+                  {/* MACD Panel - Shows when MACD is enabled */}
+                  {visibility.macd && (
+                    <motion.div
+                      className="h-[300px] min-h-[200px]"
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.4, delay: 0.15 }}
+                    >
+                      <OscillatorPane
+                        data={processedData}
+                        activeOscillator="MACD"
+                        onOscillatorChange={() => {}}
+                      />
+                    </motion.div>
+                  )}
+
+                  {/* PMO Panel - Shows only when PMO is enabled AND Method B is selected */}
+                  {visibility.pmo && pmoMethod === 'B' && (
+                    <motion.div
+                      className="h-[300px] min-h-[200px]"
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.4, delay: 0.15 }}
+                    >
+                      <PMOPane
+                        data={processedData}
+                        activeOscillator="PMO"
+                        onOscillatorChange={() => {}}
+                        method={pmoMethod}
+                        onMethodChange={setPmoMethod}
+                      />
+                    </motion.div>
+                  )}
                 </div>
               </div>
             </motion.div>

@@ -2,7 +2,7 @@ import { useMemo, useState, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid,
-    Tooltip, ResponsiveContainer, ReferenceLine, Bar, Cell, ReferenceDot
+    Tooltip, ResponsiveContainer, ReferenceLine, Bar, Cell
 } from 'recharts';
 import type { IndicatorData, ChartVisibility, SignalEvent } from '../../types';
 import { ZoomIn, ZoomOut, Maximize2, XCircle } from 'lucide-react';
@@ -17,6 +17,7 @@ interface ChartSectionProps {
     comparisonSymbol?: string | null;
     onRemoveComparison?: () => void;
     selectedSignal?: SignalEvent | null;
+    pmoMethod?: 'A' | 'B';
 }
 
 interface ChartItem extends IndicatorData {
@@ -204,38 +205,25 @@ const SignalMarker: React.FC<{
     return (
         <g className="signal-marker-group" style={{ pointerEvents: 'none' }}>
             <title>{titleText}</title>
-            {/* Outer glow ring */}
             <circle
                 cx={cx}
                 cy={cy}
-                r={isSelected ? 24 : (isHovered ? 20 : 14)}
+                r={isHovered || isSelected ? 20 : 14}
                 fill="none"
                 stroke={color}
-                strokeWidth={isSelected ? 3 : 2}
-                opacity={isSelected ? 0.5 : 0.3}
+                strokeWidth={2}
+                opacity={0.3}
                 className={(isHovered || isSelected) ? 'animate-signal-pulse' : ''}
             />
-            {/* Middle circle */}
             <circle
                 cx={cx}
                 cy={cy}
-                r={isSelected ? 18 : (isHovered ? 16 : 12)}
-                fill={isSelected ? `${color}50` : `${color}30`}
+                r={isHovered || isSelected ? 16 : 12}
+                fill={`${color}30`}
                 stroke={color}
-                strokeWidth={isSelected ? 3 : 2}
+                strokeWidth={2}
                 style={{ transition: 'all 0.2s ease' }}
             />
-            {/* Inner dot (for selected state) */}
-            {isSelected && (
-                <circle
-                    cx={cx}
-                    cy={cy}
-                    r={6}
-                    fill={color}
-                    opacity={0.9}
-                />
-            )}
-            {/* Arrow icon */}
             <polygon
                 points={isBuy
                     ? `${cx},${cy - 6} ${cx - 5},${cy + 3} ${cx + 5},${cy + 3}`
@@ -256,7 +244,8 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
     chartMode = 'line',
     comparisonSymbol,
     onRemoveComparison,
-    selectedSignal
+    selectedSignal,
+    pmoMethod = 'A'
 }) => {
     const chartContainerRef = useRef<HTMLDivElement>(null);
     const [selectedTooltipPos, setSelectedTooltipPos] = useState<{ x: number; y: number } | null>(null);
@@ -473,49 +462,6 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
 
     const zoomPercent = zoomRange ? Math.round(((zoomRange.end - zoomRange.start + 1) / data.length) * 100) : 100;
 
-    // Fix for passive event listener error
-    useEffect(() => {
-        const container = chartContainerRef.current;
-        if (!container) return;
-
-        const onWheel = (e: WheelEvent) => {
-            // e.preventDefault() is called in handleWheel, so we just forward the event
-            // React's SyntheticEvent is different from native Event, so we need to bridge them
-            // or just use native listener for the whole logic.
-            // Re-using handleWheel logic but adapting for native event:
-            if (!zoomRange || data.length === 0) return;
-
-            e.preventDefault();
-
-            const { start, end } = zoomRange;
-            const range = end - start;
-            const minRange = 10;
-            const zoomIn = e.deltaY < 0;
-            const zoomFactor = 0.1;
-
-            if (zoomIn) {
-                const reduction = Math.max(1, Math.floor(range * zoomFactor));
-                const newRange = Math.max(minRange, range - reduction * 2);
-                const center = Math.floor((start + end) / 2);
-                const newStart = Math.max(0, center - Math.floor(newRange / 2));
-                const newEnd = Math.min(data.length - 1, newStart + newRange);
-                setZoomRange({ start: newStart, end: newEnd });
-            } else {
-                const increase = Math.max(1, Math.floor(range * zoomFactor));
-                const newStart = Math.max(0, start - increase);
-                const newEnd = Math.min(data.length - 1, end + increase);
-                setZoomRange({ start: newStart, end: newEnd });
-            }
-        };
-
-        container.addEventListener('wheel', onWheel, { passive: false });
-
-        return () => {
-            container.removeEventListener('wheel', onWheel);
-        };
-    }, [zoomRange, data.length]);
-
-    // ... (rest of render)
     return (
         <div className="relative w-full h-full" ref={chartContainerRef}>
             {/* Comparison Notification */}
@@ -570,41 +516,37 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
 
             {/* Selected Signal Tooltip Overlay */}
             <AnimatePresence>
-                {selectedSignal && selectedTooltipPos && (() => {
-                    const dataItem = chartData.find(d => d.date === selectedSignal.date);
-                    if (!dataItem) return null;
-
-                    // Calculate optimal position (to the right if space, otherwise to the left)
-                    const containerRect = chartContainerRef.current?.getBoundingClientRect();
-                    const tooltipWidth = 240; // Approximate width
-                    const leftPosition = selectedTooltipPos.x + 30;
-                    const rightOverflow = containerRect ? leftPosition + tooltipWidth > containerRect.width : false;
-
-                    return (
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.95 }}
-                            transition={{ duration: 0.2 }}
-                            style={{
-                                position: 'absolute',
-                                left: rightOverflow ? selectedTooltipPos.x - tooltipWidth - 30 : leftPosition,
-                                top: Math.max(10, selectedTooltipPos.y - 100),
-                                zIndex: 50,
-                                pointerEvents: 'none'
-                            }}
-                        >
-                            <div className="bg-slate-900/98 backdrop-blur-md border border-slate-600/50 rounded-xl shadow-2xl p-3">
-                                <TooltipContent data={dataItem} comparisonSymbol={comparisonSymbol} />
-                            </div>
-                        </motion.div>
-                    );
-                })()}
+                {selectedSignal && selectedTooltipPos && (
+                    <motion.div
+                        initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        transition={{ duration: 0.2 }}
+                        style={{
+                            position: 'absolute',
+                            left: selectedTooltipPos.x + 20, // Offset to right
+                            top: Math.max(10, selectedTooltipPos.y - 100), // Prevent going off top
+                            zIndex: 50,
+                            pointerEvents: 'none'
+                        }}
+                    >
+                        {(() => {
+                            const dataItem = chartData.find(d => d.date === selectedSignal.date);
+                            if (!dataItem) return null;
+                            return (
+                                <div className="bg-slate-900/95 backdrop-blur-md border border-slate-700/50 rounded-lg shadow-xl p-1">
+                                    <TooltipContent data={dataItem} comparisonSymbol={comparisonSymbol} />
+                                </div>
+                            );
+                        })()}
+                    </motion.div>
+                )}
             </AnimatePresence>
 
             {/* Main Chart */}
             <div
-                className="w-full h-full min-h-[200px]"
+                className="w-full h-full"
+                onWheel={handleWheel}
                 style={{ cursor: 'grab' }}
             >
                 <ResponsiveContainer width="100%" height="100%">
@@ -671,6 +613,14 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                                 {visibility.sma && <Line type="monotone" dataKey="sma" stroke="#f97316" dot={false} strokeWidth={2} />}
                                 {visibility.wma && <Line type="monotone" dataKey="wma" stroke="#06b6d4" dot={false} strokeWidth={2} />}
                                 {visibility.ema && <Line type="monotone" dataKey="ema" stroke="#a855f7" dot={false} strokeWidth={2} strokeDasharray="5 5" />}
+
+                                {/* PMO Method A: Show SMA10 and SMA20 on main chart */}
+                                {visibility.pmo && pmoMethod === 'A' && (
+                                    <>
+                                        <Line type="monotone" dataKey="pmo.sma10" stroke="#3b82f6" dot={false} strokeWidth={2} name="SMA10" />
+                                        <Line type="monotone" dataKey="pmo.sma20" stroke="#22c55e" dot={false} strokeWidth={2} name="SMA20" />
+                                    </>
+                                )}
                             </>
                         )}
 
@@ -737,8 +687,8 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                         {/* RSI Threshold Lines (30 = oversold, 70 = overbought) */}
                         {!comparisonSymbol && visibility.rsi && (
                             <>
-                                <ReferenceLine yAxisId="right" y={71.4} stroke="#ef4444" strokeDasharray="5 2" strokeOpacity={0.4} label={{ value: 'RSI 70', position: 'insideTopRight', fontSize: 9, fill: '#ef4444' }} />
-                                <ReferenceLine yAxisId="right" y={-71.4} stroke="#22c55e" strokeDasharray="5 2" strokeOpacity={0.4} label={{ value: 'RSI 30', position: 'insideBottomRight', fontSize: 9, fill: '#22c55e' }} />
+                                <ReferenceLine yAxisId="right" y={40} stroke="#ef4444" strokeDasharray="5 2" strokeOpacity={0.4} label={{ value: 'RSI 70', position: 'insideTopRight', fontSize: 9, fill: '#ef4444' }} />
+                                <ReferenceLine yAxisId="right" y={-40} stroke="#22c55e" strokeDasharray="5 2" strokeOpacity={0.4} label={{ value: 'RSI 30', position: 'insideBottomRight', fontSize: 9, fill: '#22c55e' }} />
                             </>
                         )}
 
@@ -783,65 +733,6 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                         {!comparisonSymbol && visibility.obv && (
                             <Line yAxisId="right" type="monotone" dataKey="normalizedObv" stroke="#22c55e" strokeWidth={1.5} dot={false} name="OBV" />
                         )}
-
-                        {/* Selected Signal Dots on Lines */}
-                        {selectedSignal && !comparisonSymbol && (() => {
-                            const selectedData = chartData.find(d => d.date === selectedSignal.date);
-                            if (!selectedData) return null;
-
-                            // Determine which line(s) to highlight based on indicator
-                            const getIndicatorColor = (indicator: string) => {
-                                switch (indicator) {
-                                    case 'sma': return '#f97316';
-                                    case 'wma': return '#06b6d4';
-                                    case 'ema': return '#a855f7';
-                                    case 'bollinger': return '#ec4899';
-                                    case 'envelopes': return '#8b5cf6';
-                                    default: return '#3b82f6';
-                                }
-                            };
-
-                            const getIndicatorValue = (data: ChartItem, indicator: string) => {
-                                switch (indicator) {
-                                    case 'sma': return data.sma;
-                                    case 'wma': return data.wma;
-                                    case 'ema': return data.ema;
-                                    case 'bollinger': return selectedSignal.reason.includes('upper') ? data.bollingerBands?.upper : data.bollingerBands?.lower;
-                                    case 'envelopes': return selectedSignal.reason.includes('upper') ? data.envelopes?.upper : data.envelopes?.lower;
-                                    default: return data.price;
-                                }
-                            };
-
-                            const indicatorValue = getIndicatorValue(selectedData, selectedSignal.indicator);
-                            const indicatorColor = getIndicatorColor(selectedSignal.indicator);
-
-                            return (
-                                <>
-                                    {/* Dot on Price Line (Blue) */}
-                                    <ReferenceDot
-                                        x={selectedData.date}
-                                        y={selectedData.price}
-                                        r={5}
-                                        fill="#3b82f6"
-                                        stroke="#ffffff"
-                                        strokeWidth={2}
-                                        isFront={true}
-                                    />
-                                    {/* Dot on Indicator Line (Colored) */}
-                                    {indicatorValue && !isNaN(indicatorValue) && (
-                                        <ReferenceDot
-                                            x={selectedData.date}
-                                            y={indicatorValue}
-                                            r={5}
-                                            fill={indicatorColor}
-                                            stroke="#ffffff"
-                                            strokeWidth={2}
-                                            isFront={true}
-                                        />
-                                    )}
-                                </>
-                            );
-                        })()}
 
                         {/* Signal Markers */}
                         {!comparisonSymbol && visibility.signals && visibleSignals.map((signal, idx) => (

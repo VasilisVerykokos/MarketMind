@@ -35,8 +35,8 @@ export const SignalPanel: React.FC<SignalPanelProps> = ({
     selectedSignal,
     onSelectSignal
 }) => {
-    // Get recent signals (last 20)
-    const recentSignals = signals.slice(-20).reverse();
+    // Show ALL signals (reversed to show newest first)
+    const recentSignals = [...signals].reverse();
 
     return (
         <aside className="h-full flex flex-col gap-4 w-[320px]">

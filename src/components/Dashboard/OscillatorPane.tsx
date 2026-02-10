@@ -64,20 +64,29 @@ const AllOscillatorsTooltip = ({ active, payload, label }: any) => {
 
 export const OscillatorPane: React.FC<OscillatorPaneProps> = ({ data }) => {
     const [visibility, setVisibility] = useState<OscillatorVisibility>({
-        rsi: true,
+        rsi: false,
         macd: true,
-        pmo: true,
-        ppo: true,
-        roc: true,
-        williamsR: true,
-        stochastic: true,
-        obv: true,
+        pmo: false,
+        ppo: false,
+        roc: false,
+        williamsR: false,
+        stochastic: false,
+        obv: false,
     });
 
     const formatDate = (date: string) => {
         const d = new Date(date);
         return `${d.getMonth() + 1}/${d.getDate()}`;
     };
+
+    // Process MACD data (NO normalization - use actual values)
+    const macdChartData = useMemo(() => {
+        return data.map(d => ({
+            date: d.date,
+            macdLine: d.macd?.macdLine,
+            signalLine: d.macd?.signalLine,
+        }));
+    }, [data]);
 
     // Normalize all oscillator data
     const normalizedData = useMemo(() => {
@@ -152,36 +161,15 @@ export const OscillatorPane: React.FC<OscillatorPaneProps> = ({ data }) => {
 
     return (
         <div className="h-full flex flex-col glass-card overflow-hidden">
-            {/* Legend with toggles */}
-            <div className="flex items-center gap-2 p-2 border-b border-slate-700/50 overflow-x-auto flex-wrap">
-                <span className="text-xs text-slate-400 font-medium mr-1">Indicators:</span>
-                {oscillatorConfig.map((osc) => (
-                    <motion.button
-                        key={osc.key}
-                        onClick={() => toggleVisibility(osc.key)}
-                        className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-all ${visibility[osc.key]
-                            ? 'bg-slate-700/50 text-white'
-                            : 'bg-slate-800/30 text-slate-500'
-                            }`}
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                    >
-                        <div
-                            className="w-3 h-3 rounded-full"
-                            style={{
-                                backgroundColor: visibility[osc.key] ? osc.color : '#64748b',
-                                opacity: visibility[osc.key] ? 1 : 0.3,
-                            }}
-                        />
-                        <span>{osc.label}</span>
-                    </motion.button>
-                ))}
+            {/* Header */}
+            <div className="flex items-center gap-2 p-3 border-b border-slate-700/50">
+                <span className="text-sm text-slate-300 font-semibold">MACD Indicator</span>
             </div>
 
-            {/* Combined Chart */}
+            {/* MACD Chart */}
             <div className="flex-1 p-3">
                 <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={normalizedData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                    <ComposedChart data={macdChartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.1)" vertical={false} />
                         <XAxis
                             dataKey="date"
@@ -192,44 +180,34 @@ export const OscillatorPane: React.FC<OscillatorPaneProps> = ({ data }) => {
                             tickLine={false}
                         />
                         <YAxis
-                            domain={[-100, 100]}
-                            ticks={[-100, -50, 0, 50, 100]}
-                            width={40}
+                            width={50}
                             tick={{ fontSize: 10, fill: '#64748b' }}
                             axisLine={false}
                             tickLine={false}
-                            label={{ value: 'Normalized', angle: -90, position: 'insideLeft', style: { fontSize: 10, fill: '#64748b' } }}
+                            label={{ value: 'MACD Values', angle: -90, position: 'insideLeft', style: { fontSize: 10, fill: '#64748b' } }}
                         />
                         <Tooltip content={<AllOscillatorsTooltip />} />
                         <ReferenceLine y={0} stroke="#64748b" strokeDasharray="3 3" strokeOpacity={0.5} />
-                        <ReferenceLine y={50} stroke="#ef4444" strokeDasharray="2 2" strokeOpacity={0.3} />
-                        <ReferenceLine y={-50} stroke="#22c55e" strokeDasharray="2 2" strokeOpacity={0.3} />
 
-                        {/* All oscillator lines */}
-                        {visibility.rsi && (
-                            <Line type="monotone" dataKey="rsi" stroke="#a855f7" strokeWidth={2} dot={false} name="RSI" />
-                        )}
-                        {visibility.macd && (
-                            <Line type="monotone" dataKey="macd" stroke="#3b82f6" strokeWidth={2} dot={false} name="MACD" />
-                        )}
-                        {visibility.pmo && (
-                            <Line type="monotone" dataKey="pmo" stroke="#06b6d4" strokeWidth={2} dot={false} name="PMO" />
-                        )}
-                        {visibility.ppo && (
-                            <Line type="monotone" dataKey="ppo" stroke="#ec4899" strokeWidth={2} dot={false} name="PPO" />
-                        )}
-                        {visibility.roc && (
-                            <Line type="monotone" dataKey="roc" stroke="#84cc16" strokeWidth={2} dot={false} name="ROC" />
-                        )}
-                        {visibility.williamsR && (
-                            <Line type="monotone" dataKey="williamsR" stroke="#f59e0b" strokeWidth={2} dot={false} name="Williams %R" />
-                        )}
-                        {visibility.stochastic && (
-                            <Line type="monotone" dataKey="stochastic" stroke="#3b82f6" strokeWidth={2} dot={false} name="Stochastic" strokeDasharray="5 5" />
-                        )}
-                        {visibility.obv && (
-                            <Line type="monotone" dataKey="obv" stroke="#22c55e" strokeWidth={2} dot={false} name="OBV" />
-                        )}
+                        {/* MACD Line (Red) */}
+                        <Line
+                            type="monotone"
+                            dataKey="macdLine"
+                            stroke="#ef4444"
+                            strokeWidth={2}
+                            dot={false}
+                            name="MACD"
+                        />
+
+                        {/* Signal Line (Blue) */}
+                        <Line
+                            type="monotone"
+                            dataKey="signalLine"
+                            stroke="#3b82f6"
+                            strokeWidth={2}
+                            dot={false}
+                            name="MACD_EMA9"
+                        />
                     </ComposedChart>
                 </ResponsiveContainer>
             </div>

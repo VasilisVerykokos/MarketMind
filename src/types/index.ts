@@ -25,6 +25,9 @@ export interface IndicatorData extends StockData {
     pmo?: {
         pmo: number;
         signal: number;
+        sma10: number;
+        sma20: number;
+        t1020: number; // Difference between SMA10 and SMA20
     };
     ppo?: {
         ppo: number;
