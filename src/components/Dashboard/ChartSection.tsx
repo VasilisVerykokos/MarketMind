@@ -2,7 +2,7 @@ import { useMemo, useState, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid,
-    Tooltip, ResponsiveContainer, ReferenceLine, Bar, Cell
+    Tooltip, ResponsiveContainer, ReferenceLine, Bar, Cell, ReferenceDot
 } from 'recharts';
 import type { IndicatorData, ChartVisibility, SignalEvent } from '../../types';
 import { ZoomIn, ZoomOut, Maximize2, XCircle } from 'lucide-react';
@@ -783,6 +783,65 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                         {!comparisonSymbol && visibility.obv && (
                             <Line yAxisId="right" type="monotone" dataKey="normalizedObv" stroke="#22c55e" strokeWidth={1.5} dot={false} name="OBV" />
                         )}
+
+                        {/* Selected Signal Dots on Lines */}
+                        {selectedSignal && !comparisonSymbol && (() => {
+                            const selectedData = chartData.find(d => d.date === selectedSignal.date);
+                            if (!selectedData) return null;
+
+                            // Determine which line(s) to highlight based on indicator
+                            const getIndicatorColor = (indicator: string) => {
+                                switch (indicator) {
+                                    case 'sma': return '#f97316';
+                                    case 'wma': return '#06b6d4';
+                                    case 'ema': return '#a855f7';
+                                    case 'bollinger': return '#ec4899';
+                                    case 'envelopes': return '#8b5cf6';
+                                    default: return '#3b82f6';
+                                }
+                            };
+
+                            const getIndicatorValue = (data: ChartItem, indicator: string) => {
+                                switch (indicator) {
+                                    case 'sma': return data.sma;
+                                    case 'wma': return data.wma;
+                                    case 'ema': return data.ema;
+                                    case 'bollinger': return selectedSignal.reason.includes('upper') ? data.bollingerBands?.upper : data.bollingerBands?.lower;
+                                    case 'envelopes': return selectedSignal.reason.includes('upper') ? data.envelopes?.upper : data.envelopes?.lower;
+                                    default: return data.price;
+                                }
+                            };
+
+                            const indicatorValue = getIndicatorValue(selectedData, selectedSignal.indicator);
+                            const indicatorColor = getIndicatorColor(selectedSignal.indicator);
+
+                            return (
+                                <>
+                                    {/* Dot on Price Line (Blue) */}
+                                    <ReferenceDot
+                                        x={selectedData.date}
+                                        y={selectedData.price}
+                                        r={5}
+                                        fill="#3b82f6"
+                                        stroke="#ffffff"
+                                        strokeWidth={2}
+                                        isFront={true}
+                                    />
+                                    {/* Dot on Indicator Line (Colored) */}
+                                    {indicatorValue && !isNaN(indicatorValue) && (
+                                        <ReferenceDot
+                                            x={selectedData.date}
+                                            y={indicatorValue}
+                                            r={5}
+                                            fill={indicatorColor}
+                                            stroke="#ffffff"
+                                            strokeWidth={2}
+                                            isFront={true}
+                                        />
+                                    )}
+                                </>
+                            );
+                        })()}
 
                         {/* Signal Markers */}
                         {!comparisonSymbol && visibility.signals && visibleSignals.map((signal, idx) => (
