@@ -2,7 +2,7 @@ import { useMemo, useState, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid,
-    Tooltip, ResponsiveContainer, ReferenceLine, Bar, Cell
+    Tooltip, ResponsiveContainer, ReferenceLine, ReferenceDot, Bar, Cell
 } from 'recharts';
 import type { IndicatorData, ChartVisibility, SignalEvent } from '../../types';
 import { ZoomIn, ZoomOut, Maximize2, XCircle } from 'lucide-react';
@@ -204,32 +204,71 @@ const SignalMarker: React.FC<{
 
     return (
         <g className="signal-marker-group" style={{ pointerEvents: 'none' }}>
+            <defs>
+                <radialGradient id={`signal-gradient-${signal.index}`}>
+                    <stop offset="0%" stopColor={color} stopOpacity={1} />
+                    <stop offset="100%" stopColor={color} stopOpacity={0.8} />
+                </radialGradient>
+                <filter id={`signal-shadow-${signal.index}`}>
+                    <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor={color} floodOpacity="0.5" />
+                </filter>
+            </defs>
             <title>{titleText}</title>
+
+            {/* Animated pulse ring when hovered/selected */}
+            {(isHovered || isSelected) && (
+                <>
+                    <circle
+                        cx={cx}
+                        cy={cy}
+                        r={20}
+                        fill="none"
+                        stroke={color}
+                        strokeWidth={2}
+                        opacity={0.15}
+                        className="animate-signal-pulse"
+                    />
+                    <circle
+                        cx={cx}
+                        cy={cy}
+                        r={15}
+                        fill="none"
+                        stroke={color}
+                        strokeWidth={1.5}
+                        opacity={0.25}
+                    />
+                </>
+            )}
+
+            {/* Outer ring */}
             <circle
                 cx={cx}
                 cy={cy}
-                r={isHovered || isSelected ? 20 : 14}
-                fill="none"
-                stroke={color}
-                strokeWidth={2}
-                opacity={0.3}
-                className={(isHovered || isSelected) ? 'animate-signal-pulse' : ''}
-            />
-            <circle
-                cx={cx}
-                cy={cy}
-                r={isHovered || isSelected ? 16 : 12}
-                fill={`${color}30`}
+                r={isHovered || isSelected ? 12 : 11}
+                fill="rgba(15, 23, 42, 0.9)"
                 stroke={color}
                 strokeWidth={2}
                 style={{ transition: 'all 0.2s ease' }}
             />
+
+            {/* Inner gradient circle */}
+            <circle
+                cx={cx}
+                cy={cy}
+                r={isHovered || isSelected ? 9 : 8}
+                fill={`url(#signal-gradient-${signal.index})`}
+                filter={`url(#signal-shadow-${signal.index})`}
+                style={{ transition: 'all 0.2s ease' }}
+            />
+
+            {/* Arrow icon */}
             <polygon
                 points={isBuy
-                    ? `${cx},${cy - 6} ${cx - 5},${cy + 3} ${cx + 5},${cy + 3}`
-                    : `${cx},${cy + 6} ${cx - 5},${cy - 3} ${cx + 5},${cy - 3}`
+                    ? `${cx},${cy - 3.5} ${cx - 2.5},${cy + 1.5} ${cx + 2.5},${cy + 1.5}`
+                    : `${cx},${cy + 3.5} ${cx - 2.5},${cy - 1.5} ${cx + 2.5},${cy - 1.5}`
                 }
-                fill={color}
+                fill="white"
+                opacity={0.95}
                 style={{ transition: 'all 0.2s ease' }}
             />
         </g>
@@ -250,6 +289,9 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
     const chartContainerRef = useRef<HTMLDivElement>(null);
     const [selectedTooltipPos, setSelectedTooltipPos] = useState<{ x: number; y: number } | null>(null);
 
+    // Zoom state - MUST be declared before useEffects that use it
+    const [zoomRange, setZoomRange] = useState<{ start: number; end: number } | null>(null);
+
     // Stable handler to prevent infinite loops
     const handlePositionUpdate = useCallback((x: number, y: number) => {
         setSelectedTooltipPos(prev => {
@@ -258,15 +300,35 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
         });
     }, []);
 
-    // Reset tooltip pos when selection clears
+    // Set tooltip position when signal is selected
     useEffect(() => {
         if (!selectedSignal) {
             setSelectedTooltipPos(null);
+            return;
         }
-    }, [selectedSignal]);
 
-    // Zoom state
-    const [zoomRange, setZoomRange] = useState<{ start: number; end: number } | null>(null);
+        // Calculate position based on the selected signal's actual position
+        if (chartContainerRef.current && zoomRange) {
+            const container = chartContainerRef.current;
+            const rect = container.getBoundingClientRect();
+
+            // Calculate where the signal is in the visible data range
+            const signalIndexInRange = selectedSignal.index - zoomRange.start;
+            const totalVisiblePoints = zoomRange.end - zoomRange.start + 1;
+            const relativePosition = signalIndexInRange / totalVisiblePoints;
+
+            // Calculate x position based on signal location (accounting for chart margins)
+            const chartMarginLeft = 60; // Approximate left margin for Y-axis
+            const chartMarginRight = 75; // Approximate right margin for second Y-axis
+            const chartWidth = rect.width - chartMarginLeft - chartMarginRight;
+            const x = chartMarginLeft + (chartWidth * relativePosition);
+
+            // Position in the middle vertically
+            const y = rect.height * 0.5;
+
+            setSelectedTooltipPos({ x, y });
+        }
+    }, [selectedSignal, zoomRange]);
 
     // Initialize zoom range
     useEffect(() => {
@@ -516,31 +578,40 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
 
             {/* Selected Signal Tooltip Overlay */}
             <AnimatePresence>
-                {selectedSignal && selectedTooltipPos && (
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.95 }}
-                        transition={{ duration: 0.2 }}
-                        style={{
-                            position: 'absolute',
-                            left: selectedTooltipPos.x + 20, // Offset to right
-                            top: Math.max(10, selectedTooltipPos.y - 100), // Prevent going off top
-                            zIndex: 50,
-                            pointerEvents: 'none'
-                        }}
-                    >
-                        {(() => {
-                            const dataItem = chartData.find(d => d.date === selectedSignal.date);
-                            if (!dataItem) return null;
-                            return (
-                                <div className="bg-slate-900/95 backdrop-blur-md border border-slate-700/50 rounded-lg shadow-xl p-1">
-                                    <TooltipContent data={dataItem} comparisonSymbol={comparisonSymbol} />
-                                </div>
-                            );
-                        })()}
-                    </motion.div>
-                )}
+                {selectedSignal && selectedTooltipPos && chartContainerRef.current && (() => {
+                    const rect = chartContainerRef.current.getBoundingClientRect();
+                    const tooltipWidth = 250; // Approximate tooltip width
+                    const isNearRightEdge = selectedTooltipPos.x + tooltipWidth + 30 > rect.width;
+
+                    return (
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.95, x: -10 }}
+                            animate={{ opacity: 1, scale: 1, x: 0 }}
+                            exit={{ opacity: 0, scale: 0.95, x: -10 }}
+                            transition={{ duration: 0.2 }}
+                            style={{
+                                position: 'absolute',
+                                // If near right edge, position to the left of the signal
+                                left: isNearRightEdge
+                                    ? selectedTooltipPos.x - tooltipWidth - 30
+                                    : selectedTooltipPos.x + 30,
+                                top: selectedTooltipPos.y + 20,
+                                zIndex: 50,
+                                pointerEvents: 'none'
+                            }}
+                        >
+                            {(() => {
+                                const dataItem = chartData.find(d => d.date === selectedSignal.date);
+                                if (!dataItem) return null;
+                                return (
+                                    <div className="bg-slate-900/95 backdrop-blur-md border border-slate-700/50 rounded-lg shadow-xl p-1">
+                                        <TooltipContent data={dataItem} comparisonSymbol={comparisonSymbol} />
+                                    </div>
+                                );
+                            })()}
+                        </motion.div>
+                    );
+                })()}
             </AnimatePresence>
 
             {/* Main Chart */}
@@ -752,6 +823,141 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                                 )}
                             />
                         ))}
+
+                        {/* Selected Signal Dots - Show exact position on chart lines */}
+                        {selectedSignal && !comparisonSymbol && (() => {
+                            const selectedData = chartData.find(d => d.date === selectedSignal.date);
+
+                            // Debug: log if we can't find the data
+                            if (!selectedData) {
+                                console.log('Selected signal date:', selectedSignal.date);
+                                console.log('Available dates:', chartData.slice(0, 3).map(d => d.date));
+                                return null;
+                            }
+
+                            // Determine indicator value and color based on signal type
+                            let indicatorValue: number | null = null;
+                            let indicatorColor = '#3b82f6'; // default blue
+                            let yAxisId: 'left' | 'right' = 'left';
+
+                            switch (selectedSignal.indicator) {
+                                case 'sma':
+                                    indicatorValue = selectedData.sma || null;
+                                    indicatorColor = '#f97316'; // orange
+                                    break;
+                                case 'wma':
+                                    indicatorValue = selectedData.wma || null;
+                                    indicatorColor = '#06b6d4'; // cyan
+                                    break;
+                                case 'ema':
+                                    indicatorValue = selectedData.ema || null;
+                                    indicatorColor = '#a855f7'; // purple
+                                    break;
+                                case 'bollinger':
+                                    // Use the specific band that was touched/broken
+                                    if (selectedSignal.reason.includes('lower')) {
+                                        indicatorValue = selectedData.bollingerBands?.lower || null;
+                                    } else if (selectedSignal.reason.includes('upper')) {
+                                        indicatorValue = selectedData.bollingerBands?.upper || null;
+                                    }
+                                    indicatorColor = '#ec4899'; // pink
+                                    break;
+                                case 'envelopes':
+                                    // Use the specific envelope that was touched/broken
+                                    if (selectedSignal.reason.includes('lower')) {
+                                        indicatorValue = selectedData.envelopes?.lower || null;
+                                    } else if (selectedSignal.reason.includes('upper')) {
+                                        indicatorValue = selectedData.envelopes?.upper || null;
+                                    }
+                                    indicatorColor = '#8b5cf6'; // purple
+                                    break;
+                                case 'rsi':
+                                    indicatorValue = selectedData.normalizedRsi || null;
+                                    indicatorColor = '#a855f7'; // purple
+                                    yAxisId = 'right';
+                                    break;
+                                case 'macd':
+                                    indicatorValue = selectedData.normalizedMacd || null;
+                                    indicatorColor = '#ef4444'; // red
+                                    yAxisId = 'right';
+                                    break;
+                                case 'pmo':
+                                    if (pmoMethod === 'A') {
+                                        // For Method A, show the SMA lines
+                                        indicatorValue = selectedData.pmo?.sma10 || null;
+                                        indicatorColor = '#3b82f6'; // blue for SMA10
+                                    } else {
+                                        indicatorValue = selectedData.normalizedPmo || null;
+                                        indicatorColor = '#06b6d4'; // cyan
+                                        yAxisId = 'right';
+                                    }
+                                    break;
+                                case 'ppo':
+                                    indicatorValue = selectedData.normalizedPpo || null;
+                                    indicatorColor = '#ec4899'; // pink
+                                    yAxisId = 'right';
+                                    break;
+                                case 'roc':
+                                    indicatorValue = selectedData.normalizedRoc || null;
+                                    indicatorColor = '#84cc16'; // lime
+                                    yAxisId = 'right';
+                                    break;
+                                case 'williamsR':
+                                    indicatorValue = selectedData.normalizedWilliamsR || null;
+                                    indicatorColor = '#f59e0b'; // amber
+                                    yAxisId = 'right';
+                                    break;
+                                case 'stochastic':
+                                    indicatorValue = selectedData.normalizedStochastic || null;
+                                    indicatorColor = '#3b82f6'; // blue
+                                    yAxisId = 'right';
+                                    break;
+                                case 'obv':
+                                    indicatorValue = selectedData.normalizedObv || null;
+                                    indicatorColor = '#22c55e'; // green
+                                    yAxisId = 'right';
+                                    break;
+                            }
+
+                            return (
+                                <>
+                                    {/* Vertical line to highlight signal position */}
+                                    <ReferenceLine
+                                        x={selectedData.date}
+                                        stroke="#fbbf24"
+                                        strokeWidth={2}
+                                        strokeDasharray="5 5"
+                                        opacity={0.6}
+                                    />
+
+                                    {/* Dot on price line - larger and more visible */}
+                                    <ReferenceDot
+                                        x={selectedData.date}
+                                        y={selectedData.price}
+                                        r={8}
+                                        fill="#3b82f6"
+                                        stroke="#ffffff"
+                                        strokeWidth={3}
+                                        yAxisId="left"
+                                        opacity={1}
+                                    />
+
+                                    {/* Dot on indicator line (if applicable) - larger and more visible */}
+                                    {indicatorValue !== null && !isNaN(indicatorValue) && (
+                                        <ReferenceDot
+                                            x={selectedData.date}
+                                            y={indicatorValue}
+                                            r={8}
+                                            fill={indicatorColor}
+                                            stroke="#ffffff"
+                                            strokeWidth={3}
+                                            yAxisId={yAxisId}
+                                            opacity={1}
+                                        />
+                                    )}
+                                </>
+                            );
+                        })()}
                     </ComposedChart>
                 </ResponsiveContainer>
             </div>

@@ -69,6 +69,18 @@ function App() {
   // UI State
   const [selectedSignal, setSelectedSignal] = useState<SignalEvent | null>(null);
   const [hoveredSignalIndex, setHoveredSignalIndex] = useState<number | null>(null);
+
+  // Handle signal selection with toggle behavior
+  const handleSelectSignal = useCallback((signal: SignalEvent) => {
+    setSelectedSignal(prev => {
+      // If clicking the same signal, deselect it
+      if (prev?.index === signal.index && prev?.indicator === signal.indicator) {
+        return null;
+      }
+      // Otherwise, select the new signal
+      return signal;
+    });
+  }, []);
   const [dateRange, setDateRange] = useState<number | null>(null);
   const [chartMode, setChartMode] = useState<'line' | 'candlestick'>('line');
   const [pmoMethod, setPmoMethod] = useState<'A' | 'B'>('A');
@@ -757,7 +769,7 @@ function App() {
                   hoveredSignalIndex={hoveredSignalIndex}
                   onHoverSignal={setHoveredSignalIndex}
                   selectedSignal={selectedSignal}
-                  onSelectSignal={setSelectedSignal}
+                  onSelectSignal={handleSelectSignal}
                 />
 
                 <div className="flex-1 flex flex-col gap-4 min-w-0">
