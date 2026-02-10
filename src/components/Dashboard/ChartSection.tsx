@@ -460,6 +460,49 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
 
     const zoomPercent = zoomRange ? Math.round(((zoomRange.end - zoomRange.start + 1) / data.length) * 100) : 100;
 
+    // Fix for passive event listener error
+    useEffect(() => {
+        const container = chartContainerRef.current;
+        if (!container) return;
+
+        const onWheel = (e: WheelEvent) => {
+            // e.preventDefault() is called in handleWheel, so we just forward the event
+            // React's SyntheticEvent is different from native Event, so we need to bridge them
+            // or just use native listener for the whole logic.
+            // Re-using handleWheel logic but adapting for native event:
+            if (!zoomRange || data.length === 0) return;
+
+            e.preventDefault();
+
+            const { start, end } = zoomRange;
+            const range = end - start;
+            const minRange = 10;
+            const zoomIn = e.deltaY < 0;
+            const zoomFactor = 0.1;
+
+            if (zoomIn) {
+                const reduction = Math.max(1, Math.floor(range * zoomFactor));
+                const newRange = Math.max(minRange, range - reduction * 2);
+                const center = Math.floor((start + end) / 2);
+                const newStart = Math.max(0, center - Math.floor(newRange / 2));
+                const newEnd = Math.min(data.length - 1, newStart + newRange);
+                setZoomRange({ start: newStart, end: newEnd });
+            } else {
+                const increase = Math.max(1, Math.floor(range * zoomFactor));
+                const newStart = Math.max(0, start - increase);
+                const newEnd = Math.min(data.length - 1, end + increase);
+                setZoomRange({ start: newStart, end: newEnd });
+            }
+        };
+
+        container.addEventListener('wheel', onWheel, { passive: false });
+
+        return () => {
+            container.removeEventListener('wheel', onWheel);
+        };
+    }, [zoomRange, data.length]);
+
+    // ... (rest of render)
     return (
         <div className="relative w-full h-full" ref={chartContainerRef}>
             {/* Comparison Notification */}
@@ -543,8 +586,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
 
             {/* Main Chart */}
             <div
-                className="w-full h-full"
-                onWheel={handleWheel}
+                className="w-full h-full min-h-[200px]"
                 style={{ cursor: 'grab' }}
             >
                 <ResponsiveContainer width="100%" height="100%">

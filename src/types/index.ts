@@ -72,7 +72,7 @@ export interface SignalEvent {
     type: 'Buy' | 'Sell';
     reason: string;
     indicatorValue?: number;
-    indicator: 'sma' | 'wma' | 'ema' | 'bollinger' | 'rsi' | 'macd' | 'pmo' | 'ppo' | 'roc' | 'williamsR' | 'stochastic' | 'obv';
+    indicator: 'sma' | 'wma' | 'ema' | 'bollinger' | 'envelopes' | 'rsi' | 'macd' | 'pmo' | 'ppo' | 'roc' | 'williamsR' | 'stochastic' | 'obv';
 }
 
 export interface ChartVisibility {
@@ -81,7 +81,7 @@ export interface ChartVisibility {
     wma: boolean;
     ema: boolean;
 
-    // Bands
+    // Bands & Envelopes
     bollinger: boolean;
     envelopes: boolean;
 

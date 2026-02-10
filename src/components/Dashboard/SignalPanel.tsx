@@ -124,7 +124,7 @@ export const SignalPanel: React.FC<SignalPanelProps> = ({
                                 })}
                             </motion.div>
                         ) : (
-                            <div className="text-center py-8 text-slate-500 text-sm">No signals detected</div>
+                            <div className="text-center py-8 text-slate-500 text-sm">No signals detected for current index</div>
                         )}
                     </AnimatePresence>
                 </div>

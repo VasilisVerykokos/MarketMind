@@ -73,8 +73,8 @@ function App() {
     sma: true,
     wma: false,
     ema: false,
-    bollinger: false,
-    envelopes: false,
+    bollinger: true,  // Enable Bollinger by default
+    envelopes: true,  // Enable Envelopes by default
     rsi: false,
     macd: false,
     pmo: false,
@@ -231,7 +231,7 @@ function App() {
         type: 'Buy' | 'Sell';
         reason: string;
         value?: number;
-        indicator: 'sma' | 'wma' | 'ema' | 'bollinger' | 'rsi' | 'macd' | 'pmo' | 'ppo' | 'roc' | 'williamsR' | 'stochastic' | 'obv';
+        indicator: 'sma' | 'wma' | 'ema' | 'bollinger' | 'envelopes' | 'rsi' | 'macd' | 'pmo' | 'ppo' | 'roc' | 'williamsR' | 'stochastic' | 'obv';
       }> = [];
 
       // Previous values for crossover detection
@@ -370,31 +370,62 @@ function App() {
       // BOLLINGER BANDS - Touch/Break Logic
       // ============================================
 
-      const prevUpper = i > 0 ? bollinger.upper[i - 1] : NaN;
-      const prevLower = i > 0 ? bollinger.lower[i - 1] : NaN;
+      const prevBBUpper = i > 0 ? bollinger.upper[i - 1] : NaN;
+      const prevBBLower = i > 0 ? bollinger.lower[i - 1] : NaN;
 
-      // Reversal up: Touch lower but don't close below
+      // RULE 1: Touch lower band but don't break → BUY (reversal signal)
       if (d.low <= bollinger.lower[i] && d.price >= bollinger.lower[i]) {
-        if (prevClose > prevLower) { // Avoid repeated triggers
-          signals.push({ type: 'Buy', reason: 'BB lower band reversal', value: bollinger.lower[i], indicator: 'bollinger' });
+        if (prevClose > prevBBLower) { // Avoid repeated triggers
+          signals.push({ type: 'Buy', reason: 'BB: Touched lower band (reversal)', value: bollinger.lower[i], indicator: 'bollinger' });
         }
       }
 
-      // Reversal down: Touch upper but don't close above
+      // RULE 2: Touch upper band but don't break → SELL (reversal signal)
       if (d.high >= bollinger.upper[i] && d.price <= bollinger.upper[i]) {
-        if (prevClose < prevUpper) {
-          signals.push({ type: 'Sell', reason: 'BB upper band reversal', value: bollinger.upper[i], indicator: 'bollinger' });
+        if (prevClose < prevBBUpper) {
+          signals.push({ type: 'Sell', reason: 'BB: Touched upper band (reversal)', value: bollinger.upper[i], indicator: 'bollinger' });
         }
       }
 
-      // Breakout up: Close above upper
-      if (detectCrossAbove(prevClose, d.price, prevUpper, bollinger.upper[i])) {
-        signals.push({ type: 'Buy', reason: 'BB breakout above upper', value: bollinger.upper[i], indicator: 'bollinger' });
+      // RULE 3: Break ABOVE upper band → BUY (trend continuation)
+      if (detectCrossAbove(prevClose, d.price, prevBBUpper, bollinger.upper[i])) {
+        signals.push({ type: 'Buy', reason: 'BB: Broke above upper band (bullish trend)', value: bollinger.upper[i], indicator: 'bollinger' });
       }
 
-      // Breakdown: Close below lower
-      if (detectCrossBelow(prevClose, d.price, prevLower, bollinger.lower[i])) {
-        signals.push({ type: 'Sell', reason: 'BB breakdown below lower', value: bollinger.lower[i], indicator: 'bollinger' });
+      // RULE 4: Break BELOW lower band → SELL (trend continuation)
+      if (detectCrossBelow(prevClose, d.price, prevBBLower, bollinger.lower[i])) {
+        signals.push({ type: 'Sell', reason: 'BB: Broke below lower band (bearish trend)', value: bollinger.lower[i], indicator: 'bollinger' });
+      }
+
+      // ============================================
+      // MOVING AVERAGE ENVELOPES - Touch/Break Logic
+      // ============================================
+
+      const prevEnvUpper = i > 0 ? envelopes.upper[i - 1] : NaN;
+      const prevEnvLower = i > 0 ? envelopes.lower[i - 1] : NaN;
+
+      // RULE 1: Touch lower envelope but don't break → BUY (reversal signal)
+      if (d.low <= envelopes.lower[i] && d.price >= envelopes.lower[i]) {
+        if (prevClose > prevEnvLower) { // Avoid repeated triggers
+          signals.push({ type: 'Buy', reason: 'Envelope: Touched lower band (reversal)', value: envelopes.lower[i], indicator: 'envelopes' });
+        }
+      }
+
+      // RULE 2: Touch upper envelope but don't break → SELL (reversal signal)
+      if (d.high >= envelopes.upper[i] && d.price <= envelopes.upper[i]) {
+        if (prevClose < prevEnvUpper) {
+          signals.push({ type: 'Sell', reason: 'Envelope: Touched upper band (reversal)', value: envelopes.upper[i], indicator: 'envelopes' });
+        }
+      }
+
+      // RULE 3: Break ABOVE upper envelope → BUY (trend continuation)
+      if (detectCrossAbove(prevClose, d.price, prevEnvUpper, envelopes.upper[i])) {
+        signals.push({ type: 'Buy', reason: 'Envelope: Broke above upper band (bullish trend)', value: envelopes.upper[i], indicator: 'envelopes' });
+      }
+
+      // RULE 4: Break BELOW lower envelope → SELL (trend continuation)
+      if (detectCrossBelow(prevClose, d.price, prevEnvLower, envelopes.lower[i])) {
+        signals.push({ type: 'Sell', reason: 'Envelope: Broke below lower band (bearish trend)', value: envelopes.lower[i], indicator: 'envelopes' });
       }
 
       // ============================================
@@ -528,10 +559,12 @@ function App() {
     return { processedData: processed, signals: signalEvents };
   }, [deferredFilteredData, rawCompareData, comparisonSymbol]);
 
-  // Filter signals based on visible oscillators
+  // Show ONLY signals from visible indicators
+  // If you toggle SMA on → see only SMA signals
+  // If you toggle Bollinger + Envelopes on → see only those signals
   const filteredSignals = useMemo(() => {
     return signals.filter(signal => {
-      // Always show signals if the corresponding oscillator is visible
+      // Check if the indicator that produced this signal is currently visible
       return visibility[signal.indicator];
     });
   }, [signals, visibility]);
