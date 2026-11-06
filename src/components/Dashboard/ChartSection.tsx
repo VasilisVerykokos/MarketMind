@@ -525,7 +525,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
     const zoomPercent = zoomRange ? Math.round(((zoomRange.end - zoomRange.start + 1) / data.length) * 100) : 100;
 
     return (
-        <div className="relative w-full h-full" ref={chartContainerRef}>
+        <div className="relative w-full h-full" ref={chartContainerRef} data-export="main-chart">
             {/* Comparison Notification */}
             <AnimatePresence>
                 {comparisonSymbol && (
@@ -538,42 +538,39 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                         <span className="text-slate-300">Comparing with</span>
                         <span className="font-bold text-amber-400">{comparisonSymbol}</span>
                         <button
+                            type="button"
                             onClick={onRemoveComparison}
+                            aria-label={`Stop comparing with ${comparisonSymbol}`}
                             className="ml-1 p-0.5 hover:bg-white/10 rounded-full transition-colors"
                         >
-                            <XCircle size={14} className="text-slate-400 hover:text-white" />
+                            <XCircle size={14} className="text-slate-400 hover:text-white" aria-hidden="true" />
                         </button>
                     </motion.div>
                 )}
             </AnimatePresence>
 
             {/* Zoom Controls */}
-            <div className="absolute top-2 left-2 z-20 flex items-center gap-1">
-                <motion.button
-                    onClick={handleZoomIn}
-                    className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors border border-slate-700/50"
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                >
-                    <ZoomIn size={14} />
-                </motion.button>
-                <motion.button
-                    onClick={handleZoomOut}
-                    className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors border border-slate-700/50"
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                >
-                    <ZoomOut size={14} />
-                </motion.button>
-                <motion.button
-                    onClick={handleResetZoom}
-                    className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors border border-slate-700/50"
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                >
-                    <Maximize2 size={14} />
-                </motion.button>
-                <span className="text-xs text-slate-500 ml-2 font-mono">{zoomPercent}%</span>
+            <div className="absolute top-2 left-2 z-20 flex items-center gap-1" role="group" aria-label="Chart zoom">
+                {[
+                    { label: 'Zoom in', onClick: handleZoomIn, Icon: ZoomIn },
+                    { label: 'Zoom out', onClick: handleZoomOut, Icon: ZoomOut },
+                    { label: 'Show all data', onClick: handleResetZoom, Icon: Maximize2 },
+                ].map(({ label, onClick, Icon }) => (
+                    <motion.button
+                        key={label}
+                        type="button"
+                        onClick={onClick}
+                        aria-label={label}
+                        title={label}
+                        className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors border border-slate-700/50"
+                        whileTap={{ scale: 0.95 }}
+                    >
+                        <Icon size={14} aria-hidden="true" />
+                    </motion.button>
+                ))}
+                <span className="text-xs text-slate-400 ml-2 font-mono" title="Share of the loaded range in view">
+                    {zoomPercent}%<span className="sr-only"> of the range in view</span>
+                </span>
             </div>
 
             {/* Selected Signal Tooltip Overlay */}
@@ -618,7 +615,6 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
             <div
                 className="w-full h-full"
                 onWheel={handleWheel}
-                style={{ cursor: 'grab' }}
             >
                 <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart
@@ -642,7 +638,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                             dataKey="date"
                             tickFormatter={formatDate}
                             stroke="#64748b"
-                            tick={{ fontSize: 11, fill: '#64748b' }}
+                            tick={{ fontSize: 11, fill: '#94a3b8' }}
                             axisLine={{ stroke: 'rgba(148, 163, 184, 0.2)' }}
                             tickLine={false}
                             minTickGap={50}
@@ -651,7 +647,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                         <YAxis
                             domain={priceDomain}
                             stroke="#64748b"
-                            tick={{ fontSize: 11, fill: '#64748b' }}
+                            tick={{ fontSize: 11, fill: '#94a3b8' }}
                             axisLine={false}
                             tickLine={false}
                             tickFormatter={(value) => comparisonSymbol ? `${value.toFixed(1)}%` : `$${value.toFixed(0)}`}
@@ -705,8 +701,9 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                                         ))}
                                     </Bar>
                                     <Bar dataKey="candleBody" barSize={6} isAnimationActive={false}>
+                                        {/* Up candles hollow, down candles filled, so direction doesn't rely on color alone */}
                                         {chartData.map((entry, index) => (
-                                            <Cell key={`body-${index}`} fill={entry.isUp ? '#22c55e' : '#ef4444'} stroke={entry.isUp ? '#22c55e' : '#ef4444'} />
+                                            <Cell key={`body-${index}`} fill={entry.isUp ? '#0f172a' : '#ef4444'} stroke={entry.isUp ? '#22c55e' : '#ef4444'} />
                                         ))}
                                     </Bar>
                                 </>
@@ -745,11 +742,11 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                             domain={[-100, 100]}
                             ticks={[-100, -50, 0, 50, 100]}
                             stroke="#64748b"
-                            tick={{ fontSize: 10, fill: '#64748b' }}
+                            tick={{ fontSize: 10, fill: '#94a3b8' }}
                             axisLine={false}
                             tickLine={false}
                             width={45}
-                            label={{ value: 'Oscillators', angle: 90, position: 'insideRight', style: { fontSize: 10, fill: '#64748b' } }}
+                            label={{ value: 'Oscillators', angle: 90, position: 'insideRight', style: { fontSize: 10, fill: '#94a3b8' } }}
                         />
 
                         {/* Oscillator Reference Lines */}
@@ -828,12 +825,8 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                         {selectedSignal && !comparisonSymbol && (() => {
                             const selectedData = chartData.find(d => d.date === selectedSignal.date);
 
-                            // Debug: log if we can't find the data
-                            if (!selectedData) {
-                                console.log('Selected signal date:', selectedSignal.date);
-                                console.log('Available dates:', chartData.slice(0, 3).map(d => d.date));
-                                return null;
-                            }
+                            // Signal is outside the zoomed range
+                            if (!selectedData) return null;
 
                             // Determine indicator value and color based on signal type
                             let indicatorValue: number | null = null;

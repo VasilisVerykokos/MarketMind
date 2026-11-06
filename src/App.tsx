@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useCallback, useEffect, useDeferredValue } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import { Header } from './components/Layout/Header';
 import { EmptyState } from './components/UI/EmptyState';
 import { ChartSection } from './components/Dashboard/ChartSection';
@@ -13,7 +13,7 @@ import { ChartModeToggle } from './components/UI/ChartModeToggle';
 import { ApiKeyModal } from './components/UI/ApiKeyModal';
 import { CompareModal } from './components/UI/CompareModal';
 import { ChartLegend } from './components/UI/ChartLegend';
-import { GitCompare } from 'lucide-react';
+import { GitCompare, AlertTriangle, X } from 'lucide-react';
 import { parseCSV } from './utils/csvParser';
 import {
   calculateRSI, calculateMACD, calculateSMA, calculateEMA, calculateWMA,
@@ -24,6 +24,8 @@ import { detectCrossAbove, detectCrossBelow, calculateSlope, detectSlopeCross } 
 import { getTimeSeries, convertToStockData, getApiKey, setApiKey } from './services/twelveDataApi';
 import type { StockData, IndicatorData, SignalEvent, ChartVisibility } from './types';
 
+const errorMessage = (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback);
+
 function App() {
   // Data State
   const [rawData, setRawData] = useState<StockData[]>([]);
@@ -33,6 +35,7 @@ function App() {
   const [currentSymbol, setCurrentSymbol] = useState<string | null>(null);
   const [comparisonSymbol, setComparisonSymbol] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Modal State
   const [showApiKeyModal, setShowApiKeyModal] = useState(false);
@@ -41,8 +44,12 @@ function App() {
 
   // Watchlist State
   const [watchlist, setWatchlist] = useState<string[]>(() => {
-    const saved = localStorage.getItem('stockWatchlist');
-    return saved ? JSON.parse(saved) : [];
+    try {
+      const saved = JSON.parse(localStorage.getItem('stockWatchlist') ?? '[]');
+      return Array.isArray(saved) ? saved.filter((s): s is string => typeof s === 'string') : [];
+    } catch {
+      return []; // corrupted storage shouldn't stop the app from loading
+    }
   });
 
   // Save watchlist on change
@@ -64,6 +71,10 @@ function App() {
 
   const removeFromWatchlist = useCallback((symbol: string) => {
     setWatchlist(prev => prev.filter(s => s !== symbol));
+  }, []);
+
+  const restoreToWatchlist = useCallback((symbol: string, index: number) => {
+    setWatchlist(prev => prev.includes(symbol) ? prev : [...prev.slice(0, index), symbol, ...prev.slice(index)]);
   }, []);
 
   // UI State
@@ -116,33 +127,40 @@ function App() {
     }
   }, []);
 
+  // A symbol picked before an API key existed; loaded once the key is saved
+  const pendingSymbolRef = useRef<{ symbol: string; name?: string } | null>(null);
+
   // Fetch stock data from API
-  const fetchStockData = useCallback(async (symbol: string) => {
+  const fetchStockData = useCallback(async (symbol: string, name?: string) => {
     if (!getApiKey()) {
+      pendingSymbolRef.current = { symbol, name };
       setShowApiKeyModal(true);
       return;
     }
 
     setIsLoading(true);
+    setError(null);
     try {
       const timeSeriesData = await getTimeSeries(symbol, '1day', 365);
 
       if (timeSeriesData.length === 0) {
-        alert(`No data found for ${symbol}.`);
+        setError(`Twelve Data has no daily prices for ${symbol}. Check the symbol, or try its main exchange listing.`);
         return;
       }
 
       const stockData = convertToStockData(timeSeriesData);
       setRawData(stockData);
       setFileName(null);
+      setStockName(name ?? symbol);
       setCurrentSymbol(symbol);
       setDateRange(null);
+      setSelectedSignal(null);
       // Reset comparison when main symbol changes
       setComparisonSymbol(null);
       setRawCompareData([]);
-    } catch (error) {
-      console.error('Error fetching stock data:', error);
-      alert('Failed to fetch stock data.');
+    } catch (err) {
+      console.error('Error fetching stock data:', err);
+      setError(`Couldn't load ${symbol}. ${errorMessage(err, 'Try again.')}`);
     } finally {
       setIsLoading(false);
     }
@@ -150,23 +168,27 @@ function App() {
 
   // Fetch Comparison Data
   const fetchComparisonData = useCallback(async (symbol: string) => {
-    if (!getApiKey()) return;
+    if (!getApiKey()) {
+      setShowApiKeyModal(true);
+      return;
+    }
 
     setIsLoading(true);
+    setError(null);
     try {
       const timeSeriesData = await getTimeSeries(symbol, '1day', 365);
 
       if (timeSeriesData.length === 0) {
-        alert(`No comparison data found for ${symbol}.`);
+        setError(`Twelve Data has no daily prices for ${symbol}, so it can't be compared.`);
         return;
       }
 
       const stockData = convertToStockData(timeSeriesData);
       setRawCompareData(stockData);
       setComparisonSymbol(symbol);
-    } catch (error) {
-      console.error('Error fetching comparison data:', error);
-      alert('Failed to request comparison data.');
+    } catch (err) {
+      console.error('Error fetching comparison data:', err);
+      setError(`Couldn't load ${symbol} for comparison. ${errorMessage(err, 'Try again.')}`);
     } finally {
       setIsLoading(false);
     }
@@ -174,16 +196,15 @@ function App() {
 
   // Handle symbol selection from search
   const handleSelectSymbol = useCallback((symbol: string, name: string) => {
-    setStockName(name);
-    fetchStockData(symbol);
+    fetchStockData(symbol, name);
   }, [fetchStockData]);
 
   // Handle refresh
   const handleRefresh = useCallback(() => {
     if (currentSymbol) {
-      fetchStockData(currentSymbol);
+      fetchStockData(currentSymbol, stockName ?? undefined);
     }
-  }, [currentSymbol, fetchStockData]);
+  }, [currentSymbol, stockName, fetchStockData]);
 
   // Filter data by date range
   const filteredRawData = useMemo(() => {
@@ -295,14 +316,17 @@ function App() {
       const rsiVal = rsi[i];
       const prevRsi = i > 0 ? rsi[i - 1] : NaN;
 
-      // BUY: First bar where RSI < 30 after being >= 30
-      if (!isNaN(prevRsi) && prevRsi >= 30 && rsiVal < 30) {
-        signals.push({ type: 'Buy', reason: 'RSI entered oversold', value: rsiVal, indicator: 'rsi' });
+      // RSI, Stochastic and %R all signal on leaving a zone, not entering it: a reading can
+      // stay overbought/oversold for weeks in a trend, so the cross back out is the trigger.
+
+      // BUY: RSI crosses back above 30 after being oversold
+      if (!isNaN(prevRsi) && prevRsi < 30 && rsiVal >= 30) {
+        signals.push({ type: 'Buy', reason: 'RSI left oversold (crossed above 30)', value: rsiVal, indicator: 'rsi' });
       }
 
-      // SELL: First bar where RSI > 70 after being <= 70
-      if (!isNaN(prevRsi) && prevRsi <= 70 && rsiVal > 70) {
-        signals.push({ type: 'Sell', reason: 'RSI entered overbought', value: rsiVal, indicator: 'rsi' });
+      // SELL: RSI crosses back below 70 after being overbought
+      if (!isNaN(prevRsi) && prevRsi > 70 && rsiVal <= 70) {
+        signals.push({ type: 'Sell', reason: 'RSI left overbought (crossed below 70)', value: rsiVal, indicator: 'rsi' });
       }
 
       // ============================================
@@ -457,24 +481,14 @@ function App() {
       const wrVal = williamsR[i];
       const prevWR = i > 0 ? williamsR[i - 1] : NaN;
 
-      // Cross up into overbought (above -20)
-      if (prevWR < -20 && wrVal >= -20) {
-        signals.push({ type: 'Buy', reason: 'Williams %R entered overbought', value: wrVal, indicator: 'williamsR' });
-      }
-
       // Cross down out of overbought (below -20)
       if (prevWR >= -20 && wrVal < -20) {
-        signals.push({ type: 'Sell', reason: 'Williams %R exited overbought', value: wrVal, indicator: 'williamsR' });
-      }
-
-      // Cross down into oversold (below -80)
-      if (prevWR > -80 && wrVal <= -80) {
-        signals.push({ type: 'Sell', reason: 'Williams %R entered oversold', value: wrVal, indicator: 'williamsR' });
+        signals.push({ type: 'Sell', reason: 'Williams %R left overbought (crossed below -20)', value: wrVal, indicator: 'williamsR' });
       }
 
       // Cross up out of oversold (above -80)
       if (prevWR <= -80 && wrVal > -80) {
-        signals.push({ type: 'Buy', reason: 'Williams %R exited oversold', value: wrVal, indicator: 'williamsR' });
+        signals.push({ type: 'Buy', reason: 'Williams %R left oversold (crossed above -80)', value: wrVal, indicator: 'williamsR' });
       }
 
       // ============================================
@@ -484,20 +498,14 @@ function App() {
       const stochK = stochastic.k[i];
       const prevStochK = i > 0 ? stochastic.k[i - 1] : NaN;
 
-      // Entry/exit at 20 (oversold boundary)
-      if (prevStochK > 20 && stochK <= 20) {
-        signals.push({ type: 'Sell', reason: 'Stochastic entered oversold', value: stochK, indicator: 'stochastic' });
-      }
+      // Cross up out of oversold (above 20)
       if (prevStochK <= 20 && stochK > 20) {
-        signals.push({ type: 'Buy', reason: 'Stochastic exited oversold', value: stochK, indicator: 'stochastic' });
+        signals.push({ type: 'Buy', reason: 'Stochastic left oversold (crossed above 20)', value: stochK, indicator: 'stochastic' });
       }
 
-      // Entry/exit at 80 (overbought boundary)
-      if (prevStochK < 80 && stochK >= 80) {
-        signals.push({ type: 'Buy', reason: 'Stochastic entered overbought', value: stochK, indicator: 'stochastic' });
-      }
+      // Cross down out of overbought (below 80)
       if (prevStochK >= 80 && stochK < 80) {
-        signals.push({ type: 'Sell', reason: 'Stochastic exited overbought', value: stochK, indicator: 'stochastic' });
+        signals.push({ type: 'Sell', reason: 'Stochastic left overbought (crossed below 80)', value: stochK, indicator: 'stochastic' });
       }
 
       // ============================================
@@ -589,24 +597,42 @@ function App() {
   // If you toggle Bollinger + Envelopes on → see only those signals
   const filteredSignals = useMemo(() => {
     return signals.filter(signal => {
-      // Check if the indicator that produced this signal is currently visible
-      return visibility[signal.indicator];
+      if (!visibility[signal.indicator]) return false;
+      // PMO methods A and B fire on the same bar (SMA10 crossing SMA20 is T10-20 crossing 0),
+      // so keep only the selected method's signal instead of counting it twice.
+      if (signal.indicator === 'pmo') {
+        return signal.reason.startsWith(pmoMethod === 'A' ? 'PMO: SMA10' : 'PMO: T10-20');
+      }
+      return true;
     });
-  }, [signals, visibility]);
+  }, [signals, visibility, pmoMethod]);
 
   // Handle file selection
   const handleFileSelect = useCallback(async (file: File) => {
+    if (!file.name.toLowerCase().endsWith('.csv')) {
+      setError(`"${file.name}" isn't a CSV file. Export the price history from Investing.com as CSV and import that.`);
+      return;
+    }
+
     setIsLoading(true);
+    setError(null);
     try {
       const data = await parseCSV(file);
+      if (data.length === 0) {
+        setError(`No price rows found in "${file.name}". The file needs Investing.com's columns: Date, Price, Open, High, Low, Vol.`);
+        return;
+      }
       setRawData(data);
       setFileName(file.name);
       setStockName(null);
       setCurrentSymbol(null);
       setDateRange(null);
-    } catch (error) {
-      console.error('Error parsing CSV:', error);
-      alert('Failed to parse CSV. Please check the file format.');
+      setSelectedSignal(null);
+      setComparisonSymbol(null);
+      setRawCompareData([]);
+    } catch (err) {
+      console.error('Error parsing CSV:', err);
+      setError(`Couldn't read "${file.name}". Check that it's an unedited Investing.com CSV export with readable dates.`);
     } finally {
       setIsLoading(false);
     }
@@ -629,35 +655,46 @@ function App() {
     }
   }, [handleFileSelect]);
 
-  // Handle API key save
+  // Handle API key save; load the stock that was picked before the key existed
   const handleApiKeySave = useCallback((key: string) => {
     setHasApiKey(!!key);
-  }, []);
+    const pending = pendingSymbolRef.current;
+    pendingSymbolRef.current = null;
+    if (key && pending) fetchStockData(pending.symbol, pending.name);
+  }, [fetchStockData]);
 
   const hasData = processedData.length > 0;
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="flex flex-col h-screen overflow-hidden">
       <input
         type="file"
         ref={fileInputRef}
         style={{ display: 'none' }}
-        accept=".csv"
-        onChange={handleFileInputChange}
+        accept=".csv,text/csv"
+        onChange={(e) => {
+          handleFileInputChange(e);
+          e.target.value = ''; // allow re-importing the same file
+        }}
       />
 
       <ApiKeyModal
         isOpen={showApiKeyModal}
-        onClose={() => setShowApiKeyModal(false)}
+        onClose={() => {
+          setShowApiKeyModal(false);
+          pendingSymbolRef.current = null;
+        }}
         onSave={handleApiKeySave}
       />
 
       <WatchlistSidebar
         isOpen={showWatchlist}
         onClose={() => setShowWatchlist(false)}
-        onSelectSymbol={(s) => fetchStockData(s)}
+        onSelectSymbol={(s, name) => fetchStockData(s, name)}
         watchlist={watchlist}
         onRemoveFromWatchlist={removeFromWatchlist}
+        onRestoreToWatchlist={restoreToWatchlist}
       />
 
       <CompareModal
@@ -670,23 +707,47 @@ function App() {
         fileName={fileName}
         stockName={stockName}
         data={processedData}
+        signals={filteredSignals}
         onImportClick={handleImportClick}
         onSelectSymbol={handleSelectSymbol}
         onApiKeyClick={() => setShowApiKeyModal(true)}
         onRefresh={handleRefresh}
+        onError={setError}
+        canRefresh={!!currentSymbol}
         isLoading={isLoading}
         hasApiKey={hasApiKey}
         isInWatchlist={currentSymbol ? watchlist.includes(currentSymbol) : false}
-        onToggleWatchlist={toggleWatchlist}
+        onToggleWatchlist={currentSymbol ? toggleWatchlist : undefined}
         onOpenWatchlist={() => setShowWatchlist(true)}
       />
+
+      {/* Announces loading to screen readers; the visible cue is the spinner in the search box */}
+      <p className="sr-only" role="status">{isLoading ? 'Loading price data…' : ''}</p>
+
+      {error && (
+        <div
+          role="alert"
+          className="mx-4 mt-3 flex items-start gap-3 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm text-red-200 shrink-0"
+        >
+          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-red-400" aria-hidden="true" />
+          <p className="flex-1">{error}</p>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            aria-label="Dismiss message"
+            className="-m-1 p-1 rounded text-red-300 hover:text-white hover:bg-red-500/20 transition-colors"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       <main className="flex-1 flex flex-col overflow-hidden">
         <AnimatePresence mode="wait">
           {!hasData ? (
             <motion.div
               key="empty"
-              className="flex-1"
+              className="flex-1 flex"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -703,7 +764,7 @@ function App() {
             >
               {/* Top Control Bar */}
               <div className="shrink-0 flex flex-col gap-3">
-                <StatisticsPanel data={processedData} signals={signals} />
+                <StatisticsPanel data={processedData} signals={filteredSignals} />
                 <div className="flex items-center justify-between">
                   <DateRangeSelector
                     totalDays={rawData.length}
@@ -716,10 +777,13 @@ function App() {
                   {/* PMO Method Toggle - Only visible when PMO is enabled */}
                   {visibility.pmo && (
                     <div className="flex items-center gap-2 px-3 py-1 bg-slate-800/50 rounded-lg border border-slate-700">
-                      <span className="text-xs text-slate-400">PMO:</span>
-                      <div className="flex bg-slate-900/50 rounded p-0.5">
+                      <span className="text-xs text-slate-400" id="pmo-method-label">PMO:</span>
+                      <div className="flex bg-slate-900/50 rounded p-0.5" role="group" aria-labelledby="pmo-method-label">
                         <button
+                          type="button"
                           onClick={() => setPmoMethod('A')}
+                          aria-pressed={pmoMethod === 'A'}
+                          title="Method A: SMA10 crossing SMA20, drawn on the price chart"
                           className={`px-2 py-0.5 text-xs font-medium rounded transition-all ${
                             pmoMethod === 'A'
                               ? 'bg-blue-500 text-white'
@@ -729,7 +793,10 @@ function App() {
                           Method A
                         </button>
                         <button
+                          type="button"
                           onClick={() => setPmoMethod('B')}
+                          aria-pressed={pmoMethod === 'B'}
+                          title="Method B: T10-20 (SMA10 − SMA20) crossing zero, in its own pane"
                           className={`px-2 py-0.5 text-xs font-medium rounded transition-all ${
                             pmoMethod === 'B'
                               ? 'bg-blue-500 text-white'
@@ -781,7 +848,7 @@ function App() {
                   >
                     <ChartSection
                       data={processedData}
-                      signals={signals}
+                      signals={filteredSignals}
                       visibility={visibility}
                       hoveredSignalIndex={hoveredSignalIndex}
                       onHoverSignal={setHoveredSignalIndex}
@@ -836,6 +903,7 @@ function App() {
         </AnimatePresence>
       </main>
     </div>
+    </MotionConfig>
   );
 }
 

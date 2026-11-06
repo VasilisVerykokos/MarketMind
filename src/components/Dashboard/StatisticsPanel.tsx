@@ -18,35 +18,42 @@ interface StatCardProps {
     subValue?: string;
     trend?: 'up' | 'down' | 'neutral';
     delay?: number;
+    /** How the number is calculated, shown on hover/focus. */
+    help?: string;
 }
 
-const StatCard: React.FC<StatCardProps> = ({ icon, label, value, subValue, trend, delay = 0 }) => (
+const StatCard: React.FC<StatCardProps> = ({ icon, label, value, subValue, trend, delay = 0, help }) => (
     <motion.div
         className="glass-card p-3 flex items-center gap-2"
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, delay }}
+        title={help}
     >
         <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${trend === 'up' ? 'bg-emerald-500/20' :
             trend === 'down' ? 'bg-red-500/20' :
                 'bg-blue-500/20'
-            }`}>
+            }`} aria-hidden="true">
             {icon}
         </div>
-        <div className="flex-1 min-w-0">
-            <div className="text-[10px] text-slate-400 leading-tight">{label}</div>
-            <div className={`text-sm font-bold font-mono leading-tight ${trend === 'up' ? 'text-emerald-400' :
+        <dl className="flex-1 min-w-0">
+            <dt className="text-xs text-slate-400 leading-tight truncate">{label}</dt>
+            <dd className={`text-sm font-bold font-mono leading-tight ${trend === 'up' ? 'text-emerald-400' :
                 trend === 'down' ? 'text-red-400' :
                     'text-white'
                 }`}>
                 {value}
-            </div>
+            </dd>
             {subValue && (
-                <div className="text-[10px] text-slate-500 leading-tight truncate">{subValue}</div>
+                <dd className="text-xs text-slate-400 leading-tight truncate">{subValue}</dd>
             )}
-        </div>
+            {help && <dd className="sr-only">{help}</dd>}
+        </dl>
     </motion.div>
 );
+
+// Bars after a signal at which it is scored
+const HIT_HORIZON = 5;
 
 export const StatisticsPanel: React.FC<StatisticsPanelProps> = ({ data, signals }) => {
     const stats = useMemo(() => {
@@ -65,9 +72,9 @@ export const StatisticsPanel: React.FC<StatisticsPanelProps> = ({ data, signals 
         const avgPrice = prices.reduce((a, b) => a + b, 0) / prices.length;
         const totalReturn = ((currentPrice - firstPrice) / firstPrice) * 100;
 
-        // Volatility (annualized)
-        const avgReturn = returns.reduce((a, b) => a + b, 0) / returns.length;
-        const variance = returns.reduce((a, b) => a + Math.pow(b - avgReturn, 2), 0) / returns.length;
+        // Volatility (annualized); needs at least one return
+        const avgReturn = returns.length ? returns.reduce((a, b) => a + b, 0) / returns.length : 0;
+        const variance = returns.length ? returns.reduce((a, b) => a + Math.pow(b - avgReturn, 2), 0) / returns.length : 0;
         const dailyVolatility = Math.sqrt(variance);
         const annualizedVolatility = dailyVolatility * Math.sqrt(252);
 
@@ -84,23 +91,14 @@ export const StatisticsPanel: React.FC<StatisticsPanelProps> = ({ data, signals 
         const buySignals = signals.filter(s => s.type === 'Buy');
         const sellSignals = signals.filter(s => s.type === 'Sell');
 
-        // Calculate signal accuracy (simplified: did price go up after buy, down after sell?)
-        let correctBuys = 0;
-        let correctSells = 0;
-
-        for (const signal of buySignals) {
-            const futureIndex = Math.min(signal.index + 5, data.length - 1);
-            if (data[futureIndex].price > signal.price) correctBuys++;
-        }
-
-        for (const signal of sellSignals) {
-            const futureIndex = Math.min(signal.index + 5, data.length - 1);
-            if (data[futureIndex].price < signal.price) correctSells++;
-        }
-
-        const totalSignals = buySignals.length + sellSignals.length;
-        const correctSignals = correctBuys + correctSells;
-        const winRate = totalSignals > 0 ? (correctSignals / totalSignals) * 100 : 0;
+        // Hit rate: did price move the signalled way HIT_HORIZON bars later?
+        // Signals too recent to have that bar yet are not scored (they used to be scored against the last bar).
+        const scored = signals.filter(s => s.index + HIT_HORIZON < data.length);
+        const hits = scored.filter(s => {
+            const later = data[s.index + HIT_HORIZON].price;
+            return s.type === 'Buy' ? later > s.price : later < s.price;
+        }).length;
+        const hitRate = scored.length > 0 ? (hits / scored.length) * 100 : null;
 
         // Average Volume
         const avgVolume = data.reduce((a, d) => a + d.volume, 0) / data.length;
@@ -113,8 +111,9 @@ export const StatisticsPanel: React.FC<StatisticsPanelProps> = ({ data, signals 
             totalReturn,
             annualizedVolatility,
             maxDrawdown,
-            winRate,
-            totalSignals,
+            hitRate,
+            hits,
+            scoredSignals: scored.length,
             buySignals: buySignals.length,
             sellSignals: sellSignals.length,
             avgVolume,
@@ -141,18 +140,20 @@ export const StatisticsPanel: React.FC<StatisticsPanelProps> = ({ data, signals 
 
             <StatCard
                 icon={<BarChart2 size={16} className="text-purple-400" />}
-                label="52-Period Range"
+                label="Price range"
                 value={`${formatPrice(stats.lowPrice)} - ${formatPrice(stats.highPrice)}`}
-                subValue={`Avg: ${formatPrice(stats.avgPrice)}`}
+                subValue={`Avg ${formatPrice(stats.avgPrice)}`}
                 trend="neutral"
                 delay={0.05}
+                help="Lowest low and highest high over the selected date range."
             />
 
             <StatCard
                 icon={<Activity size={16} className="text-cyan-400" />}
-                label="Volatility (Ann.)"
-                value={formatPercent(stats.annualizedVolatility)}
-                subValue="Daily std dev × √252"
+                label="Volatility"
+                value={`${stats.annualizedVolatility.toFixed(2)}%`}
+                subValue="Annualized"
+                help="Standard deviation of daily returns × √252, over the selected date range."
                 trend="neutral"
                 delay={0.1}
             />
@@ -167,19 +168,20 @@ export const StatisticsPanel: React.FC<StatisticsPanelProps> = ({ data, signals 
             />
 
             <StatCard
-                icon={<Target size={16} className="text-emerald-400" />}
-                label="Signal Win Rate"
-                value={`${stats.winRate.toFixed(1)}%`}
-                subValue={`${stats.totalSignals} signals (5-day horizon)`}
-                trend={stats.winRate >= 50 ? 'up' : 'down'}
+                icon={<Target size={16} className="text-slate-300" />}
+                label={`${HIT_HORIZON}-bar hit rate`}
+                value={stats.hitRate === null ? '—' : `${stats.hitRate.toFixed(0)}%`}
+                subValue={stats.scoredSignals > 0 ? `${stats.hits} of ${stats.scoredSignals} signals` : 'Not enough signals yet'}
+                trend="neutral"
                 delay={0.2}
+                help={`Share of signals from the indicators you have on where the close ${HIT_HORIZON} bars later moved the signalled way. Signals from the last ${HIT_HORIZON} bars aren't scored yet. This is not a backtest: it ignores exits, costs and position size.`}
             />
 
             <StatCard
                 icon={<TrendingUp size={16} className="text-emerald-400" />}
                 label="Buy Signals"
                 value={stats.buySignals.toString()}
-                subValue="Total generated"
+                subValue="Indicators on"
                 trend="up"
                 delay={0.25}
             />
@@ -188,7 +190,7 @@ export const StatisticsPanel: React.FC<StatisticsPanelProps> = ({ data, signals 
                 icon={<TrendingDown size={16} className="text-red-400" />}
                 label="Sell Signals"
                 value={stats.sellSignals.toString()}
-                subValue="Total generated"
+                subValue="Indicators on"
                 trend="down"
                 delay={0.3}
             />

@@ -1,18 +1,45 @@
-import { useState, useRef } from 'react';
+import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Download, FileSpreadsheet, Image, ChevronDown } from 'lucide-react';
-import type { IndicatorData } from '../../types';
+import type { IndicatorData, SignalEvent } from '../../types';
 
 interface ExportButtonProps {
     data: IndicatorData[];
-    chartRef?: React.RefObject<HTMLDivElement>;
+    /** Signals from the indicators currently on; written to the CSV's Signals column. */
+    signals: SignalEvent[];
+    onError: (message: string) => void;
 }
 
-export const ExportButton: React.FC<ExportButtonProps> = ({ data }) => {
+// Quote a CSV cell when it contains a delimiter, quote or line break
+const csvCell = (value: string | number) => {
+    const s = String(value);
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+const today = () => new Date().toISOString().split('T')[0];
+
+const download = (href: string, filename: string) => {
+    const link = document.createElement('a');
+    link.href = href;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+};
+
+export const ExportButton: React.FC<ExportButtonProps> = ({ data, signals, onError }) => {
     const [isOpen, setIsOpen] = useState(false);
-    const menuRef = useRef<HTMLDivElement>(null);
+
+    const signalsByIndex = useMemo(() => {
+        const map = new Map<number, string[]>();
+        for (const s of signals) {
+            map.set(s.index, [...(map.get(s.index) ?? []), `${s.type}: ${s.reason}`]);
+        }
+        return map;
+    }, [signals]);
 
     const exportToCSV = () => {
+        setIsOpen(false);
         if (data.length === 0) return;
 
         const headers = [
@@ -21,10 +48,10 @@ export const ExportButton: React.FC<ExportButtonProps> = ({ data }) => {
             'MACD', 'MACD_Signal', 'MACD_Histogram',
             'Bollinger_Upper', 'Bollinger_Middle', 'Bollinger_Lower',
             'Williams_R', 'Stochastic_K', 'Stochastic_D',
-            'OBV', 'ROC', 'Signal'
+            'OBV', 'ROC', 'Signals'
         ];
 
-        const rows = data.map(d => [
+        const rows = data.map((d, i) => [
             d.date,
             d.open?.toFixed(2) ?? '',
             d.high?.toFixed(2) ?? '',
@@ -46,100 +73,91 @@ export const ExportButton: React.FC<ExportButtonProps> = ({ data }) => {
             d.stochastic?.d?.toFixed(2) ?? '',
             d.obv?.toFixed(0) ?? '',
             d.roc?.toFixed(2) ?? '',
-            d.signal ?? 'Hold'
+            signalsByIndex.get(i)?.join('; ') ?? ''
         ]);
 
-        const csvContent = [
-            headers.join(','),
-            ...rows.map(row => row.join(','))
-        ].join('\n');
-
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `stock_analysis_${new Date().toISOString().split('T')[0]}.csv`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        const csvContent = [headers, ...rows].map(row => row.map(csvCell).join(',')).join('\n');
+        const url = URL.createObjectURL(new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }));
+        download(url, `stock_analysis_${today()}.csv`);
         URL.revokeObjectURL(url);
-
-        setIsOpen(false);
     };
 
     const exportToPNG = async () => {
-        // Find the chart container and use html2canvas or similar
-        const chartElement = document.querySelector('.recharts-wrapper');
+        setIsOpen(false);
+        const chartElement = document.querySelector<HTMLElement>('[data-export="main-chart"]');
         if (!chartElement) {
-            alert('Chart not found. Please ensure chart is visible.');
+            onError("Couldn't find the price chart to export. Make sure the chart is showing, then try again.");
             return;
         }
 
         try {
-            // Dynamically import html2canvas
             const html2canvas = (await import('html2canvas')).default;
-            const canvas = await html2canvas(chartElement as HTMLElement, {
+            const canvas = await html2canvas(chartElement, {
                 backgroundColor: '#0f172a',
                 scale: 2,
             });
-
-            const url = canvas.toDataURL('image/png');
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `chart_${new Date().toISOString().split('T')[0]}.png`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
+            download(canvas.toDataURL('image/png'), `chart_${today()}.png`);
         } catch (error) {
             console.error('Failed to export PNG:', error);
-            alert('PNG export requires html2canvas. Install with: npm install html2canvas');
+            onError("Couldn't create the chart image. Try again, or export the data as CSV instead.");
         }
-
-        setIsOpen(false);
     };
 
     return (
-        <div className="relative" ref={menuRef}>
+        <div
+            className="relative"
+            onKeyDown={e => {
+                if (e.key === 'Escape' && isOpen) {
+                    e.stopPropagation();
+                    setIsOpen(false);
+                }
+            }}
+        >
             <motion.button
+                type="button"
+                aria-haspopup="true"
+                aria-expanded={isOpen}
                 className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-700/50 hover:bg-slate-700 text-slate-300 text-sm font-medium transition-colors border border-slate-600/50"
                 onClick={() => setIsOpen(!isOpen)}
-                whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
             >
-                <Download size={16} />
+                <Download size={16} aria-hidden="true" />
                 <span>Export</span>
-                <ChevronDown size={14} className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown size={14} aria-hidden="true" className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
             </motion.button>
 
             <AnimatePresence>
                 {isOpen && (
                     <motion.div
-                        className="absolute top-full right-0 mt-2 w-48 glass-card p-2 z-50"
+                        className="absolute top-full right-0 mt-2 w-52 glass-card p-2 z-50"
                         initial={{ opacity: 0, y: -10 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -10 }}
                         transition={{ duration: 0.15 }}
                     >
                         <button
+                            type="button"
+                            autoFocus
                             className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-700/50 text-left text-sm text-slate-300 transition-colors"
                             onClick={exportToCSV}
                         >
-                            <FileSpreadsheet size={16} className="text-emerald-400" />
-                            <div>
-                                <div className="font-medium">Export CSV</div>
-                                <div className="text-xs text-slate-500">All data + indicators</div>
-                            </div>
+                            <FileSpreadsheet size={16} className="text-emerald-400" aria-hidden="true" />
+                            <span>
+                                <span className="block font-medium">Export CSV</span>
+                                <span className="block text-xs text-slate-400">Prices, indicators and signals</span>
+                            </span>
                         </button>
 
                         <button
+                            type="button"
                             className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-700/50 text-left text-sm text-slate-300 transition-colors"
                             onClick={exportToPNG}
                         >
-                            <Image size={16} className="text-blue-400" />
-                            <div>
-                                <div className="font-medium">Export PNG</div>
-                                <div className="text-xs text-slate-500">Save chart as image</div>
-                            </div>
+                            <Image size={16} className="text-blue-400" aria-hidden="true" />
+                            <span>
+                                <span className="block font-medium">Export PNG</span>
+                                <span className="block text-xs text-slate-400">Price chart as an image</span>
+                            </span>
                         </button>
                     </motion.div>
                 )}

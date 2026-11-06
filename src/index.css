@@ -54,6 +54,32 @@ body {
   min-height: 100vh;
 }
 
+/* Keyboard focus: one visible ring everywhere (browser default is near-invisible on this background) */
+:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+/* Reduced motion: framer-motion follows MotionConfig in App; these cover the CSS animations */
+@media (prefers-reduced-motion: reduce) {
+  .animate-signal-pulse,
+  .animate-float,
+  .animate-pulse-glow,
+  .animate-shimmer {
+    animation: none;
+  }
+
+  .upload-zone,
+  .signal-card {
+    transition: none;
+  }
+
+  .upload-zone.drag-over,
+  .signal-card:hover {
+    transform: none;
+  }
+}
+
 /* ========================================
    TYPOGRAPHY UTILITIES
    ======================================== */
