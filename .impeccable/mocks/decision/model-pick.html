@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>MarketMind · Market Forecast</title>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1440px;height:900px;overflow:hidden;background:#fff;color:#0e1b2e;font:15px/1.4 Commissioner,sans-serif;font-variant-numeric:tabular-nums}
+.top{height:64px;display:flex;align-items:center;gap:24px;padding:0 48px;background:#0e1b2e;color:#fff}
+.mark{font-weight:800;font-size:22px}
+.search{width:340px;height:38px;border-radius:19px;background:#22324a;padding:0 16px;display:flex;align-items:center;color:#aab6c8}
+.nav{margin-left:auto;display:flex;gap:28px}
+.sky{background:linear-gradient(#cfe2f8,#eaf2fb);height:330px;padding:32px 48px;display:grid;grid-template-columns:120px 1fr;column-gap:32px}
+.sun{width:110px;height:110px;border-radius:50%;background:#f2b705;margin-top:30px}
+.sym{font-size:17px}.cond{font-size:96px;font-weight:800;letter-spacing:-.04em;line-height:1;margin-top:10px}
+.conf{font-size:20px;margin-top:10px}.conf b{color:#0b7a3e}
+.strip{grid-column:1/3;display:grid;grid-template-columns:repeat(10,1fr);gap:8px;margin-top:22px}
+.day{background:#fff;border-radius:10px;padding:10px;text-align:center}
+.day b{display:block;font-size:24px}.day span{font-size:12px;color:#4a5a72}
+.u{color:#0b7a3e}.d{color:#c8102e}.n{color:#6b7a90}
+.body{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;padding:28px 48px}
+.inst{border:1px solid #d3deec;border-radius:12px;padding:16px}
+.inst h4{font-size:16px;display:flex;justify-content:space-between}
+.inst p{margin-top:6px;color:#33445c}.acc{margin-top:10px;font-size:13px;color:#4a5a72}
+.meter{height:6px;background:#e3ebf5;border-radius:3px;margin-top:6px}.meter i{display:block;height:6px;border-radius:3px;background:#2b6fd6}
+.note{position:absolute;right:48px;bottom:14px;font-size:12px;color:#4a5a72}
+</style></head><body>
+<div class="top"><span class="mark">MarketMind</span><div class="search">Search a stock</div><nav class="nav"><span>Forecast</span><span>Watchlist</span><span>Advanced</span><span>EN · ΕΛ</span></nav></div>
+<section class="sky"><div class="sun"></div>
+<div><p class="sym">AAPL · Apple Inc. · $154.55 ▲ 0.15%</p><p class="cond">Mostly bullish</p>
+<p class="conf"><b>4 of 6</b> indicators point up · not financial advice</p></div>
+<div class="strip">
+<div class="day"><b class="d">▼</b><span>Oct 31 · 2/6</span></div><div class="day"><b class="n">◆</b><span>Nov 3 · 3/6</span></div>
+<div class="day"><b class="n">◆</b><span>Nov 4 · 3/6</span></div><div class="day"><b class="u">▲</b><span>Nov 5 · 4/6</span></div>
+<div class="day"><b class="u">▲</b><span>Nov 6 · 4/6</span></div><div class="day"><b class="u">▲</b><span>Nov 7 · 5/6</span></div>
+<div class="day"><b class="u">▲</b><span>Nov 10 · 4/6</span></div><div class="day"><b class="u">▲</b><span>Nov 11 · 4/6</span></div>
+<div class="day"><b class="u">▲</b><span>Nov 12 · 4/6</span></div><div class="day"><b class="u">▲</b><span>Today · 4/6</span></div>
+</div></section>
+<div class="body">
+<div class="inst"><h4>SMA 20 <span class="u">▲ Buy</span></h4><p>Price climbed back above its 20-day average.</p><div class="acc">Right 7 of 10 times on AAPL</div><div class="meter"><i style="width:70%"></i></div></div>
+<div class="inst"><h4>MACD <span class="u">▲ Buy</span></h4><p>Momentum crossed above its signal line.</p><div class="acc">Right 6 of 9 times</div><div class="meter"><i style="width:66%"></i></div></div>
+<div class="inst"><h4>RSI 14 <span class="u">▲ Buy</span></h4><p>Selling pressure eased out of oversold.</p><div class="acc">Right 4 of 5 times</div><div class="meter"><i style="width:80%"></i></div></div>
+<div class="inst"><h4>Stochastic <span class="d">▼ Sell</span></h4><p>Near the top of its range and turning down.</p><div class="acc">Right 5 of 8 times</div><div class="meter"><i style="width:62%"></i></div></div>
+<div class="inst"><h4>Bollinger <span class="u">▲ Buy</span></h4><p>Bounced off the lower band.</p><div class="acc">Right 3 of 4 times</div><div class="meter"><i style="width:75%"></i></div></div>
+<div class="inst"><h4>OBV <span class="n">◆ Neutral</span></h4><p>No clear volume trend lately.</p><div class="acc">No recent signal</div><div class="meter"><i style="width:0"></i></div></div>
+</div>
+<span class="note">Sample data</span>
+</body></html>

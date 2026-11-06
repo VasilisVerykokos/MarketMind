@@ -69,23 +69,37 @@ Charting tools like TradingView, Yahoo Finance and broker apps are built for peo
 - "Signal" means a Buy or Sell event from one indicator rule.
 - "Hit rate" is not a backtest: it ignores exits, costs and position sizing, and must be labelled that way.
 
+**Decided in November 2026** (evidence in `docs/indicator-research.md`):
+
+- **Core six:** SMA 20 and MACD (trend), RSI 14 and Stochastic (momentum), Bollinger (volatility), OBV (volume). They were chosen to avoid duplicates and to be easy to explain. Testing found no accuracy ranking that holds up, so accuracy was not the basis. The other seven indicators stay available under Advanced.
+- **Stance:** an indicator leans buy or sell if its latest signal fired within the last 10 trading days, otherwise it is neutral.
+- **Overall read:**
+  - "lean bullish" or "lean bearish" when one side has more indicators
+  - stronger wording when 4 or more of 6 agree
+  - "mixed" on a tie
+
+  It is framed as a description of what the indicators show today, never as a forecast.
+- **Track record:** for each indicator on each stock, the share of past signals where the close 5 trading days later moved the signalled way, always shown next to that stock's baseline odds. Below 5 signals it reads as too few to judge.
+- **Date ranges:** 1M, 3M, 6M and 1Y count calendar dates back from the latest data point, as other investing apps do.
+- **Theme:** light and dark, following the device setting.
+
 **Open decisions:**
 
-- How the overall verdict is calculated: which indicators, how they are weighted, how disagreement is handled, and how recent a signal must be to count.
-- How the track record per signal is presented beyond the current aggregate 5-bar hit rate.
-- Greek interface copy: none exists yet, and terminology needs a decision. For example, whether indicator names stay in English.
-- Indicator periods are fixed in code. Whether users can change them is undecided, and the curated-set principle argues against it.
+- Greek terminology: Claude drafts and the user reviews. Indicator abbreviations (SMA, RSI, MACD) stay as they are.
+- Indicator periods stay fixed in code, in line with the curated-set principle.
 
 ## Brand Commitments
 
 - **Name:** MarketMind. The current UI header still says "Financial Dashboard", which is a placeholder.
 - **Languages:** English and Greek, switchable by the user.
+- **Look:** chosen in November 2026. MarketMind follows the beginner-investing app standard, executed at full craft, rather than a distinctive invented world. Revolut's stocks experience is the primary craft bar, with Robinhood and Yahoo Finance as secondary references.
 
 ## Evidence on Hand
 
 - **Exists:**
   - the course notebooks: the method sources and example outputs on real tickers
   - the indicator and signal implementations in `src/`
+  - `docs/indicator-research.md`: a 10-year, 17-stock test of all 13 indicators. Finding: no indicator beats each stock's baseline odds by more than about 2 points, consistently. Product copy may describe what indicators show; it must not imply they predict prices.
 - **Does not exist and must not be fabricated:**
   - users or testimonials
   - performance claims, backtests or returns

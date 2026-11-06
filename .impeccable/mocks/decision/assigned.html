@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>MarketMind · Swiss Information Grid</title>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1440px;height:900px;overflow:hidden;background:#fff;color:#111;font:15px/1.4 Commissioner,sans-serif;font-variant-numeric:tabular-nums}
+.top{height:64px;display:flex;align-items:center;gap:24px;padding:0 48px;border-bottom:1px solid #111}
+.mark{font-weight:800;font-size:22px;letter-spacing:-.02em}
+.search{width:340px;height:38px;border:1px solid #111;padding:0 12px;display:flex;align-items:center;color:#555}
+.nav{margin-left:auto;display:flex;gap:28px;font-weight:500}
+.lang{border:1px solid #111;display:flex}.lang span{padding:4px 10px}.lang .on{background:#111;color:#fff}
+.field{background:#0b7a3e;color:#fff;height:300px;padding:28px 48px;display:grid;grid-template-columns:1fr 420px;column-gap:48px}
+.sym{font-size:17px;font-weight:500}.sym b{font-weight:800}
+.verdict{font-size:128px;font-weight:800;letter-spacing:-.045em;line-height:.95;margin-top:22px}
+.sub{font-size:17px;margin-top:18px;opacity:.92}
+.tally{align-self:end}
+.tally h4{font-size:13px;font-weight:600;text-transform:none;margin-bottom:10px}
+.bar{display:grid;grid-template-columns:repeat(2,1fr) 2px repeat(4,1fr);height:64px;gap:4px}
+.cell{display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800}
+.buy{background:#fff;color:#0b7a3e}.sell{border:2px solid #fff}.neu{border:2px dashed rgba(255,255,255,.7)}
+.mid{background:#fff}
+.legend{display:flex;justify-content:space-between;font-size:13px;margin-top:8px}
+.grid{display:grid;grid-template-columns:820px 1fr;column-gap:48px;padding:28px 48px 0}
+h3{font-size:13px;font-weight:600;letter-spacing:.02em;border-bottom:1px solid #111;padding-bottom:8px}
+.row{display:grid;grid-template-columns:6px 150px 36px 1fr 150px;column-gap:14px;align-items:center;height:62px;border-bottom:1px solid #d6d6d6}
+.row.sel{background:#f2f2f2}
+.fam{height:40px}
+.name{font-weight:600}.name small{display:block;font-weight:400;color:#555;font-size:12px}
+.st{font-size:20px;font-weight:800}.up{color:#0b7a3e}.dn{color:#c8102e}.nt{color:#6b6b6b}
+.why{color:#222}.rec{text-align:right;font-weight:600}.rec small{display:block;font-weight:400;color:#555;font-size:12px}
+.chart svg{display:block;margin-top:12px}
+.note{position:absolute;right:48px;bottom:14px;font-size:12px;color:#555;border:1px solid #bbb;padding:2px 8px}
+</style></head><body>
+<div class="top"><span class="mark">MarketMind</span><div class="search">Search a stock, e.g. AAPL</div>
+<nav class="nav"><span>Overview</span><span>Watchlist</span><span>Advanced</span></nav>
+<div class="lang"><span class="on">EN</span><span>ΕΛ</span></div></div>
+
+<section class="field">
+<div><p class="sym"><b>AAPL</b> · Apple Inc. · $154.55 ▲ +0.15% today</p>
+<p class="verdict">Mostly bullish</p>
+<p class="sub">4 of 6 indicators point up over the last 10 sessions. This is a reading, not financial advice.</p></div>
+<div class="tally"><h4>How the 6 indicators lean</h4>
+<div class="bar"><div class="cell sell">▼</div><div class="cell neu">◆</div><div class="mid"></div><div class="cell buy">▲</div><div class="cell buy">▲</div><div class="cell buy">▲</div><div class="cell buy">▲</div></div>
+<div class="legend"><span>1 sell · 1 neutral</span><span>4 buy</span></div></div>
+</section>
+
+<div class="grid">
+<div><h3>Indicators · why each one leans this way · its record on AAPL</h3>
+<div class="row sel"><div class="fam" style="background:#2340d8"></div><div class="name">SMA 20<small>Trend</small></div><div class="st up">▲</div><div class="why">Price climbed back above its 20-day average 3 days ago.</div><div class="rec">Right 7 of 10<small>after 5 sessions</small></div></div>
+<div class="row"><div class="fam" style="background:#2340d8"></div><div class="name">MACD<small>Trend</small></div><div class="st up">▲</div><div class="why">Short-term momentum crossed above its signal line.</div><div class="rec">Right 6 of 9<small>after 5 sessions</small></div></div>
+<div class="row"><div class="fam" style="background:#e08a00"></div><div class="name">RSI 14<small>Momentum</small></div><div class="st up">▲</div><div class="why">Selling pressure eased: RSI left the oversold zone.</div><div class="rec">Right 4 of 5<small>after 5 sessions</small></div></div>
+<div class="row"><div class="fam" style="background:#e08a00"></div><div class="name">Stochastic<small>Momentum</small></div><div class="st dn">▼</div><div class="why">Price is near the top of its recent range and turning down.</div><div class="rec">Right 5 of 8<small>after 5 sessions</small></div></div>
+<div class="row"><div class="fam" style="background:#7b3fc8"></div><div class="name">Bollinger<small>Volatility</small></div><div class="st up">▲</div><div class="why">Price bounced off the lower band without breaking it.</div><div class="rec">Right 3 of 4<small>after 5 sessions</small></div></div>
+<div class="row"><div class="fam" style="background:#00838f"></div><div class="name">OBV<small>Volume</small></div><div class="st nt">◆</div><div class="why">No clear volume trend in the last 10 sessions.</div><div class="rec">—<small>no recent signal</small></div></div>
+</div>
+<div class="chart"><h3>SMA 20 on AAPL · last 90 sessions</h3>
+<svg width="476" height="360" viewBox="0 0 476 360">
+<g stroke="#e3e3e3"><line x1="0" y1="60" x2="476" y2="60"/><line x1="0" y1="150" x2="476" y2="150"/><line x1="0" y1="240" x2="476" y2="240"/><line x1="0" y1="330" x2="476" y2="330"/></g>
+<polyline fill="none" stroke="#111" stroke-width="2" points="0,210 30,190 60,220 90,170 120,150 150,175 180,140 210,120 240,160 270,200 300,235 330,250 360,228 390,205 420,170 450,150 476,138"/>
+<polyline fill="none" stroke="#2340d8" stroke-width="3" points="0,200 60,198 120,180 180,160 240,150 300,190 360,220 420,200 476,175"/>
+<text x="420" y="132" font-size="22" font-weight="800" fill="#0b7a3e">▲</text>
+<text x="300" y="276" font-size="22" font-weight="800" fill="#c8102e">▼</text>
+<text x="0" y="352" font-size="12" fill="#555">Jul</text><text x="230" y="352" font-size="12" fill="#555">Sep</text><text x="440" y="352" font-size="12" fill="#555">Nov</text>
+</svg></div>
+</div>
+<span class="note">Sample data</span>
+</body></html>
