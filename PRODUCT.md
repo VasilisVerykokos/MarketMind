@@ -1,0 +1,109 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+People who know little about stocks and want to start investing. They don't read charts fluently and don't know what RSI or Bollinger Bands mean. They want a few well-established indicators to watch so their buy/sell decisions rest on something better than a hunch.
+
+They are deciding whether and when to act on a specific stock, often with their own money at stake.
+
+## Product Purpose
+
+MarketMind helps beginners make better-informed investing decisions. It does this by applying a small set of established technical-analysis indicators to a stock and saying in plain words what they show.
+
+Success has two parts:
+
+- **Decision support:** users understand which signals to pay attention to, how far to trust them, and why.
+- **Showcase:** the product is polished and credible enough to stand as a strong portfolio or university-level project.
+
+## Positioning
+
+Charting tools like TradingView, Yahoo Finance and broker apps are built for people who already know how to read them. MarketMind is built for people who don't:
+
+- **Plain-language why:** every signal comes with what happened and what it usually means, in everyday words.
+- **Small curated set:** only established indicators, drawn from the "Technical Analysis Systems" course methods. It does not offer an open-ended indicator catalogue.
+- **Track record per signal:** for each indicator, it shows how its past signals played out on this stock, so users can judge how much to trust it.
+- **Clear verdict:** it combines the indicators into one overall read of the stock right now.
+
+## Operating Context
+
+- **Devices:** used on phone and desktop equally. Neither is secondary.
+- **Live data:** daily prices from the Twelve Data API. Users supply their own free API key, limited to 800 calls a day, and it is stored in their browser.
+- **File data:** CSV price history exported from Investing.com.
+- **Data granularity:** daily bars only. One row is one trading session.
+- **Saved state:** the watchlist and API key live in the browser's local storage. There are no accounts and no server.
+- **Origin:** the indicator rules come from the course notebooks in the parent folder (`01_EXCEL_CSV_md_v6.ipynb` … `12_Williams_Stochastic_CSV_v3.ipynb`, "Technical Analysis Systems", Apostolos Dasilas).
+
+## Capabilities and Constraints
+
+**Indicators:**
+
+| Group | Indicators |
+|---|---|
+| Moving averages | SMA 20, WMA 20, EMA 12 |
+| Bands | Bollinger (20, 2σ), Envelopes (20, 2.5%) |
+| Oscillators | RSI 14, MACD 12/26/9, PMO (Methods A and B), PPO, ROC 12, Williams %R 14, Stochastic 14/3 |
+| Volume | OBV |
+
+**Signal rules:**
+
+- Signals are event-based: they fire on crossings and band touches or breaks.
+- RSI, Stochastic and %R signal when the indicator leaves an overbought or oversold zone, not when it enters one. This was settled in November 2026 against standard references.
+
+**Other features:**
+
+- Signal feed.
+- 5-bar signal hit rate.
+- Statistics: range, volatility, drawdown.
+- Comparison against a second symbol.
+- Watchlist.
+- CSV and PNG export.
+
+**Terminology:**
+
+- "Signal" means a Buy or Sell event from one indicator rule.
+- "Hit rate" is not a backtest: it ignores exits, costs and position sizing, and must be labelled that way.
+
+**Open decisions:**
+
+- How the overall verdict is calculated: which indicators, how they are weighted, how disagreement is handled, and how recent a signal must be to count.
+- How the track record per signal is presented beyond the current aggregate 5-bar hit rate.
+- Greek interface copy: none exists yet, and terminology needs a decision. For example, whether indicator names stay in English.
+- Indicator periods are fixed in code. Whether users can change them is undecided, and the curated-set principle argues against it.
+
+## Brand Commitments
+
+- **Name:** MarketMind. The current UI header still says "Financial Dashboard", which is a placeholder.
+- **Languages:** English and Greek, switchable by the user.
+
+## Evidence on Hand
+
+- **Exists:**
+  - the course notebooks: the method sources and example outputs on real tickers
+  - the indicator and signal implementations in `src/`
+- **Does not exist and must not be fabricated:**
+  - users or testimonials
+  - performance claims, backtests or returns
+  - press
+  - any statement that the indicators are "proven" to work
+
+Trust has to come from each stock's own measured track record, shown with its sample size.
+
+## Product Principles
+
+1. **Explain before you signal.** No signal appears without a plain-language reason a beginner can follow.
+2. **Evidence over confidence.** Show track record, sample size and limits next to every claim. Never imply a guarantee.
+3. **Inform, don't advise.** MarketMind shows what the indicators say and how they've performed. The decision stays with the user, and the product says so clearly, including that it is not financial advice.
+4. **Fewer, established indicators.** Depth on a curated set beats breadth. Adding an indicator or option needs a reason a beginner benefits from.
+5. **Equal on phone and desktop.** Every core task works fully on both.
+
+## Accessibility & Inclusion
+
+- **Standard:** WCAG 2.1 AA is the working target. It was adopted with the November 2026 critique fixes: keyboard operation, screen-reader names and states, contrast, and reduced motion.
+- **Plain language:** the audience is new to finance, so jargon is either explained where it appears or avoided.
+- **Languages:** the bilingual requirement means layouts must survive Greek text, which typically runs longer than the English.
