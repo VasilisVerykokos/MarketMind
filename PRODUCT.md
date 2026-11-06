@@ -83,9 +83,24 @@ Charting tools like TradingView, Yahoo Finance and broker apps are built for peo
 - **Date ranges:** 1M, 3M, 6M and 1Y count calendar dates back from the latest data point, as other investing apps do.
 - **Theme:** light and dark, following the device setting.
 
+- **Greek terminology** (reviewed by the user, November 2026):
+
+  | English | Greek |
+  |---|---|
+  | trading day | ημέρα συναλλαγών |
+  | overbought / oversold | υπεραγορασμένη / υπερπωλημένη ζώνη |
+  | momentum | momentum (kept in English, neuter) |
+  | signal | σήμα |
+  | leans up / down | ανοδική / καθοδική κλίση |
+  | normal odds | συνήθης πιθανότητα |
+  | track record | ιστορικό επιδόσεων |
+  | Advanced tab | Για προχωρημένους |
+  | 1M / 1Y | 1Μ / 1Ε |
+
+  Indicator abbreviations (SMA, RSI, MACD) stay as they are.
+
 **Open decisions:**
 
-- Greek terminology: Claude drafts and the user reviews. Indicator abbreviations (SMA, RSI, MACD) stay as they are.
 - Indicator periods stay fixed in code, in line with the curated-set principle.
 
 ## Brand Commitments
