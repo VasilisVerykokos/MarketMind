@@ -1,0 +1,869 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-06T16:29:52.859Z",
+  "title": "Design System: MarketMind",
+  "extensions": {
+    "tokenSource": "src/index.css custom properties hold \"R G B\" channels; tailwind.config.js maps each to rgb(var(--name) / <alpha-value>). Frontmatter key \"ground\" is the CSS variable --bg; \"-dark\" keys are the prefers-color-scheme: dark values of the same variables. Recharts reads the same variables through src/theme/useThemeColors.ts.",
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Cool Ground",
+        "canonical": "rgb(242 243 245)",
+        "source": "--bg in src/index.css (light)",
+        "tonalRamp": [
+          "oklch(15% 0.001 264.5)",
+          "oklch(26% 0.001 264.5)",
+          "oklch(38% 0.002 264.5)",
+          "oklch(50% 0.003 264.5)",
+          "oklch(62% 0.003 264.5)",
+          "oklch(74% 0.002 264.5)",
+          "oklch(85% 0.001 264.5)",
+          "oklch(95% 0.001 264.5)"
+        ]
+      },
+      "ground-dark": {
+        "role": "neutral",
+        "displayName": "Cool Ground (dark)",
+        "canonical": "rgb(11 12 14)",
+        "source": "--bg in src/index.css (prefers-color-scheme: dark)",
+        "tonalRamp": [
+          "oklch(15% 0.001 264.4)",
+          "oklch(26% 0.002 264.4)",
+          "oklch(38% 0.003 264.4)",
+          "oklch(50% 0.004 264.4)",
+          "oklch(62% 0.004 264.4)",
+          "oklch(74% 0.003 264.4)",
+          "oklch(85% 0.002 264.4)",
+          "oklch(95% 0.001 264.4)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Card White",
+        "canonical": "rgb(255 255 255)",
+        "source": "--surface in src/index.css (light)",
+        "tonalRamp": [
+          "oklch(15% 0.000 89.9)",
+          "oklch(26% 0.000 89.9)",
+          "oklch(38% 0.000 89.9)",
+          "oklch(50% 0.000 89.9)",
+          "oklch(62% 0.000 89.9)",
+          "oklch(74% 0.000 89.9)",
+          "oklch(85% 0.000 89.9)",
+          "oklch(95% 0.000 89.9)"
+        ]
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "Card White (dark)",
+        "canonical": "rgb(23 25 28)",
+        "source": "--surface in src/index.css (prefers-color-scheme: dark)",
+        "tonalRamp": [
+          "oklch(15% 0.002 258.4)",
+          "oklch(26% 0.003 258.4)",
+          "oklch(38% 0.005 258.4)",
+          "oklch(50% 0.006 258.4)",
+          "oklch(62% 0.006 258.4)",
+          "oklch(74% 0.004 258.4)",
+          "oklch(85% 0.003 258.4)",
+          "oklch(95% 0.002 258.4)"
+        ]
+      },
+      "surface-2": {
+        "role": "neutral",
+        "displayName": "Soft Track",
+        "canonical": "rgb(236 237 240)",
+        "source": "--surface-2 in src/index.css (light)",
+        "tonalRamp": [
+          "oklch(15% 0.001 271.4)",
+          "oklch(26% 0.002 271.4)",
+          "oklch(38% 0.003 271.4)",
+          "oklch(50% 0.004 271.4)",
+          "oklch(62% 0.004 271.4)",
+          "oklch(74% 0.003 271.4)",
+          "oklch(85% 0.002 271.4)",
+          "oklch(95% 0.001 271.4)"
+        ]
+      },
+      "surface-2-dark": {
+        "role": "neutral",
+        "displayName": "Soft Track (dark)",
+        "canonical": "rgb(34 36 41)",
+        "source": "--surface-2 in src/index.css (prefers-color-scheme: dark)",
+        "tonalRamp": [
+          "oklch(15% 0.003 268.3)",
+          "oklch(26% 0.005 268.3)",
+          "oklch(38% 0.007 268.3)",
+          "oklch(50% 0.009 268.3)",
+          "oklch(62% 0.009 268.3)",
+          "oklch(74% 0.006 268.3)",
+          "oklch(85% 0.004 268.3)",
+          "oklch(95% 0.003 268.3)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "rgb(225 227 232)",
+        "source": "--line in src/index.css (light)",
+        "tonalRamp": [
+          "oklch(15% 0.002 268.5)",
+          "oklch(26% 0.003 268.5)",
+          "oklch(38% 0.005 268.5)",
+          "oklch(50% 0.006 268.5)",
+          "oklch(62% 0.006 268.5)",
+          "oklch(74% 0.005 268.5)",
+          "oklch(85% 0.003 268.5)",
+          "oklch(95% 0.002 268.5)"
+        ]
+      },
+      "line-dark": {
+        "role": "neutral",
+        "displayName": "Hairline (dark)",
+        "canonical": "rgb(46 49 56)",
+        "source": "--line in src/index.css (prefers-color-scheme: dark)",
+        "tonalRamp": [
+          "oklch(15% 0.004 267.1)",
+          "oklch(26% 0.006 267.1)",
+          "oklch(38% 0.009 267.1)",
+          "oklch(50% 0.012 267.1)",
+          "oklch(62% 0.012 267.1)",
+          "oklch(74% 0.009 267.1)",
+          "oklch(85% 0.006 267.1)",
+          "oklch(95% 0.004 267.1)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "rgb(22 24 29)",
+        "source": "--ink in src/index.css (light)",
+        "tonalRamp": [
+          "oklch(15% 0.003 268.2)",
+          "oklch(26% 0.005 268.2)",
+          "oklch(38% 0.007 268.2)",
+          "oklch(50% 0.009 268.2)",
+          "oklch(62% 0.009 268.2)",
+          "oklch(74% 0.007 268.2)",
+          "oklch(85% 0.005 268.2)",
+          "oklch(95% 0.003 268.2)"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Ink (dark)",
+        "canonical": "rgb(242 243 245)",
+        "source": "--ink in src/index.css (prefers-color-scheme: dark)",
+        "tonalRamp": [
+          "oklch(15% 0.001 264.5)",
+          "oklch(26% 0.001 264.5)",
+          "oklch(38% 0.002 264.5)",
+          "oklch(50% 0.003 264.5)",
+          "oklch(62% 0.003 264.5)",
+          "oklch(74% 0.002 264.5)",
+          "oklch(85% 0.001 264.5)",
+          "oklch(95% 0.001 264.5)"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink Secondary",
+        "canonical": "rgb(74 79 90)",
+        "source": "--ink-2 in src/index.css (light)",
+        "tonalRamp": [
+          "oklch(15% 0.005 266.1)",
+          "oklch(26% 0.009 266.1)",
+          "oklch(38% 0.013 266.1)",
+          "oklch(50% 0.018 266.1)",
+          "oklch(62% 0.017 266.1)",
+          "oklch(74% 0.013 266.1)",
+          "oklch(85% 0.009 266.1)",
+          "oklch(95% 0.005 266.1)"
+        ]
+      },
+      "ink-2-dark": {
+        "role": "neutral",
+        "displayName": "Ink Secondary (dark)",
+        "canonical": "rgb(190 195 205)",
+        "source": "--ink-2 in src/index.css (prefers-color-scheme: dark)",
+        "tonalRamp": [
+          "oklch(15% 0.004 264.5)",
+          "oklch(26% 0.007 264.5)",
+          "oklch(38% 0.010 264.5)",
+          "oklch(50% 0.014 264.5)",
+          "oklch(62% 0.013 264.5)",
+          "oklch(74% 0.010 264.5)",
+          "oklch(85% 0.007 264.5)",
+          "oklch(95% 0.004 264.5)"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Ink Tertiary",
+        "canonical": "rgb(100 106 118)",
+        "source": "--ink-3 in src/index.css (light)",
+        "tonalRamp": [
+          "oklch(15% 0.006 264.4)",
+          "oklch(26% 0.010 264.4)",
+          "oklch(38% 0.014 264.4)",
+          "oklch(50% 0.018 264.4)",
+          "oklch(62% 0.018 264.4)",
+          "oklch(74% 0.013 264.4)",
+          "oklch(85% 0.009 264.4)",
+          "oklch(95% 0.006 264.4)"
+        ]
+      },
+      "ink-3-dark": {
+        "role": "neutral",
+        "displayName": "Ink Tertiary (dark)",
+        "canonical": "rgb(150 157 170)",
+        "source": "--ink-3 in src/index.css (prefers-color-scheme: dark)",
+        "tonalRamp": [
+          "oklch(15% 0.006 263.0)",
+          "oklch(26% 0.010 263.0)",
+          "oklch(38% 0.014 263.0)",
+          "oklch(50% 0.019 263.0)",
+          "oklch(62% 0.018 263.0)",
+          "oklch(74% 0.014 263.0)",
+          "oklch(85% 0.009 263.0)",
+          "oklch(95% 0.006 263.0)"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Statement Blue",
+        "canonical": "rgb(6 102 235)",
+        "source": "--accent in src/index.css (light)",
+        "tonalRamp": [
+          "oklch(15% 0.059 259.7)",
+          "oklch(26% 0.102 259.7)",
+          "oklch(38% 0.149 259.7)",
+          "oklch(50% 0.196 259.7)",
+          "oklch(62% 0.188 259.7)",
+          "oklch(74% 0.141 259.7)",
+          "oklch(85% 0.098 259.7)",
+          "oklch(95% 0.059 259.7)"
+        ]
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "Statement Blue (dark)",
+        "canonical": "rgb(47 111 235)",
+        "source": "--accent in src/index.css (prefers-color-scheme: dark)",
+        "tonalRamp": [
+          "oklch(15% 0.054 261.8)",
+          "oklch(26% 0.094 261.8)",
+          "oklch(38% 0.137 261.8)",
+          "oklch(50% 0.181 261.8)",
+          "oklch(62% 0.174 261.8)",
+          "oklch(74% 0.130 261.8)",
+          "oklch(85% 0.090 261.8)",
+          "oklch(95% 0.054 261.8)"
+        ]
+      },
+      "accent-ink": {
+        "role": "primary",
+        "displayName": "Readable Blue",
+        "canonical": "rgb(4 88 206)",
+        "source": "--accent-ink in src/index.css (light)",
+        "tonalRamp": [
+          "oklch(15% 0.053 259.8)",
+          "oklch(26% 0.093 259.8)",
+          "oklch(38% 0.135 259.8)",
+          "oklch(50% 0.178 259.8)",
+          "oklch(62% 0.171 259.8)",
+          "oklch(74% 0.128 259.8)",
+          "oklch(85% 0.089 259.8)",
+          "oklch(95% 0.053 259.8)"
+        ]
+      },
+      "accent-ink-dark": {
+        "role": "primary",
+        "displayName": "Readable Blue (dark)",
+        "canonical": "rgb(110 162 255)",
+        "source": "--accent-ink in src/index.css (prefers-color-scheme: dark)",
+        "tonalRamp": [
+          "oklch(15% 0.040 261.3)",
+          "oklch(26% 0.070 261.3)",
+          "oklch(38% 0.102 261.3)",
+          "oklch(50% 0.134 261.3)",
+          "oklch(62% 0.129 261.3)",
+          "oklch(74% 0.096 261.3)",
+          "oklch(85% 0.067 261.3)",
+          "oklch(95% 0.040 261.3)"
+        ]
+      },
+      "on-accent": {
+        "role": "primary",
+        "displayName": "On-Accent White",
+        "canonical": "rgb(255 255 255)",
+        "source": "--on-accent in src/index.css (light)",
+        "tonalRamp": [
+          "oklch(15% 0.000 89.9)",
+          "oklch(26% 0.000 89.9)",
+          "oklch(38% 0.000 89.9)",
+          "oklch(50% 0.000 89.9)",
+          "oklch(62% 0.000 89.9)",
+          "oklch(74% 0.000 89.9)",
+          "oklch(85% 0.000 89.9)",
+          "oklch(95% 0.000 89.9)"
+        ]
+      },
+      "on-accent-dark": {
+        "role": "primary",
+        "displayName": "On-Accent White (dark)",
+        "canonical": "rgb(255 255 255)",
+        "source": "--on-accent in src/index.css (prefers-color-scheme: dark)",
+        "tonalRamp": [
+          "oklch(15% 0.000 89.9)",
+          "oklch(26% 0.000 89.9)",
+          "oklch(38% 0.000 89.9)",
+          "oklch(50% 0.000 89.9)",
+          "oklch(62% 0.000 89.9)",
+          "oklch(74% 0.000 89.9)",
+          "oklch(85% 0.000 89.9)",
+          "oklch(95% 0.000 89.9)"
+        ]
+      },
+      "up": {
+        "role": "secondary",
+        "displayName": "Rise Green",
+        "canonical": "rgb(4 114 70)",
+        "source": "--up in src/index.css (light)",
+        "tonalRamp": [
+          "oklch(15% 0.031 158.0)",
+          "oklch(26% 0.053 158.0)",
+          "oklch(38% 0.078 158.0)",
+          "oklch(50% 0.102 158.0)",
+          "oklch(62% 0.098 158.0)",
+          "oklch(74% 0.074 158.0)",
+          "oklch(85% 0.051 158.0)",
+          "oklch(95% 0.031 158.0)"
+        ]
+      },
+      "up-dark": {
+        "role": "secondary",
+        "displayName": "Rise Green (dark)",
+        "canonical": "rgb(52 199 123)",
+        "source": "--up in src/index.css (prefers-color-scheme: dark)",
+        "tonalRamp": [
+          "oklch(15% 0.045 155.4)",
+          "oklch(26% 0.078 155.4)",
+          "oklch(38% 0.113 155.4)",
+          "oklch(50% 0.149 155.4)",
+          "oklch(62% 0.143 155.4)",
+          "oklch(74% 0.107 155.4)",
+          "oklch(85% 0.075 155.4)",
+          "oklch(95% 0.045 155.4)"
+        ]
+      },
+      "down": {
+        "role": "secondary",
+        "displayName": "Fall Red",
+        "canonical": "rgb(192 32 46)",
+        "source": "--down in src/index.css (light)",
+        "tonalRamp": [
+          "oklch(15% 0.053 23.5)",
+          "oklch(26% 0.091 23.5)",
+          "oklch(38% 0.133 23.5)",
+          "oklch(50% 0.175 23.5)",
+          "oklch(62% 0.168 23.5)",
+          "oklch(74% 0.126 23.5)",
+          "oklch(85% 0.088 23.5)",
+          "oklch(95% 0.053 23.5)"
+        ]
+      },
+      "down-dark": {
+        "role": "secondary",
+        "displayName": "Fall Red (dark)",
+        "canonical": "rgb(255 107 107)",
+        "source": "--down in src/index.css (prefers-color-scheme: dark)",
+        "tonalRamp": [
+          "oklch(15% 0.049 22.8)",
+          "oklch(26% 0.086 22.8)",
+          "oklch(38% 0.125 22.8)",
+          "oklch(50% 0.165 22.8)",
+          "oklch(62% 0.158 22.8)",
+          "oklch(74% 0.119 22.8)",
+          "oklch(85% 0.082 22.8)",
+          "oklch(95% 0.049 22.8)"
+        ]
+      },
+      "neutral": {
+        "role": "secondary",
+        "displayName": "Neutral Grey",
+        "canonical": "rgb(100 106 118)",
+        "source": "--neutral in src/index.css (light)",
+        "tonalRamp": [
+          "oklch(15% 0.006 264.4)",
+          "oklch(26% 0.010 264.4)",
+          "oklch(38% 0.014 264.4)",
+          "oklch(50% 0.018 264.4)",
+          "oklch(62% 0.018 264.4)",
+          "oklch(74% 0.013 264.4)",
+          "oklch(85% 0.009 264.4)",
+          "oklch(95% 0.006 264.4)"
+        ]
+      },
+      "neutral-dark": {
+        "role": "secondary",
+        "displayName": "Neutral Grey (dark)",
+        "canonical": "rgb(150 157 170)",
+        "source": "--neutral in src/index.css (prefers-color-scheme: dark)",
+        "tonalRamp": [
+          "oklch(15% 0.006 263.0)",
+          "oklch(26% 0.010 263.0)",
+          "oklch(38% 0.014 263.0)",
+          "oklch(50% 0.019 263.0)",
+          "oklch(62% 0.018 263.0)",
+          "oklch(74% 0.014 263.0)",
+          "oklch(85% 0.009 263.0)",
+          "oklch(95% 0.006 263.0)"
+        ]
+      },
+      "trend": {
+        "role": "tertiary",
+        "displayName": "Trend Indigo",
+        "canonical": "rgb(59 91 219)",
+        "source": "--trend in src/index.css (light)",
+        "tonalRamp": [
+          "oklch(15% 0.054 268.0)",
+          "oklch(26% 0.094 268.0)",
+          "oklch(38% 0.137 268.0)",
+          "oklch(50% 0.181 268.0)",
+          "oklch(62% 0.173 268.0)",
+          "oklch(74% 0.130 268.0)",
+          "oklch(85% 0.090 268.0)",
+          "oklch(95% 0.054 268.0)"
+        ]
+      },
+      "trend-dark": {
+        "role": "tertiary",
+        "displayName": "Trend Indigo (dark)",
+        "canonical": "rgb(110 139 255)",
+        "source": "--trend in src/index.css (prefers-color-scheme: dark)",
+        "tonalRamp": [
+          "oklch(15% 0.047 270.6)",
+          "oklch(26% 0.082 270.6)",
+          "oklch(38% 0.120 270.6)",
+          "oklch(50% 0.158 270.6)",
+          "oklch(62% 0.152 270.6)",
+          "oklch(74% 0.114 270.6)",
+          "oklch(85% 0.079 270.6)",
+          "oklch(95% 0.047 270.6)"
+        ]
+      },
+      "momentum": {
+        "role": "tertiary",
+        "displayName": "Momentum Violet",
+        "canonical": "rgb(142 68 217)",
+        "source": "--momentum in src/index.css (light)",
+        "tonalRamp": [
+          "oklch(15% 0.059 302.6)",
+          "oklch(26% 0.103 302.6)",
+          "oklch(38% 0.150 302.6)",
+          "oklch(50% 0.197 302.6)",
+          "oklch(62% 0.189 302.6)",
+          "oklch(74% 0.142 302.6)",
+          "oklch(85% 0.099 302.6)",
+          "oklch(95% 0.059 302.6)"
+        ]
+      },
+      "momentum-dark": {
+        "role": "tertiary",
+        "displayName": "Momentum Violet (dark)",
+        "canonical": "rgb(181 123 255)",
+        "source": "--momentum in src/index.css (prefers-color-scheme: dark)",
+        "tonalRamp": [
+          "oklch(15% 0.052 302.0)",
+          "oklch(26% 0.090 302.0)",
+          "oklch(38% 0.132 302.0)",
+          "oklch(50% 0.174 302.0)",
+          "oklch(62% 0.167 302.0)",
+          "oklch(74% 0.125 302.0)",
+          "oklch(85% 0.087 302.0)",
+          "oklch(95% 0.052 302.0)"
+        ]
+      },
+      "volatility": {
+        "role": "tertiary",
+        "displayName": "Volatility Amber",
+        "canonical": "rgb(199 110 20)",
+        "source": "--volatility in src/index.css (light)",
+        "tonalRamp": [
+          "oklch(15% 0.039 57.8)",
+          "oklch(26% 0.068 57.8)",
+          "oklch(38% 0.100 57.8)",
+          "oklch(50% 0.131 57.8)",
+          "oklch(62% 0.126 57.8)",
+          "oklch(74% 0.094 57.8)",
+          "oklch(85% 0.066 57.8)",
+          "oklch(95% 0.039 57.8)"
+        ]
+      },
+      "volatility-dark": {
+        "role": "tertiary",
+        "displayName": "Volatility Amber (dark)",
+        "canonical": "rgb(240 160 75)",
+        "source": "--volatility in src/index.css (prefers-color-scheme: dark)",
+        "tonalRamp": [
+          "oklch(15% 0.038 64.7)",
+          "oklch(26% 0.065 64.7)",
+          "oklch(38% 0.095 64.7)",
+          "oklch(50% 0.125 64.7)",
+          "oklch(62% 0.120 64.7)",
+          "oklch(74% 0.090 64.7)",
+          "oklch(85% 0.063 64.7)",
+          "oklch(95% 0.038 64.7)"
+        ]
+      },
+      "volume": {
+        "role": "tertiary",
+        "displayName": "Volume Teal",
+        "canonical": "rgb(13 148 148)",
+        "source": "--volume in src/index.css (light)",
+        "tonalRamp": [
+          "oklch(15% 0.028 194.8)",
+          "oklch(26% 0.048 194.8)",
+          "oklch(38% 0.070 194.8)",
+          "oklch(50% 0.092 194.8)",
+          "oklch(62% 0.088 194.8)",
+          "oklch(74% 0.066 194.8)",
+          "oklch(85% 0.046 194.8)",
+          "oklch(95% 0.028 194.8)"
+        ]
+      },
+      "volume-dark": {
+        "role": "tertiary",
+        "displayName": "Volume Teal (dark)",
+        "canonical": "rgb(51 194 194)",
+        "source": "--volume in src/index.css (prefers-color-scheme: dark)",
+        "tonalRamp": [
+          "oklch(15% 0.032 194.9)",
+          "oklch(26% 0.055 194.9)",
+          "oklch(38% 0.080 194.9)",
+          "oklch(50% 0.105 194.9)",
+          "oklch(62% 0.101 194.9)",
+          "oklch(74% 0.076 194.9)",
+          "oklch(85% 0.053 194.9)",
+          "oklch(95% 0.032 194.9)"
+        ]
+      },
+      "compare": {
+        "role": "tertiary",
+        "displayName": "Compare Pink",
+        "canonical": "rgb(214 51 132)",
+        "source": "--compare in src/index.css (light)",
+        "tonalRamp": [
+          "oklch(15% 0.057 355.5)",
+          "oklch(26% 0.099 355.5)",
+          "oklch(38% 0.144 355.5)",
+          "oklch(50% 0.190 355.5)",
+          "oklch(62% 0.182 355.5)",
+          "oklch(74% 0.137 355.5)",
+          "oklch(85% 0.095 355.5)",
+          "oklch(95% 0.057 355.5)"
+        ]
+      },
+      "compare-dark": {
+        "role": "tertiary",
+        "displayName": "Compare Pink (dark)",
+        "canonical": "rgb(240 106 174)",
+        "source": "--compare in src/index.css (prefers-color-scheme: dark)",
+        "tonalRamp": [
+          "oklch(15% 0.049 351.0)",
+          "oklch(26% 0.085 351.0)",
+          "oklch(38% 0.124 351.0)",
+          "oklch(50% 0.163 351.0)",
+          "oklch(62% 0.157 351.0)",
+          "oklch(74% 0.118 351.0)",
+          "oklch(85% 0.082 351.0)",
+          "oklch(95% 0.049 351.0)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The stock price; the empty-state hero uses the same weight at 36/48px."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The read sentence (24px phone, 28px desktop; 30/36px large variant on Signals)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section and dialog headings; stock name at 20px."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Counts, why-lines and explanations; 14px for secondary prose."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Pills, chips, badges, legends, record lines."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Stat labels, tooltip and strip dates; axis ticks at 12px regular."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-card",
+        "value": "0 1px 2px rgb(16 24 40 / 0.05), 0 4px 12px rgb(16 24 40 / 0.04)",
+        "dark": "0 0 0 1px rgb(255 255 255 / 0.04)",
+        "purpose": "Resting cards, indicator cards, stat tiles, active segmented thumb."
+      },
+      {
+        "name": "shadow-pop",
+        "value": "0 12px 32px rgb(16 24 40 / 0.14), 0 2px 6px rgb(16 24 40 / 0.06)",
+        "dark": "0 16px 40px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.06)",
+        "purpose": "Dialogs, sheets, drawer, menus, search results, chart tooltips."
+      },
+      {
+        "name": "scrim",
+        "value": "rgb(0 0 0 / 0.4)",
+        "purpose": "Overlay behind dialogs and the watchlist drawer."
+      },
+      {
+        "name": "focus-ring",
+        "value": "outline: 2px solid rgb(var(--accent-ink)); outline-offset: 2px",
+        "purpose": "Global :focus-visible ring."
+      },
+      {
+        "name": "selected-ring",
+        "value": "0 0 0 2px rgb(var(--accent))",
+        "purpose": "Selected indicator card, today tile, selected signal."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-sheet",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Dialog and sheet entry: fade plus 24px rise."
+      },
+      {
+        "name": "duration-sheet",
+        "value": "200ms",
+        "purpose": "Dialog and sheet entry and exit."
+      },
+      {
+        "name": "duration-state",
+        "value": "150ms",
+        "purpose": "Colour, background and opacity transitions on controls and signal cards."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "MotionConfig reducedMotion=\"user\"; CSS spin and transitions off under prefers-reduced-motion",
+        "purpose": "Motion is optional everywhere."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "xs",
+        "value": "420px",
+        "purpose": "Wordmark appears beside the logo."
+      },
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px",
+        "purpose": "Overview two-column grid, sticky chart, Advanced side feed."
+      },
+      {
+        "name": "container",
+        "value": "1320px"
+      }
+    ],
+    "chart": {
+      "priceLine": "ink, 2px, vertical gradient fill ink 12% to 0",
+      "markers": "6px triangles in up/down, 1.5px surface stroke, anchored below the low / above the high, one Scatter layer",
+      "paneHeights": {
+        "priceOnly": "280px / 400px",
+        "priceWithSubPane": "220px / 290px",
+        "subPane": "130px / 150px",
+        "advancedCard": "460px / 540px",
+        "advancedOscillator": "260px"
+      },
+      "yAxis": "right, 60px, nice-number ticks (1, 2, 2.5, 5 × 10^n)",
+      "xAxis": "year added when range spans > ~300 days, minTickGap 56px",
+      "grid": "horizontal only, line token",
+      "dashes": {
+        "series": [
+          "6 4",
+          "2 3"
+        ],
+        "reference": "4 4",
+        "cursor": "3 3"
+      }
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single filled accent action: Choose file, Save key.",
+      "html": "<button class=\"ds-btn-primary\">Choose a CSV file</button>",
+      "css": ".ds-btn-primary{height:48px;padding:0 24px;border:0;border-radius:9999px;background:rgb(var(--accent));color:rgb(var(--on-accent));font:600 16px/1 Manrope,system-ui,sans-serif;cursor:pointer;transition:opacity .15s}.ds-btn-primary:hover{opacity:.9}.ds-btn-primary:focus-visible{outline:2px solid rgb(var(--accent-ink));outline-offset:2px}.ds-btn-primary:disabled{opacity:.5;cursor:not-allowed}"
+    },
+    {
+      "name": "Ink Button",
+      "kind": "button",
+      "refersTo": "button-ink",
+      "description": "Header Import action: ink fill, ground-coloured label.",
+      "html": "<button class=\"ds-btn-ink\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><polyline points=\"17 8 12 3 7 8\"/><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\"/></svg>Import CSV</button>",
+      "css": ".ds-btn-ink{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:9999px;background:rgb(var(--ink));color:rgb(var(--bg));font:600 14px/1 Manrope,system-ui,sans-serif;cursor:pointer;transition:background-color .15s}.ds-btn-ink:hover{background:rgb(var(--ink) / .85)}.ds-btn-ink:focus-visible{outline:2px solid rgb(var(--accent-ink));outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Quiet companion action: dialog Cancel, Compare.",
+      "html": "<button class=\"ds-btn-secondary\">Cancel</button>",
+      "css": ".ds-btn-secondary{height:48px;padding:0 24px;border:0;border-radius:9999px;background:rgb(var(--surface-2));color:rgb(var(--ink));font:600 16px/1 Manrope,system-ui,sans-serif;cursor:pointer;transition:background-color .15s}.ds-btn-secondary:hover{background:rgb(var(--line))}.ds-btn-secondary:focus-visible{outline:2px solid rgb(var(--accent-ink));outline-offset:2px}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "nav",
+      "refersTo": "segmented-track",
+      "description": "Tabs, range pills, language switch and chart type: surface-2 track, raised surface thumb.",
+      "html": "<div class=\"ds-seg\" role=\"tablist\"><button class=\"ds-seg-opt\" role=\"tab\" aria-selected=\"true\">Overview</button><button class=\"ds-seg-opt\" role=\"tab\" aria-selected=\"false\">Signals</button><button class=\"ds-seg-opt\" role=\"tab\" aria-selected=\"false\">Advanced</button></div>",
+      "css": ".ds-seg{display:inline-flex;padding:4px;border-radius:9999px;background:rgb(var(--surface-2))}.ds-seg-opt{padding:8px 20px;border:0;border-radius:9999px;background:transparent;color:rgb(var(--ink-2));font:600 14px/1.25 Manrope,system-ui,sans-serif;cursor:pointer;transition:color .15s,background-color .15s}.ds-seg-opt:hover{color:rgb(var(--ink))}.ds-seg-opt[aria-selected=true]{background:rgb(var(--surface));color:rgb(var(--ink));box-shadow:var(--shadow-card)}.ds-seg-opt:focus-visible{outline:2px solid rgb(var(--accent-ink));outline-offset:2px}"
+    },
+    {
+      "name": "Series Chip",
+      "kind": "chip",
+      "refersTo": "chip-on",
+      "description": "Advanced indicator toggle; the swatch matches the chart line colour and dash.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\"><svg width=\"16\" height=\"6\" aria-hidden=\"true\"><line x1=\"1\" y1=\"3\" x2=\"15\" y2=\"3\" stroke=\"rgb(var(--trend))\" stroke-width=\"2.5\" stroke-linecap=\"round\"/></svg>SMA 20</button><button class=\"ds-chip\" aria-pressed=\"false\"><svg width=\"16\" height=\"6\" aria-hidden=\"true\"><line x1=\"1\" y1=\"3\" x2=\"15\" y2=\"3\" stroke=\"rgb(var(--momentum))\" stroke-width=\"2.5\" stroke-dasharray=\"6 4\" stroke-linecap=\"round\"/></svg>EMA 12</button></div>",
+      "css": ".ds-chips{display:flex;gap:6px}.ds-chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:0;border-radius:9999px;background:rgb(var(--surface-2));color:rgb(var(--ink-2));font:600 13px/1 Manrope,system-ui,sans-serif;cursor:pointer;transition:color .15s,background-color .15s}.ds-chip:hover{color:rgb(var(--ink))}.ds-chip[aria-pressed=true]{background:rgb(var(--ink));color:rgb(var(--bg))}.ds-chip:focus-visible{outline:2px solid rgb(var(--accent-ink));outline-offset:2px}"
+    },
+    {
+      "name": "Stance Badges",
+      "kind": "chip",
+      "refersTo": "stance-badge-neutral",
+      "description": "Glyph-first direction pill: up/down text on a 10% tint, neutral on surface-2.",
+      "html": "<div class=\"ds-badges\"><span class=\"ds-badge ds-badge-up\"><span aria-hidden=\"true\">▲</span>Leans up</span><span class=\"ds-badge ds-badge-down\"><span aria-hidden=\"true\">▼</span>Leans down</span><span class=\"ds-badge ds-badge-neutral\"><span aria-hidden=\"true\">◆</span>No recent signal</span></div>",
+      "css": ".ds-badges{display:flex;flex-wrap:wrap;gap:8px}.ds-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:9999px;font:600 13px/1.4 Manrope,system-ui,sans-serif}.ds-badge>span{font-size:11px;line-height:1}.ds-badge-up{background:rgb(var(--up) / .1);color:rgb(var(--up))}.ds-badge-down{background:rgb(var(--down) / .1);color:rgb(var(--down))}.ds-badge-neutral{background:rgb(var(--surface-2));color:rgb(var(--ink-2))}"
+    },
+    {
+      "name": "Read Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The read sentence as heading, counts, six-cell tally, caution and links.",
+      "html": "<section class=\"ds-card\"><h2 class=\"ds-read\"><span class=\"ds-read-g\" aria-hidden=\"true\">▲</span>Indicators lean up</h2><p class=\"ds-counts\">4 of 6 point up · 1 down · 1 with no recent signal</p><div class=\"ds-tally\" aria-hidden=\"true\"><span class=\"u\">▲</span><span class=\"u\">▲</span><span class=\"u\">▲</span><span class=\"u\">▲</span><span class=\"n\">◆</span><span class=\"d\">▼</span></div><p class=\"ds-caution\">Indicators describe what the price has done. No tool can predict prices. Not financial advice.</p><button class=\"ds-link\">How this works</button></section>",
+      "css": ".ds-card{max-width:420px;padding:24px;border-radius:20px;background:rgb(var(--surface));box-shadow:var(--shadow-card);font-family:Manrope,system-ui,sans-serif}.ds-read{display:flex;gap:10px;margin:0;font-size:28px;font-weight:800;line-height:1.25;letter-spacing:-.025em;color:rgb(var(--ink))}.ds-read-g{font-size:20px;line-height:1.3;color:rgb(var(--up))}.ds-counts{margin:6px 0 0;font-size:15px;color:rgb(var(--ink-2))}.ds-tally{display:flex;gap:4px;margin-top:16px}.ds-tally span{flex:1;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:11px;font-weight:700}.ds-tally .u{background:rgb(var(--up));color:rgb(var(--surface))}.ds-tally .d{background:rgb(var(--down));color:rgb(var(--surface))}.ds-tally .n{background:rgb(var(--surface-2));color:rgb(var(--ink-3))}.ds-caution{margin:16px 0 0;font-size:13px;line-height:1.625;color:rgb(var(--ink-3))}.ds-link{margin-top:12px;padding:0;border:0;background:none;color:rgb(var(--accent-ink));font:600 14px Manrope,system-ui,sans-serif;cursor:pointer}.ds-link:hover{text-decoration:underline}.ds-link:focus-visible{outline:2px solid rgb(var(--accent-ink));outline-offset:2px}"
+    },
+    {
+      "name": "Indicator Card",
+      "kind": "custom",
+      "refersTo": "indicator-card",
+      "description": "Whole-card toggle that drives the chart; selected state is a 2px accent ring.",
+      "html": "<button class=\"ds-ind\" aria-pressed=\"true\"><span class=\"ds-ind-top\"><span class=\"ds-ind-name\"><span class=\"ds-dot\" aria-hidden=\"true\"></span><b>SMA 20</b><span class=\"ds-fam\">Trend</span></span><span class=\"ds-pill-up\"><span aria-hidden=\"true\">▲</span>Leans up</span></span><span class=\"ds-why\">Price crossed above its 20-day average 2 trading days ago.</span><span class=\"ds-rec\"><span>Right 7 of 12 · baseline 54%</span><span class=\"ds-shown\">Shown on chart</span></span></button>",
+      "css": ".ds-ind{display:block;width:100%;max-width:420px;padding:16px;border:0;border-radius:16px;background:rgb(var(--surface));box-shadow:var(--shadow-card);text-align:left;font-family:Manrope,system-ui,sans-serif;cursor:pointer;transition:background-color .15s}.ds-ind:hover{background:rgb(var(--surface-2) / .6)}.ds-ind[aria-pressed=true]{box-shadow:var(--shadow-card),0 0 0 2px rgb(var(--accent))}.ds-ind:focus-visible{outline:2px solid rgb(var(--accent-ink));outline-offset:2px}.ds-ind-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.ds-ind-name{display:flex;align-items:center;gap:8px;color:rgb(var(--ink))}.ds-dot{width:10px;height:10px;border-radius:9999px;background:rgb(var(--trend))}.ds-fam{font-size:13px;color:rgb(var(--ink-3))}.ds-pill-up{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border-radius:9999px;background:rgb(var(--up) / .1);color:rgb(var(--up));font-size:13px;font-weight:600}.ds-why{display:block;margin-top:8px;font-size:15px;line-height:1.375;color:rgb(var(--ink-2))}.ds-rec{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:13px;color:rgb(var(--ink-3))}.ds-shown{font-weight:600;color:rgb(var(--accent-ink))}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "48px field with hairline stroke; accent border and global ring on focus.",
+      "html": "<label class=\"ds-field\"><span>Twelve Data API key</span><input class=\"ds-input\" type=\"text\" placeholder=\"Paste your key\"></label>",
+      "css": ".ds-field{display:block;max-width:360px;font-family:Manrope,system-ui,sans-serif}.ds-field>span{display:block;margin-bottom:8px;font-size:14px;font-weight:600;color:rgb(var(--ink))}.ds-input{box-sizing:border-box;width:100%;height:48px;padding:0 16px;border:1px solid rgb(var(--line));border-radius:16px;background:rgb(var(--surface));color:rgb(var(--ink));font:400 16px Manrope,system-ui,sans-serif}.ds-input::placeholder{color:rgb(var(--ink-3))}.ds-input:focus{border-color:rgb(var(--accent))}.ds-input:focus-visible{outline:2px solid rgb(var(--accent-ink));outline-offset:2px}"
+    },
+    {
+      "name": "Read Strip Tile",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Signals signature: one disc per trading day, fill encodes strength; today ringed in accent.",
+      "html": "<ol class=\"ds-strip\"><li><span class=\"ds-d\">Nov 4</span><span class=\"ds-disc s-up\">▲</span><span class=\"ds-c\"><i class=\"u\">4▲</i> <i class=\"d\">1▼</i></span></li><li><span class=\"ds-d\">Nov 5</span><span class=\"ds-disc l-up\">▲</span><span class=\"ds-c\"><i class=\"u\">3▲</i> <i class=\"d\">1▼</i></span></li><li class=\"today\"><span class=\"ds-d\">Today</span><span class=\"ds-disc mix\">◆</span><span class=\"ds-c\"><i class=\"u\">2▲</i> <i class=\"d\">2▼</i></span></li></ol>",
+      "css": ".ds-strip{display:flex;gap:8px;margin:0;padding:0;list-style:none;font-family:Manrope,system-ui,sans-serif}.ds-strip li{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:16px;min-width:64px}.ds-strip li.today{box-shadow:0 0 0 2px rgb(var(--accent))}.ds-d{font-size:12px;font-weight:600;color:rgb(var(--ink-3))}.today .ds-d{color:rgb(var(--accent-ink))}.ds-disc{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:9999px;font-weight:700}.s-up{background:rgb(var(--up));color:rgb(var(--surface))}.l-up{background:rgb(var(--up) / .15);color:rgb(var(--up))}.mix{background:rgb(var(--surface-2));color:rgb(var(--ink-2))}.ds-c{font-size:12px;font-weight:600}.ds-c i{font-style:normal}.ds-c .u{color:rgb(var(--up))}.ds-c .d{color:rgb(var(--down))}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Plain-Spoken Statement",
+    "overview": "MarketMind looks like the category-standard consumer investing app, finished to Revolut's level of care: a light grey ground with white cards (near-black ground with lifted charcoal cards in dark mode), one ink, one blue accent, and green and red held back for one job only, saying which way something moved. Every screen leads with a sentence, not a widget. The read (\"Indicators lean up\") is the heading of its card, set at headline weight; the evidence sits beneath it in quieter ink, one tap away.\n\nDensity is calm on Overview and Signals and denser on Advanced, but the materials never change between tabs: the same cards, the same pill controls, the same chart grammar. Numbers are set in Manrope with tabular, lining figures so columns align without a monospace costume. Charts are honest instruments: the price line is ink, indicators wear their family hue, oscillators get their own pane at their real scale, and axes land on round numbers.\n\nThe world refuses the neon trading terminal, glass panels, glow and gamified celebration. Translucency appears once, on the sticky header.",
+    "keyCharacteristics": [
+      "Light grey ground, white cards; near-black ground, charcoal cards in dark mode; both follow the device setting.",
+      "One ink, one blue accent; text-safe accent-ink for anything that is read.",
+      "Green and red mean up and down, always paired with ▲ / ▼ (◆ for neutral).",
+      "Four indicator family hues (trend, momentum, volatility, volume) plus a comparison hue, used for chart series and small markers, never for text blocks or fills of large areas.",
+      "Manrope throughout, 400 to 800, tabular figures by default.",
+      "Generous radii, pill segmented controls, soft two-layer shadows in light, hairline rings in dark."
+    ],
+    "rules": [
+      {
+        "name": "The Shape-First Direction Rule",
+        "body": "Direction is carried by ▲ / ▼ / ◆ first and colour second. `up` and `down` appear only where something moved or leans, and never without the glyph.",
+        "section": "colors"
+      },
+      {
+        "name": "The Readable Accent Rule",
+        "body": "`accent` fills; `accent-ink` is read. Any accent-coloured text, link or focus outline uses `accent-ink`.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Price Rule",
+        "body": "The price is always drawn in `ink` with a soft ink fill. Indicators take their hue; the price never takes the accent, green or red.",
+        "section": "colors"
+      },
+      {
+        "name": "The Measured Contrast Rule",
+        "body": "Every text token (`ink`, `ink-2`, `ink-3`, `accent-ink`, `up`, `down`) holds at least 4.5:1 on `surface`, `ground` and `surface-2` in both themes. A new text colour must pass the same test before it ships.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Default Rule",
+        "body": "`font-feature-settings: 'tnum' 1, 'lnum' 1` is set on `body`; figures align everywhere without opting in.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence Is the Heading Rule",
+        "body": "A card's statement is its heading. No eyebrow, kicker or uppercase label sits above it.",
+        "section": "typography"
+      },
+      {
+        "name": "The Wrap Rule",
+        "body": "Headings (`h1`–`h3`) use `text-wrap: balance`; paragraphs, `dd` and list items use `text-wrap: pretty`.",
+        "section": "typography"
+      },
+      {
+        "name": "The Two-Shadow Rule",
+        "body": "Only `shadow-card` and `shadow-pop` exist. Resting things use card; things that float over other content use pop. No hard offset shadows, no coloured glows.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Ring in the Dark Rule",
+        "body": "Dark mode expresses lift with a faint white hairline ring, not a black shadow on a black ground.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** pair every `up` / `down` colour with ▲ / ▼, and use ◆ in `ink-3` or `ink-2` for neutral.",
+      "**Do** use `accent-ink`, never `accent`, for accent-coloured text and outlines.",
+      "**Do** build every exclusive choice as a pill segmented control: `surface-2` track, `surface` thumb with the card shadow.",
+      "**Do** resolve chart colours through `useThemeColors`; Recharts' SVG attributes cannot read `var()`, and the hook re-reads tokens when the theme flips.",
+      "**Do** take Advanced series colours and dashes from `seriesStyle.ts` so the chart and legend always match.",
+      "**Do** give charts fixed pane heights and round-number axes, and put oscillators in their own pane at their real scale.",
+      "**Do** make the statement the heading, and keep supporting copy in `ink-2` / `ink-3` below it.",
+      "**Do** honour reduced motion: framer-motion follows the user setting and CSS animations and transitions switch off."
+    ],
+    "donts": [
+      "**Don't** use green or red for anything that is not a direction or an error.",
+      "**Don't** add eyebrows, kickers or uppercase labels above headings.",
+      "**Don't** use glass panels, glow, neon or celebratory confetti; the header's translucent bar is the only blurred surface.",
+      "**Don't** add shadows beyond `shadow-card` and `shadow-pop`, and never hard offset shadows.",
+      "**Don't** introduce a monospace or second typeface; figures come from Manrope's tabular numerals.",
+      "**Don't** hard-code colours in components; every colour is a token so both themes follow (the 40% black overlay scrim is the one fixed value).",
+      "**Don't** size charts with percentage heights inside flexible parents."
+    ]
+  }
+}

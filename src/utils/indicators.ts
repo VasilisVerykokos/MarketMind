@@ -96,7 +96,7 @@ export const calculateMACD = (data: number[], fast: number = 12, slow: number = 
         }
     }
 
-    let firstValid = macdLine.findIndex(v => !isNaN(v));
+    const firstValid = macdLine.findIndex(v => !isNaN(v));
     if (firstValid === -1) return { macdLine, signalLine: macdLine, histogram: macdLine };
 
     const validMacd = macdLine.slice(firstValid);
@@ -195,7 +195,7 @@ export const calculatePPO = (data: number[], shortPeriod: number = 12, longPerio
         }
     }
 
-    let firstValid = ppoLine.findIndex(v => !isNaN(v));
+    const firstValid = ppoLine.findIndex(v => !isNaN(v));
     if (firstValid === -1) {
         return { ppo: ppoLine, signal: ppoLine, histogram: ppoLine };
     }

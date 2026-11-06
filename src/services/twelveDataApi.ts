@@ -64,36 +64,40 @@ export interface TimeSeriesResponse {
 
 // API Functions
 
-const describeApiError = (data: { code?: number; message?: string }) => {
-    if (data.code === 401 || data.code === 403) {
-        return 'Twelve Data rejected the API key. Check the key in API key settings.';
+/** What went wrong, so the interface can explain it in the user's language (see i18n errors.api). */
+export type ApiErrorKind = 'auth' | 'rate' | 'network' | 'unreadable' | 'noKey' | 'other';
+
+export class ApiError extends Error {
+    readonly kind: ApiErrorKind;
+    readonly code?: number;
+    constructor(kind: ApiErrorKind, message: string, code?: number) {
+        super(message);
+        this.kind = kind;
+        this.code = code;
     }
-    if (data.code === 429) {
-        return 'Twelve Data rate limit reached. Wait a minute and try again.';
-    }
-    return data.message || 'Twelve Data returned an error. Try again.';
-};
+}
+
+const kindForCode = (code?: number): ApiErrorKind =>
+    code === 401 || code === 403 ? 'auth' : code === 429 ? 'rate' : 'other';
 
 /**
- * Fetch a Twelve Data endpoint. Throws an Error with a user-readable message on
- * network failures and API errors (Twelve Data reports errors as { status: 'error', code, message }).
+ * Fetch a Twelve Data endpoint. Throws an ApiError on network failures and API errors
+ * (Twelve Data reports errors as { status: 'error', code, message }).
  */
 const request = async <T>(path: string): Promise<T> => {
     let response: Response;
     try {
         response = await fetch(`${BASE_URL}${path}`);
     } catch {
-        throw new Error("Couldn't reach Twelve Data. Check your connection and try again.");
+        throw new ApiError('network', "Couldn't reach Twelve Data.");
     }
 
     const data = await response.json().catch(() => null);
     if (!data) {
-        throw new Error('Twelve Data sent a response that could not be read. Try again.');
+        throw new ApiError('unreadable', 'Twelve Data sent a response that could not be read.');
     }
     if (data.status === 'error' || data.code) {
-        const error = new Error(describeApiError(data)) as Error & { code?: number };
-        error.code = data.code;
-        throw error;
+        throw new ApiError(kindForCode(data.code), data.message || 'Twelve Data returned an error.', data.code);
     }
     return data as T;
 };
@@ -105,9 +109,8 @@ export const validateApiKey = async (key: string): Promise<void> => {
     try {
         await request(`/api_usage?apikey=${encodeURIComponent(key)}`);
     } catch (error) {
-        const code = (error as { code?: number }).code;
-        // Only an auth failure proves the key is bad; other API errors shouldn't block saving.
-        if (code === undefined || code === 401 || code === 403) throw error;
+        // Only an auth failure (or no answer at all) proves nothing good; other API errors shouldn't block saving.
+        if (!(error instanceof ApiError) || error.kind !== 'other') throw error;
     }
 };
 
@@ -165,20 +168,22 @@ export const getQuote = async (symbol: string): Promise<StockQuote | null> => {
 export const getTimeSeries = async (
     symbol: string,
     interval: '1day' | '1week' | '1month' | '1min' | '5min' | '15min' | '30min' | '1h' = '1day',
-    outputsize: number = 365
-): Promise<TimeSeriesData[]> => {
+    // About 5 years of daily bars: one API call either way, and enough signals for meaningful track records.
+    outputsize: number = 1260
+): Promise<{ values: TimeSeriesData[]; currency: string | null }> => {
     if (!apiKey) {
-        throw new Error('Add a Twelve Data API key to load live prices.');
+        throw new ApiError('noKey', 'No Twelve Data API key set.');
     }
 
     const data = await request<TimeSeriesResponse>(
         `/time_series?symbol=${encodeURIComponent(symbol)}&interval=${interval}&outputsize=${outputsize}&apikey=${encodeURIComponent(apiKey)}`
     );
 
-    if (!Array.isArray(data.values)) return [];
+    const currency = data.meta?.currency || null;
+    if (!Array.isArray(data.values)) return { values: [], currency };
 
     // Parse and reverse (API returns newest first)
-    return data.values
+    const values = data.values
         .map(item => ({
             datetime: item.datetime,
             open: parseFloat(item.open as unknown as string),
@@ -188,6 +193,7 @@ export const getTimeSeries = async (
             volume: parseInt(item.volume as unknown as string),
         }))
         .reverse(); // Oldest first for charting
+    return { values, currency };
 };
 
 /**

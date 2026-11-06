@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Download, FileSpreadsheet, Image, ChevronDown } from 'lucide-react';
 import type { IndicatorData, SignalEvent } from '../../types';
+import { useI18n } from '../../i18n';
 
 interface ExportButtonProps {
     data: IndicatorData[];
@@ -28,6 +29,7 @@ const download = (href: string, filename: string) => {
 };
 
 export const ExportButton: React.FC<ExportButtonProps> = ({ data, signals, onError }) => {
+    const { t } = useI18n();
     const [isOpen, setIsOpen] = useState(false);
 
     const signalsByIndex = useMemo(() => {
@@ -38,6 +40,7 @@ export const ExportButton: React.FC<ExportButtonProps> = ({ data, signals, onErr
         return map;
     }, [signals]);
 
+    // The file stays in English with dot decimals so spreadsheets and scripts read it the same everywhere
     const exportToCSV = () => {
         setIsOpen(false);
         if (data.length === 0) return;
@@ -86,22 +89,24 @@ export const ExportButton: React.FC<ExportButtonProps> = ({ data, signals, onErr
         setIsOpen(false);
         const chartElement = document.querySelector<HTMLElement>('[data-export="main-chart"]');
         if (!chartElement) {
-            onError("Couldn't find the price chart to export. Make sure the chart is showing, then try again.");
+            onError(t.errors.exportMissing);
             return;
         }
 
         try {
             const html2canvas = (await import('html2canvas')).default;
             const canvas = await html2canvas(chartElement, {
-                backgroundColor: '#0f172a',
+                backgroundColor: getComputedStyle(document.body).backgroundColor,
                 scale: 2,
             });
             download(canvas.toDataURL('image/png'), `chart_${today()}.png`);
         } catch (error) {
             console.error('Failed to export PNG:', error);
-            onError("Couldn't create the chart image. Try again, or export the data as CSV instead.");
+            onError(t.errors.exportFailed);
         }
     };
+
+    const item = 'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-ink transition-colors hover:bg-surface-2';
 
     return (
         <div
@@ -113,63 +118,46 @@ export const ExportButton: React.FC<ExportButtonProps> = ({ data, signals, onErr
                 }
             }}
         >
-            <motion.button
+            <button
                 type="button"
                 aria-haspopup="true"
                 aria-expanded={isOpen}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-700/50 hover:bg-slate-700 text-slate-300 text-sm font-medium transition-colors border border-slate-600/50"
+                className="inline-flex h-9 items-center gap-2 rounded-full bg-surface-2 px-4 text-sm font-semibold text-ink transition-colors hover:bg-line"
                 onClick={() => setIsOpen(!isOpen)}
-                whileTap={{ scale: 0.98 }}
             >
                 <Download size={16} aria-hidden="true" />
-                <span>Export</span>
+                <span>{t.export.button}</span>
                 <ChevronDown size={14} aria-hidden="true" className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-            </motion.button>
+            </button>
 
             <AnimatePresence>
                 {isOpen && (
                     <motion.div
-                        className="absolute top-full right-0 mt-2 w-52 glass-card p-2 z-50"
-                        initial={{ opacity: 0, y: -10 }}
+                        className="absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl bg-surface p-1.5 shadow-pop"
+                        initial={{ opacity: 0, y: -6 }}
                         animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
+                        exit={{ opacity: 0, y: -6 }}
                         transition={{ duration: 0.15 }}
                     >
-                        <button
-                            type="button"
-                            autoFocus
-                            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-700/50 text-left text-sm text-slate-300 transition-colors"
-                            onClick={exportToCSV}
-                        >
-                            <FileSpreadsheet size={16} className="text-emerald-400" aria-hidden="true" />
+                        <button type="button" autoFocus className={item} onClick={exportToCSV}>
+                            <FileSpreadsheet size={18} className="text-up" aria-hidden="true" />
                             <span>
-                                <span className="block font-medium">Export CSV</span>
-                                <span className="block text-xs text-slate-400">Prices, indicators and signals</span>
+                                <span className="block font-semibold">{t.export.csv}</span>
+                                <span className="block text-xs text-ink-3">{t.export.csvHint}</span>
                             </span>
                         </button>
-
-                        <button
-                            type="button"
-                            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-700/50 text-left text-sm text-slate-300 transition-colors"
-                            onClick={exportToPNG}
-                        >
-                            <Image size={16} className="text-blue-400" aria-hidden="true" />
+                        <button type="button" className={item} onClick={exportToPNG}>
+                            <Image size={18} className="text-accent-ink" aria-hidden="true" />
                             <span>
-                                <span className="block font-medium">Export PNG</span>
-                                <span className="block text-xs text-slate-400">Price chart as an image</span>
+                                <span className="block font-semibold">{t.export.png}</span>
+                                <span className="block text-xs text-ink-3">{t.export.pngHint}</span>
                             </span>
                         </button>
                     </motion.div>
                 )}
             </AnimatePresence>
 
-            {/* Backdrop to close menu */}
-            {isOpen && (
-                <div
-                    className="fixed inset-0 z-40"
-                    onClick={() => setIsOpen(false)}
-                />
-            )}
+            {isOpen && <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />}
         </div>
     );
 };

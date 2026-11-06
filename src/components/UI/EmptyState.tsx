@@ -1,24 +1,53 @@
 import { useRef, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Upload, FileSpreadsheet, Check } from 'lucide-react';
+import { Upload, Check } from 'lucide-react';
+import { useI18n } from '../../i18n';
 
 interface EmptyStateProps {
     /** Receives any dropped or chosen file; the caller validates the type. */
     onFileSelect: (file: File) => void;
 }
 
+/** A sample of what MarketMind shows, so first-time visitors see the product before loading data. */
+const Preview: React.FC = () => {
+    const { t } = useI18n();
+    const rows: { name: string; stance: 'buy' | 'sell' | 'neutral'; dot: string }[] = [
+        { name: 'SMA 20', stance: 'buy', dot: 'bg-trend' },
+        { name: 'RSI 14', stance: 'neutral', dot: 'bg-momentum' },
+        { name: 'Bollinger', stance: 'sell', dot: 'bg-volatility' },
+    ];
+    const glyph = { buy: '▲', sell: '▼', neutral: '◆' };
+    const tone = { buy: 'bg-up/10 text-up', sell: 'bg-down/10 text-down', neutral: 'bg-surface-2 text-ink-2' };
+    return (
+        <div aria-hidden="true" className="pointer-events-none relative select-none rounded-[24px] bg-surface p-5 shadow-card">
+            <span className="absolute right-4 top-4 rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-ink-3">{t.empty.example}</span>
+            <p className="flex items-center gap-2 pr-20 text-xl font-extrabold tracking-tight text-ink">
+                <span className="text-up">▲</span>{t.read.labels.leanBullish}
+            </p>
+            <div className="mt-3 flex gap-1">
+                {['up', 'up', 'up', 'none', 'none', 'down'].map((k, i) => (
+                    <span key={i} className={`h-2 flex-1 rounded-full ${k === 'up' ? 'bg-up' : k === 'down' ? 'bg-down' : 'bg-surface-2'}`} />
+                ))}
+            </div>
+            <ul className="mt-4 space-y-2">
+                {rows.map(r => (
+                    <li key={r.name} className="flex items-center justify-between rounded-xl bg-bg px-3 py-2.5">
+                        <span className="flex items-center gap-2 text-sm font-bold text-ink">
+                            <span className={`h-2 w-2 rounded-full ${r.dot}`} />{r.name}
+                        </span>
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone[r.stance]}`}>
+                            {glyph[r.stance]} {t.stance[r.stance]}
+                        </span>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+};
+
 export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect }) => {
+    const { t } = useI18n();
     const inputRef = useRef<HTMLInputElement>(null);
     const [isDragOver, setIsDragOver] = useState(false);
-
-    const handleDragOver = (e: React.DragEvent) => {
-        e.preventDefault();
-        setIsDragOver(true);
-    };
-
-    const handleDragLeave = () => {
-        setIsDragOver(false);
-    };
 
     const handleDrop = (e: React.DragEvent) => {
         e.preventDefault();
@@ -27,85 +56,48 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect }) => {
         if (file) onFileSelect(file);
     };
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files && e.target.files[0]) {
-            onFileSelect(e.target.files[0]);
-        }
-        e.target.value = ''; // allow choosing the same file again after an error
-    };
-
     return (
-        <div className="flex-1 flex items-center justify-center p-8">
-            {/* The whole zone accepts drops and clicks; the button inside is the keyboard path. */}
-            <motion.div
-                className={`upload-zone w-full max-w-2xl p-12 cursor-pointer ${isDragOver ? 'drag-over' : ''}`}
-                onClick={() => inputRef.current?.click()}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.5 }}
-            >
-                <input
-                    type="file"
-                    ref={inputRef}
-                    className="hidden"
-                    accept=".csv,text/csv"
-                    onChange={handleChange}
-                    tabIndex={-1}
-                    aria-hidden="true"
-                />
+        <div className="mx-auto grid w-full max-w-[1120px] items-center gap-8 py-10 lg:min-h-[calc(100vh-140px)] lg:grid-cols-[1.1fr_1fr] lg:gap-14">
+            <div>
+                <h1 className="max-w-[16ch] text-4xl font-extrabold leading-[1.05] tracking-tight text-ink sm:text-5xl">{t.empty.title}</h1>
+                <p className="mt-4 max-w-[52ch] text-lg leading-relaxed text-ink-2">{t.empty.body}</p>
 
-                <div className="flex flex-col items-center text-center">
-                    {/* Floating Icon */}
-                    <motion.div
-                        className="mb-6"
+                {/* The whole zone accepts drops and clicks; the button inside is the keyboard path */}
+                <div
+                    className={`upload-zone mt-8 cursor-pointer p-6 ${isDragOver ? 'drag-over' : ''}`}
+                    onClick={() => inputRef.current?.click()}
+                    onDragOver={e => { e.preventDefault(); setIsDragOver(true); }}
+                    onDragLeave={() => setIsDragOver(false)}
+                    onDrop={handleDrop}
+                >
+                    <input
+                        type="file"
+                        ref={inputRef}
+                        className="hidden"
+                        accept=".csv,text/csv"
+                        tabIndex={-1}
                         aria-hidden="true"
-                        animate={{ y: [0, -8, 0] }}
-                        transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-                    >
-                        <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-500/20 to-indigo-500/20 border border-blue-500/30 flex items-center justify-center">
-                            <FileSpreadsheet size={40} className="text-blue-400" />
-                        </div>
-                    </motion.div>
-
-                    <h2 className="text-2xl font-bold text-white mb-2">
-                        Load price data
-                    </h2>
-
-                    <p className="text-slate-300 mb-6 max-w-md">
-                        Search a symbol in the header to load daily prices from Twelve Data (needs a free API key), or drop a CSV exported from Investing.com here.
-                    </p>
-
+                        onClick={e => e.stopPropagation()}
+                        onChange={e => {
+                            if (e.target.files?.[0]) onFileSelect(e.target.files[0]);
+                            e.target.value = ''; // allow choosing the same file again after an error
+                        }}
+                    />
                     {/* Click bubbles to the zone, which opens the file picker */}
-                    <motion.button
-                        type="button"
-                        className="flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium shadow-lg shadow-blue-500/25"
-                        whileHover={{ scale: 1.02, boxShadow: '0 20px 40px rgba(59, 130, 246, 0.3)' }}
-                        whileTap={{ scale: 0.98 }}
-                    >
-                        <Upload size={20} aria-hidden="true" />
-                        <span>Choose CSV File</span>
-                    </motion.button>
-
-                    {/* Supported Formats */}
-                    <ul className="mt-8 flex items-center gap-6 text-sm text-slate-400">
-                        <li className="flex items-center gap-2">
-                            <Check size={16} className="text-emerald-500" aria-hidden="true" />
-                            <span>Investing.com format</span>
-                        </li>
-                        <li className="flex items-center gap-2">
-                            <Check size={16} className="text-emerald-500" aria-hidden="true" />
-                            <span>K/M/B volume</span>
-                        </li>
-                        <li className="flex items-center gap-2">
-                            <Check size={16} className="text-emerald-500" aria-hidden="true" />
-                            <span>Dates read automatically</span>
-                        </li>
+                    <button type="button" className="inline-flex h-12 items-center gap-2 rounded-full bg-accent px-6 font-semibold text-on-accent transition-opacity hover:opacity-90">
+                        <Upload size={18} aria-hidden="true" />
+                        {t.empty.choose}
+                    </button>
+                    <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-2">
+                        {t.empty.features.map(f => (
+                            <li key={f} className="flex items-center gap-1.5">
+                                <Check size={16} className="text-accent-ink" aria-hidden="true" />{f}
+                            </li>
+                        ))}
                     </ul>
                 </div>
-            </motion.div>
+            </div>
+            <Preview />
         </div>
     );
 };

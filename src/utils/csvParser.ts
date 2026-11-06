@@ -4,13 +4,13 @@ import type { StockData } from '../types';
 
 export const parseCSV = (file: File): Promise<StockData[]> => {
     return new Promise((resolve, reject) => {
-        Papa.parse(file, {
+        Papa.parse<Record<string, string | undefined>>(file, {
             header: true,
             skipEmptyLines: true,
             complete: (results) => {
                 try {
                     const parsedData: StockData[] = results.data
-                        .map((row: any) => {
+                        .map((row) => {
                             // Map keys "Vol." to volume, "Change %" to changePercent
                             // Handle K/M/B suffixes
                             const volumeStr = row['Vol.'] || '0';

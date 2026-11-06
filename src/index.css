@@ -1,71 +1,171 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /* ========================================
-   MIDNIGHT SLATE THEME - CSS VARIABLES
+   TOKENS
+   Channels ("R G B") so Tailwind opacity modifiers work: see tailwind.config.js.
+   Light is the default; dark follows the device setting.
    ======================================== */
 :root {
-  /* Core Palette */
-  --color-background: #0f172a;
-  --color-surface: #1e293b;
-  --color-surface-hover: #334155;
-  --color-border: rgba(255, 255, 255, 0.08);
+  --bg: 242 243 245;
+  --surface: 255 255 255;
+  --surface-2: 236 237 240;
+  --line: 225 227 232;
+  --ink: 22 24 29;
+  --ink-2: 74 79 90;
+  --ink-3: 100 106 118;
+  --accent: 6 102 235;
+  --accent-ink: 4 88 206;
+  --on-accent: 255 255 255;
+  /* Dark enough to stay ≥ 4.5:1 as small text on the grey surfaces too */
+  --up: 4 114 70;
+  --down: 192 32 46;
+  --neutral: 100 106 118;
+  /* Indicator families: one hue each, never reused for up/down */
+  --trend: 59 91 219;
+  --momentum: 142 68 217;
+  --volatility: 199 110 20;
+  --volume: 13 148 148;
+  --compare: 214 51 132;
 
-  /* Accent Colors */
-  --color-primary: #3b82f6;
-  --color-success: #10b981;
-  --color-danger: #ef4444;
-  --color-warning: #f59e0b;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.05), 0 4px 12px rgb(16 24 40 / 0.04);
+  --shadow-pop: 0 12px 32px rgb(16 24 40 / 0.14), 0 2px 6px rgb(16 24 40 / 0.06);
+  color-scheme: light;
+}
 
-  /* Text Colors */
-  --color-text: #f8fafc;
-  --color-text-dim: #94a3b8;
-  --color-text-muted: #64748b;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: 11 12 14;
+    --surface: 23 25 28;
+    --surface-2: 34 36 41;
+    --line: 46 49 56;
+    --ink: 242 243 245;
+    --ink-2: 190 195 205;
+    --ink-3: 150 157 170;
+    --accent: 47 111 235;
+    --accent-ink: 110 162 255;
+    --on-accent: 255 255 255;
+    --up: 52 199 123;
+    --down: 255 107 107;
+    --neutral: 150 157 170;
+    --trend: 110 139 255;
+    --momentum: 181 123 255;
+    --volatility: 240 160 75;
+    --volume: 51 194 194;
+    --compare: 240 106 174;
 
-  /* Chart Colors */
-  --color-chart-green: #22c55e;
-  --color-chart-red: #ef4444;
-  --color-chart-blue: #3b82f6;
-  --color-chart-purple: #a855f7;
-  --color-chart-orange: #f97316;
-
-  /* Glassmorphism */
-  --glass-bg: rgba(30, 41, 59, 0.7);
-  --glass-blur: 12px;
-  --glass-border: rgba(255, 255, 255, 0.1);
-
-  color-scheme: dark;
+    --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.04);
+    --shadow-pop: 0 16px 40px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.06);
+    color-scheme: dark;
+  }
 }
 
 /* ========================================
-   BASE STYLES
+   BASE
    ======================================== */
-
-
-body {
-  background: radial-gradient(ellipse at 50% 0%, #1e293b 0%, #0f172a 50%);
-  color: var(--color-text);
-  font-family: 'Inter', system-ui, sans-serif;
-  overflow: hidden;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  min-height: 100vh;
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
-/* Keyboard focus: one visible ring everywhere (browser default is near-invisible on this background) */
+body {
+  background: rgb(var(--bg));
+  color: rgb(var(--ink));
+  font-family: 'Manrope', system-ui, sans-serif;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: rgb(var(--accent) / 0.22);
+  color: inherit;
+}
+
+/* Keyboard focus: one visible ring everywhere */
 :focus-visible {
-  outline: 2px solid #60a5fa;
+  outline: 2px solid rgb(var(--accent-ink));
   outline-offset: 2px;
 }
 
-/* Reduced motion: framer-motion follows MotionConfig in App; these cover the CSS animations */
+a {
+  text-underline-offset: 3px;
+}
+
+/* Avoid single-word last lines in body copy, balanced lines in headings */
+p,
+dd,
+li {
+  text-wrap: pretty;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+/* Scrollbars in the palette */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--ink-3) / 0.45) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--ink-3) / 0.4);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* ========================================
+   SHARED SURFACES (used by the Advanced tab components)
+   ======================================== */
+.chart-tooltip {
+  background: rgb(var(--surface));
+  color: rgb(var(--ink));
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: var(--shadow-pop);
+}
+
+.signal-card {
+  display: block;
+  background: rgb(var(--surface-2) / 0.6);
+  border-radius: 12px;
+  padding: 12px 14px;
+  transition: background-color 0.15s ease;
+}
+
+.signal-card:hover {
+  background: rgb(var(--surface-2));
+}
+
+.upload-zone {
+  border: 2px dashed rgb(var(--line));
+  border-radius: 24px;
+  background: rgb(var(--surface));
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.upload-zone:hover,
+.upload-zone.drag-over {
+  border-color: rgb(var(--accent));
+  background: rgb(var(--accent) / 0.04);
+}
+
+/* ========================================
+   MOTION
+   Reduced motion: framer-motion follows MotionConfig in App; these cover the CSS animations
+   ======================================== */
 @media (prefers-reduced-motion: reduce) {
-  .animate-signal-pulse,
-  .animate-float,
-  .animate-pulse-glow,
-  .animate-shimmer {
+  .animate-spin {
     animation: none;
   }
 
@@ -73,321 +173,4 @@ body {
   .signal-card {
     transition: none;
   }
-
-  .upload-zone.drag-over,
-  .signal-card:hover {
-    transform: none;
-  }
-}
-
-/* ========================================
-   TYPOGRAPHY UTILITIES
-   ======================================== */
-.font-mono {
-  font-family: 'JetBrains Mono', monospace;
-}
-
-.text-price {
-  font-family: 'JetBrains Mono', monospace;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-/* ========================================
-   GLASSMORPHISM COMPONENTS
-   ======================================== */
-.glass {
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  border: 1px solid var(--glass-border);
-}
-
-.glass-card {
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  border: 1px solid var(--glass-border);
-  border-radius: 16px;
-  box-shadow:
-    0 4px 6px -1px rgba(0, 0, 0, 0.2),
-    0 2px 4px -2px rgba(0, 0, 0, 0.1),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
-}
-
-.glass-header {
-  background: rgba(15, 23, 42, 0.8);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid var(--glass-border);
-}
-
-/* ========================================
-   ANIMATION KEYFRAMES
-   ======================================== */
-@keyframes float {
-
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(-8px);
-  }
-}
-
-@keyframes pulse-glow {
-
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4);
-    transform: scale(1);
-  }
-
-  50% {
-    box-shadow: 0 0 20px 8px rgba(59, 130, 246, 0.2);
-    transform: scale(1.05);
-  }
-}
-
-@keyframes signal-pulse {
-  0% {
-    transform: scale(1);
-    opacity: 1;
-  }
-
-  100% {
-    transform: scale(2);
-    opacity: 0;
-  }
-}
-
-@keyframes draw-line {
-  from {
-    stroke-dashoffset: 1000;
-  }
-
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes fade-in-up {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-/* ========================================
-   ANIMATION UTILITIES
-   ======================================== */
-.animate-float {
-  animation: float 3s ease-in-out infinite;
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 2s ease-in-out infinite;
-}
-
-.animate-signal-pulse {
-  animation: signal-pulse 1.5s ease-out infinite;
-}
-
-.animate-fade-in-up {
-  animation: fade-in-up 0.4s ease-out forwards;
-}
-
-.animate-shimmer {
-  background: linear-gradient(90deg,
-      transparent 0%,
-      rgba(255, 255, 255, 0.08) 50%,
-      transparent 100%);
-  background-size: 200% 100%;
-  animation: shimmer 2s infinite;
-}
-
-/* ========================================
-   SCROLLBAR STYLING
-   ======================================== */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--color-surface-hover);
-  border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #475569;
-}
-
-/* ========================================
-   CHART COMPONENTS
-   ======================================== */
-.chart-container {
-  position: relative;
-  width: 100%;
-  height: 100%;
-}
-
-.chart-crosshair {
-  position: absolute;
-  pointer-events: none;
-  z-index: 10;
-}
-
-.crosshair-line {
-  position: absolute;
-  background: rgba(148, 163, 184, 0.3);
-}
-
-.crosshair-line-x {
-  width: 100%;
-  height: 1px;
-}
-
-.crosshair-line-y {
-  width: 1px;
-  height: 100%;
-}
-
-/* ========================================
-   SIGNAL MARKERS
-   ======================================== */
-.signal-marker {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.signal-marker::before {
-  content: '';
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  animation: signal-pulse 2s ease-out infinite;
-}
-
-.signal-marker-buy::before {
-  background: var(--color-success);
-}
-
-.signal-marker-sell::before {
-  background: var(--color-danger);
-}
-
-/* ========================================
-   UPLOAD ZONE
-   ======================================== */
-.upload-zone {
-  border: 2px dashed var(--color-border);
-  border-radius: 16px;
-  transition: all 0.3s ease;
-}
-
-.upload-zone:hover {
-  border-color: var(--color-primary);
-  background: rgba(59, 130, 246, 0.05);
-}
-
-.upload-zone.drag-over {
-  border-color: var(--color-primary);
-  background: rgba(59, 130, 246, 0.1);
-  transform: scale(1.02);
-}
-
-/* ========================================
-   TOOLTIP STYLES
-   ======================================== */
-.chart-tooltip {
-  background: rgba(15, 23, 42, 0.95);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--glass-border);
-  border-radius: 8px;
-  padding: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
-}
-
-/* ========================================
-   LEGEND STYLES
-   ======================================== */
-.chart-legend {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 20;
-}
-
-.legend-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.legend-item:hover {
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.legend-item.disabled {
-  opacity: 0.4;
-}
-
-.legend-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-
-/* ========================================
-   CARD STYLES
-   ======================================== */
-.signal-card {
-  background: rgba(30, 41, 59, 0.5);
-  border: 1px solid var(--glass-border);
-  border-radius: 12px;
-  padding: 14px;
-  transition: all 0.2s ease;
-}
-
-.signal-card:hover {
-  background: rgba(30, 41, 59, 0.8);
-  border-color: var(--color-primary);
-  transform: translateX(-4px);
-}
-
-.signal-card-buy {
-  border-left: 3px solid var(--color-success);
-}
-
-.signal-card-sell {
-  border-left: 3px solid var(--color-danger);
 }

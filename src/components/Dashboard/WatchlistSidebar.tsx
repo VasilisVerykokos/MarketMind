@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Trash2, TrendingUp, Loader2, ArrowRight } from 'lucide-react';
+import { X, Trash2, Star, Loader2, ChevronRight } from 'lucide-react';
 import { getQuote, type StockQuote } from '../../services/twelveDataApi';
 import { useDialog } from '../../hooks/useDialog';
+import { useI18n } from '../../i18n';
 
 interface WatchlistSidebarProps {
     isOpen: boolean;
@@ -24,12 +25,12 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
     onRemoveFromWatchlist,
     onRestoreToWatchlist
 }) => {
+    const { t, fmt } = useI18n();
     const [quotes, setQuotes] = useState<Record<string, StockQuote | null>>({});
     const [isLoading, setIsLoading] = useState(false);
     const [lastRemoved, setLastRemoved] = useState<{ symbol: string; index: number } | null>(null);
     const dialogRef = useDialog<HTMLDivElement>(isOpen, onClose);
 
-    // Fetch quotes for watchlist items while the drawer is open
     useEffect(() => {
         if (!isOpen || watchlist.length === 0) return;
         let cancelled = false;
@@ -66,16 +67,14 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
         <AnimatePresence>
             {isOpen && (
                 <>
-                    {/* Backdrop */}
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         onClick={handleClose}
-                        className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[90]"
+                        className="fixed inset-0 z-[90] bg-black/40"
                     />
 
-                    {/* Sidebar */}
                     <motion.div
                         ref={dialogRef}
                         role="dialog"
@@ -84,33 +83,25 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
                         initial={{ x: '100%' }}
                         animate={{ x: 0 }}
                         exit={{ x: '100%' }}
-                        transition={{ type: 'spring', damping: 20 }}
-                        className="fixed right-0 top-0 bottom-0 w-80 max-w-full bg-slate-900/95 backdrop-blur-xl border-l border-slate-700/50 shadow-2xl z-[100] flex flex-col"
+                        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                        className="fixed bottom-0 right-0 top-0 z-[100] flex w-[360px] max-w-full flex-col bg-surface shadow-pop"
                     >
-                        {/* Header */}
-                        <div className="p-4 border-b border-slate-700/50 flex items-center justify-between">
-                            <h2 id="watchlist-title" className="text-lg font-bold text-white flex items-center gap-2">
-                                <span>My Watchlist</span>
-                                <span className="text-xs font-normal text-slate-300 bg-slate-800 px-2 py-0.5 rounded-full">
-                                    {watchlist.length}
-                                    <span className="sr-only"> symbols</span>
+                        <div className="flex items-center justify-between px-5 py-4">
+                            <h2 id="watchlist-title" className="flex items-center gap-2 text-lg font-bold text-ink">
+                                {t.watchlist.title}
+                                <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold text-ink-2">
+                                    {watchlist.length}<span className="sr-only"> {t.watchlist.symbols}</span>
                                 </span>
                             </h2>
-                            <button
-                                type="button"
-                                onClick={handleClose}
-                                aria-label="Close watchlist"
-                                className="p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
-                            >
+                            <button type="button" onClick={handleClose} aria-label={t.watchlist.close} className="rounded-full p-2 text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink">
                                 <X size={20} />
                             </button>
                         </div>
 
-                        {/* Undo removal */}
                         <div aria-live="polite">
                             {lastRemoved && !watchlist.includes(lastRemoved.symbol) && (
-                                <div className="mx-2 mt-2 flex items-center justify-between gap-3 rounded-lg bg-slate-800 px-3 py-2 text-sm text-slate-200">
-                                    <span>Removed {lastRemoved.symbol}</span>
+                                <div className="mx-4 mb-2 flex items-center justify-between gap-3 rounded-2xl bg-ink px-4 py-2.5 text-sm text-bg">
+                                    <span>{t.watchlist.removed(lastRemoved.symbol)}</span>
                                     {/* Focus lands here so it isn't lost with the removed row */}
                                     <button
                                         type="button"
@@ -119,31 +110,26 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
                                             onRestoreToWatchlist(lastRemoved.symbol, lastRemoved.index);
                                             setLastRemoved(null);
                                         }}
-                                        className="font-semibold text-blue-300 hover:text-blue-200 underline underline-offset-2"
+                                        className="font-bold underline"
                                     >
-                                        Undo
+                                        {t.watchlist.undo}
                                     </button>
                                 </div>
                             )}
                         </div>
 
-                        {/* Content */}
-                        <div className="flex-1 overflow-y-auto p-2">
+                        <div className="flex-1 overflow-y-auto px-3 pb-3">
                             {watchlist.length === 0 ? (
-                                <div className="text-center py-10 px-4">
-                                    <div className="w-12 h-12 bg-slate-800 rounded-xl flex items-center justify-center mx-auto mb-3" aria-hidden="true">
-                                        <TrendingUp className="text-slate-400" />
-                                    </div>
-                                    <p className="text-slate-300 font-medium">Your watchlist is empty</p>
-                                    <p className="text-slate-400 text-sm mt-1">
-                                        Load a stock with the search, then click the star next to its name to add it here.
-                                    </p>
+                                <div className="px-4 py-12 text-center">
+                                    <Star className="mx-auto mb-3 text-ink-3" size={28} aria-hidden="true" />
+                                    <p className="font-semibold text-ink">{t.watchlist.emptyTitle}</p>
+                                    <p className="mt-1 text-sm text-ink-3">{t.watchlist.emptyBody}</p>
                                 </div>
                             ) : (
-                                <ul className="space-y-2">
+                                <ul className="divide-y divide-line">
                                     {watchlist.map((symbol) => {
                                         const quote = quotes[symbol];
-                                        const isUp = quote && quote.change >= 0;
+                                        const change = quote?.percent_change ?? 0;
                                         const name = quote?.name;
 
                                         return (
@@ -154,45 +140,40 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
                                                         onSelectSymbol(symbol, name);
                                                         handleClose();
                                                     }}
-                                                    className="w-full text-left p-3 pr-10 rounded-xl bg-slate-800/30 hover:bg-slate-800/60 border border-slate-700/30 hover:border-slate-600 transition-all"
+                                                    className="flex w-full items-center gap-3 rounded-2xl px-2 py-3 pr-12 text-left transition-colors hover:bg-surface-2"
                                                 >
-                                                    <span className="flex items-center justify-between mb-1">
-                                                        <span className="font-bold text-white">{symbol}</span>
+                                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent-ink" aria-hidden="true">
+                                                        {symbol.slice(0, 2)}
+                                                    </span>
+                                                    <span className="min-w-0 flex-1">
+                                                        <span className="block font-bold text-ink">{symbol}</span>
+                                                        <span className="block truncate text-[13px] text-ink-3">
+                                                            {name ?? (isLoading ? t.watchlist.loading : t.watchlist.unavailable)}
+                                                        </span>
+                                                    </span>
+                                                    <span className="shrink-0 text-right">
                                                         {quote ? (
-                                                            <span className={`text-sm font-mono font-medium ${isUp ? 'text-emerald-400' : 'text-red-400'}`}>
-                                                                {isUp ? '+' : ''}{quote.percent_change.toFixed(2)}%
-                                                            </span>
+                                                            <>
+                                                                <span className="block font-semibold text-ink">{fmt.number(quote.close)}</span>
+                                                                <span className={`block text-[13px] font-semibold ${change > 0 ? 'text-up' : change < 0 ? 'text-down' : 'text-ink-2'}`}>
+                                                                    <span aria-hidden="true">{change > 0 ? '▲ ' : change < 0 ? '▼ ' : ''}</span>{fmt.change(change)}
+                                                                </span>
+                                                            </>
                                                         ) : isLoading ? (
-                                                            <Loader2 size={12} className="animate-spin text-slate-400" aria-label="Loading quote" />
+                                                            <Loader2 size={14} className="animate-spin text-ink-3" aria-label={t.watchlist.loadingQuote} />
                                                         ) : null}
                                                     </span>
-
-                                                    <span className="flex items-center justify-between">
-                                                        <span className="text-xs text-slate-400 truncate max-w-[120px]">
-                                                            {name ?? (isLoading ? 'Loading…' : 'Quote unavailable')}
-                                                        </span>
-                                                        {quote && (
-                                                            <span className="text-sm font-bold text-slate-200">
-                                                                ${quote.close.toFixed(2)}
-                                                            </span>
-                                                        )}
-                                                    </span>
-
-                                                    <ArrowRight
-                                                        size={14}
-                                                        aria-hidden="true"
-                                                        className="absolute bottom-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity text-blue-400"
-                                                    />
+                                                    <ChevronRight size={16} className="shrink-0 text-ink-3" aria-hidden="true" />
                                                 </button>
 
                                                 <button
                                                     type="button"
                                                     onClick={() => handleRemove(symbol)}
-                                                    aria-label={`Remove ${symbol} from watchlist`}
-                                                    title="Remove from watchlist"
-                                                    className="absolute top-2 right-2 p-1.5 rounded-lg bg-red-500/10 text-red-400 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:bg-red-500/20 transition-all"
+                                                    aria-label={t.watchlist.remove(symbol)}
+                                                    title={t.watchlist.remove(symbol)}
+                                                    className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full p-2 text-ink-3 opacity-0 transition-opacity hover:bg-down/10 hover:text-down focus:opacity-100 group-hover:opacity-100"
                                                 >
-                                                    <Trash2 size={14} />
+                                                    <Trash2 size={16} />
                                                 </button>
                                             </motion.li>
                                         );
@@ -201,13 +182,8 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
                             )}
                         </div>
 
-                        {/* Footer */}
                         {watchlist.length > 0 && (
-                            <div className="p-4 border-t border-slate-700/50 bg-slate-900/50">
-                                <p className="text-xs text-center text-slate-400">
-                                    Data provided by Twelve Data · quotes refresh every 5 minutes
-                                </p>
-                            </div>
+                            <p className="border-t border-line px-5 py-3 text-center text-xs text-ink-3">{t.watchlist.footer}</p>
                         )}
                     </motion.div>
                 </>

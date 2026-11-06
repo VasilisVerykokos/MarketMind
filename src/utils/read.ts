@@ -1,0 +1,107 @@
+// The beginner read: the six core indicators' stances, the overall read, and each one's track record.
+// Rules are recorded in PRODUCT.md; evidence for describing (not forecasting) in docs/indicator-research.md.
+// Type-only imports keep this file runnable by scripts/check-read.ts under plain Node.
+import type { SignalEvent } from '../types';
+
+export type CoreKey = 'sma' | 'macd' | 'rsi' | 'stochastic' | 'bollinger' | 'obv';
+export type Family = 'trend' | 'momentum' | 'volatility' | 'volume';
+export type Stance = 'buy' | 'sell' | 'neutral';
+export type ReadLabel = 'strongBullish' | 'leanBullish' | 'mixed' | 'leanBearish' | 'strongBearish' | 'quiet';
+
+/** Chosen for distinct jobs and plain explanations, not accuracy (none tested better than chance). */
+export const CORE: ReadonlyArray<{ key: CoreKey; family: Family }> = [
+    { key: 'sma', family: 'trend' },
+    { key: 'macd', family: 'trend' },
+    { key: 'rsi', family: 'momentum' },
+    { key: 'stochastic', family: 'momentum' },
+    { key: 'bollinger', family: 'volatility' },
+    { key: 'obv', family: 'volume' },
+];
+
+/** A signal counts toward an indicator's stance for this many trading days, including the day it fired. */
+export const STANCE_WINDOW = 10;
+/** Track records score each signal this many trading days later. */
+export const RECORD_HORIZON = 5;
+/** Below this many scored signals a record is shown as "too few to judge". */
+export const MIN_RECORD_SIGNALS = 5;
+/** This many of six agreeing turns "lean" into "clearly". */
+export const STRONG_COUNT = 4;
+
+export interface IndicatorStance {
+    key: CoreKey;
+    stance: Stance;
+    signal: SignalEvent | null;
+    /** Trading days since the signal fired (0 = the day itself), or null when neutral. */
+    sessionsAgo: number | null;
+}
+
+/** An indicator's stance on day `index`: its latest signal within the window, else neutral. */
+export function stanceAt(signals: readonly SignalEvent[], key: CoreKey, index: number): IndicatorStance {
+    let latest: SignalEvent | null = null;
+    for (const s of signals) {
+        if (s.indicator !== key || s.index > index || index - s.index >= STANCE_WINDOW) continue;
+        if (!latest || s.index >= latest.index) latest = s;
+    }
+    return latest
+        ? { key, stance: latest.type === 'Buy' ? 'buy' : 'sell', signal: latest, sessionsAgo: index - latest.index }
+        : { key, stance: 'neutral', signal: null, sessionsAgo: null };
+}
+
+export function labelFor(up: number, down: number): ReadLabel {
+    if (up === 0 && down === 0) return 'quiet';
+    if (up >= STRONG_COUNT) return 'strongBullish';
+    if (down >= STRONG_COUNT) return 'strongBearish';
+    if (up > down) return 'leanBullish';
+    if (down > up) return 'leanBearish';
+    return 'mixed';
+}
+
+export interface Read {
+    label: ReadLabel;
+    up: number;
+    down: number;
+    neutral: number;
+    stances: IndicatorStance[];
+}
+
+/** The overall read on day `index`. */
+export function readAt(signals: readonly SignalEvent[], index: number): Read {
+    const stances = CORE.map(c => stanceAt(signals, c.key, index));
+    const up = stances.filter(s => s.stance === 'buy').length;
+    const down = stances.filter(s => s.stance === 'sell').length;
+    return { label: labelFor(up, down), up, down, neutral: stances.length - up - down, stances };
+}
+
+export interface TrackRecord {
+    /** Signals whose price RECORD_HORIZON days later moved the signalled way. */
+    hits: number;
+    /** Signals old enough to score. */
+    scored: number;
+    /** How often the price moved the signalled way over any RECORD_HORIZON-day window (0–1), or null with no scored signals. */
+    baseline: number | null;
+    enough: boolean;
+}
+
+/** One indicator's record on this stock, next to the stock's own odds of moving that way anyway. */
+export function trackRecord(rows: ReadonlyArray<{ price: number }>, signals: readonly SignalEvent[], key: CoreKey): TrackRecord {
+    const H = RECORD_HORIZON;
+    let rose = 0, fell = 0, windows = 0;
+    for (let i = 0; i + H < rows.length; i++) {
+        windows++;
+        if (rows[i + H].price > rows[i].price) rose++;
+        else if (rows[i + H].price < rows[i].price) fell++;
+    }
+    const pUp = windows ? rose / windows : 0;
+    const pDown = windows ? fell / windows : 0;
+
+    let hits = 0, scored = 0, expected = 0;
+    for (const s of signals) {
+        if (s.indicator !== key || s.index + H >= rows.length) continue;
+        scored++;
+        const later = rows[s.index + H].price;
+        const isBuy = s.type === 'Buy';
+        if (isBuy ? later > s.price : later < s.price) hits++;
+        expected += isBuy ? pUp : pDown;
+    }
+    return { hits, scored, baseline: scored ? expected / scored : null, enough: scored >= MIN_RECORD_SIGNALS };
+}

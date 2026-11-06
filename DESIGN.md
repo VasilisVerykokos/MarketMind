@@ -1,0 +1,358 @@
+---
+name: MarketMind
+description: A plain-language read of a stock, with the evidence for each indicator one tap away.
+colors:
+  ground: "#f2f3f5"
+  surface: "#ffffff"
+  surface-2: "#ecedf0"
+  line: "#e1e3e8"
+  ink: "#16181d"
+  ink-2: "#4a4f5a"
+  ink-3: "#646a76"
+  accent: "#0666eb"
+  accent-ink: "#0458ce"
+  on-accent: "#ffffff"
+  up: "#047246"
+  down: "#c0202e"
+  neutral: "#646a76"
+  trend: "#3b5bdb"
+  momentum: "#8e44d9"
+  volatility: "#c76e14"
+  volume: "#0d9494"
+  compare: "#d63384"
+  ground-dark: "#0b0c0e"
+  surface-dark: "#17191c"
+  surface-2-dark: "#222429"
+  line-dark: "#2e3138"
+  ink-dark: "#f2f3f5"
+  ink-2-dark: "#bec3cd"
+  ink-3-dark: "#969daa"
+  accent-dark: "#2f6feb"
+  accent-ink-dark: "#6ea2ff"
+  up-dark: "#34c77b"
+  down-dark: "#ff6b6b"
+  neutral-dark: "#969daa"
+  trend-dark: "#6e8bff"
+  momentum-dark: "#b57bff"
+  volatility-dark: "#f0a04b"
+  volume-dark: "#33c2c2"
+  compare-dark: "#f06aae"
+typography:
+  display:
+    fontFamily: "Manrope, system-ui, sans-serif"
+    fontSize: "40px"
+    fontWeight: 800
+    lineHeight: 1
+    letterSpacing: "-0.025em"
+    fontFeature: "'tnum' 1, 'lnum' 1"
+  headline:
+    fontFamily: "Manrope, system-ui, sans-serif"
+    fontSize: "28px"
+    fontWeight: 800
+    lineHeight: 1.25
+    letterSpacing: "-0.025em"
+  title:
+    fontFamily: "Manrope, system-ui, sans-serif"
+    fontSize: "18px"
+    fontWeight: 700
+    lineHeight: 1.55
+  body:
+    fontFamily: "Manrope, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.375
+    fontFeature: "'tnum' 1, 'lnum' 1"
+  label:
+    fontFamily: "Manrope, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 600
+    lineHeight: 1.4
+  caption:
+    fontFamily: "Manrope, system-ui, sans-serif"
+    fontSize: "12px"
+    fontWeight: 600
+    lineHeight: 1.33
+rounded:
+  cell: "6px"
+  tile: "12px"
+  inner: "16px"
+  card: "20px"
+  feature: "24px"
+  sheet: "28px"
+  pill: "9999px"
+spacing:
+  track: "4px"
+  stack: "12px"
+  gutter: "16px"
+  gutter-lg: "24px"
+  grid-gap: "16px"
+  grid-gap-lg: "20px"
+  card-pad: "20px"
+  card-pad-lg: "24px"
+components:
+  segmented-track:
+    backgroundColor: "{colors.surface-2}"
+    rounded: "{rounded.pill}"
+    padding: "4px"
+  segmented-option:
+    textColor: "{colors.ink-2}"
+    typography: "{typography.label}"
+    rounded: "{rounded.pill}"
+    padding: "6px 12px"
+  segmented-option-active:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+  button-primary:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.on-accent}"
+    rounded: "{rounded.pill}"
+    height: "48px"
+    padding: "0 24px"
+  button-ink:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.ground}"
+    rounded: "{rounded.pill}"
+    height: "40px"
+    padding: "0 16px"
+  button-secondary:
+    backgroundColor: "{colors.surface-2}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    height: "48px"
+  button-icon:
+    textColor: "{colors.ink-2}"
+    rounded: "{rounded.pill}"
+    size: "40px"
+  chip-on:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.ground}"
+    typography: "{typography.label}"
+    rounded: "{rounded.pill}"
+    height: "32px"
+    padding: "0 12px"
+  chip-off:
+    backgroundColor: "{colors.surface-2}"
+    textColor: "{colors.ink-2}"
+    typography: "{typography.label}"
+    rounded: "{rounded.pill}"
+    height: "32px"
+    padding: "0 12px"
+  stance-badge-neutral:
+    backgroundColor: "{colors.surface-2}"
+    textColor: "{colors.ink-2}"
+    typography: "{typography.label}"
+    rounded: "{rounded.pill}"
+    padding: "4px 10px"
+  card:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.card}"
+    padding: "20px"
+  indicator-card:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.inner}"
+    padding: "16px"
+  input:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.inner}"
+    height: "48px"
+    padding: "0 16px"
+  dialog:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.sheet}"
+    padding: "24px"
+---
+
+# Design System: MarketMind
+
+## Overview
+
+**Creative North Star: "The Plain-Spoken Statement"**
+
+MarketMind looks like the category-standard consumer investing app, finished to Revolut's level of care: a light grey ground with white cards (near-black ground with lifted charcoal cards in dark mode), one ink, one blue accent, and green and red held back for one job only, saying which way something moved. Every screen leads with a sentence, not a widget. The read ("Indicators lean up") is the heading of its card, set at headline weight; the evidence sits beneath it in quieter ink, one tap away.
+
+Density is calm on Overview and Signals and denser on Advanced, but the materials never change between tabs: the same cards, the same pill controls, the same chart grammar. Numbers are set in Manrope with tabular, lining figures so columns align without a monospace costume. Charts are honest instruments: the price line is ink, indicators wear their family hue, oscillators get their own pane at their real scale, and axes land on round numbers.
+
+The world refuses the neon trading terminal, glass panels, glow and gamified celebration. Translucency appears once, on the sticky header.
+
+**Key Characteristics:**
+- Light grey ground, white cards; near-black ground, charcoal cards in dark mode; both follow the device setting.
+- One ink, one blue accent; text-safe accent-ink for anything that is read.
+- Green and red mean up and down, always paired with ▲ / ▼ (◆ for neutral).
+- Four indicator family hues (trend, momentum, volatility, volume) plus a comparison hue, used for chart series and small markers, never for text blocks or fills of large areas.
+- Manrope throughout, 400 to 800, tabular figures by default.
+- Generous radii, pill segmented controls, soft two-layer shadows in light, hairline rings in dark.
+
+## Colors
+
+A restrained neutral palette with one blue accent, a directional green/red pair, and a five-hue chart key; every token is an "R G B" channel triple in `src/index.css`, swapped as a whole set for dark mode.
+
+### Primary
+- **Statement Blue** (`accent`): the single action colour. Fills the primary button, the selected-indicator ring, the Signals "today" ring, the hit-rate bars, text selection (22% alpha) and the drop-zone hover. In dark mode it shifts to `accent-dark`.
+- **Readable Blue** (`accent-ink`): the text-safe variant of the accent. Links, "How this works", "Shown on chart", the keyboard focus ring, and accent-tinted icon chips (`accent` at 10% behind `accent-ink` glyphs). Dark mode lifts it to `accent-ink-dark` so it stays legible on charcoal.
+- **On-Accent White** (`on-accent`): label colour on filled accent buttons in both themes.
+
+### Secondary
+- **Rise Green** (`up`) and **Fall Red** (`down`): direction only. Price change, stance badges (text on a 10% tint), tally cells and strip tiles (solid fill with `surface`-coloured glyph, or 15% tint for "lean"), chart markers, candles, and error text/alerts (`down`). Dark variants are brighter (`up-dark`, `down-dark`).
+- **Neutral Grey** (`neutral`): the ◆ no-signal state; equal to `ink-3` in each theme.
+
+### Tertiary
+- **Trend Indigo** (`trend`), **Momentum Violet** (`momentum`), **Volatility Amber** (`volatility`), **Volume Teal** (`volume`): one hue per indicator family. On Overview and Signals they mark a family (10px dot beside the indicator name, the selected indicator's line, the legend swatch). On Advanced they identify chart series through `seriesStyle.ts`.
+- **Compare Pink** (`compare`): the comparison symbol's line, its dialog icon and its active toolbar chip; also two Advanced series (Envelopes, PPO).
+
+### Neutral
+- **Cool Ground** (`ground`): the page background, also the text colour on ink-filled buttons and chips.
+- **Card White** (`surface`): every card, dialog, popover and tooltip; the raised thumb of a segmented control.
+- **Soft Track** (`surface-2`): segmented-control tracks, neutral badges, inner stat blocks (at 60%), secondary buttons, hover fills.
+- **Hairline** (`line`): header border, table rules, chart grid lines, input borders, the dashed drop-zone border.
+- **Ink** (`ink`): headings, figures, the price line and its 12%-to-0 area fill.
+- **Ink Secondary** (`ink-2`): body copy, inactive control labels.
+- **Ink Tertiary** (`ink-3`): metadata, captions, axis ticks, chart reference lines and secondary series (MACD signal, %D).
+
+### Named Rules
+**The Shape-First Direction Rule.** Direction is carried by ▲ / ▼ / ◆ first and colour second. `up` and `down` appear only where something moved or leans, and never without the glyph.
+
+**The Readable Accent Rule.** `accent` fills; `accent-ink` is read. Any accent-coloured text, link or focus outline uses `accent-ink`.
+
+**The Ink Price Rule.** The price is always drawn in `ink` with a soft ink fill. Indicators take their hue; the price never takes the accent, green or red.
+
+**The Measured Contrast Rule.** Every text token (`ink`, `ink-2`, `ink-3`, `accent-ink`, `up`, `down`) holds at least 4.5:1 on `surface`, `ground` and `surface-2` in both themes. A new text colour must pass the same test before it ships.
+
+## Typography
+
+**Display Font:** Manrope (with system-ui, sans-serif)
+**Body Font:** Manrope (with system-ui, sans-serif)
+**Label/Mono Font:** Manrope with tabular figures (set on `body`); there is no monospace face.
+
+**Character:** One friendly geometric grotesque with Greek coverage, carrying everything from the 40px price to 12px axis ticks. Weight does the hierarchy work: 800 for statements, 700 for titles and figures, 600 for controls, 400 for prose.
+
+### Hierarchy
+- **Display** (800, 40px, line-height 1, tight tracking): the stock price on Overview. On the empty screen the hero heading uses the same weight at 36px / 48px with 1.05 line-height and a 16ch measure.
+- **Headline** (800, 24px phone / 28px desktop, 1.25, tight tracking): the read sentence. The Signals tab uses the large variant (30px / 36px).
+- **Title** (700, 18px): section headings ("Last 10 trading days", records, "How this works") and dialog titles; the stock name is 20px / 700.
+- **Body** (400, 15px, snug to relaxed): the read counts, indicator "why" lines, explanations; long copy capped at 42rem to 48rem (`max-w-2xl` / `max-w-3xl`), 52ch on the empty screen. 14px for secondary prose.
+- **Label** (600, 13px): pills, chips, stance badges, legends, record lines, captions under the price.
+- **Caption** (600, 12px): stat labels, tooltip dates, strip dates; 12px regular for axis ticks.
+
+### Named Rules
+**The Tabular Default Rule.** `font-feature-settings: 'tnum' 1, 'lnum' 1` is set on `body`; figures align everywhere without opting in.
+
+**The Sentence Is the Heading Rule.** A card's statement is its heading. No eyebrow, kicker or uppercase label sits above it.
+
+**The Wrap Rule.** Headings (`h1`–`h3`) use `text-wrap: balance`; paragraphs, `dd` and list items use `text-wrap: pretty`.
+
+## Layout
+
+A single centred column capped at 1320px with 16px gutters (24px from 640px). Cards stack with 16px gaps (20px from 1024px).
+
+Overview is a two-column grid from 1024px, roughly 60/40 (`1.55fr` / `1fr`), using named areas: price and read on the first row, chart and cards on the second. The chart card is sticky (top 96px) while the indicator cards scroll beside it. Below 1024px the areas stack in the order price, read, chart, cards; indicator cards run two-up from 640px and one-up in the desktop column.
+
+Signals is a single column of full-width cards. The ten-day strip is five tiles per row on phones and ten from 640px; the records table collapses each row into a two-line grid on phones.
+
+Advanced places the main chart beside a 340px signal feed from 1024px, with optional oscillator panes in a two-up grid from 768px. Chart heights are fixed, never percentages of flexible parents.
+
+Card padding is 20px, 24px from 640px; compact cards (indicator cards, stat tiles) use 14 to 16px. The header is a single row; on phones the search drops to its own full-width row and the wordmark hides below 420px.
+
+## Elevation & Depth
+
+Hybrid: tonal layering does most of the work (ground, then surface cards, then `surface-2` inner blocks), and two shadow tokens add lift. In light mode cards cast a soft, low, two-layer shadow; in dark mode shadows vanish into the ground, so cards get a 1px white ring at 4% instead, and popovers combine a deep shadow with a 6% ring. Overlays dim the page with black at 40%.
+
+### Shadow Vocabulary
+- **Card** (`--shadow-card`, light: `0 1px 2px rgb(16 24 40 / 0.05), 0 4px 12px rgb(16 24 40 / 0.04)`; dark: `0 0 0 1px rgb(255 255 255 / 0.04)`): every resting card, indicator card, stat tile and the active thumb of a segmented control.
+- **Pop** (`--shadow-pop`, light: `0 12px 32px rgb(16 24 40 / 0.14), 0 2px 6px rgb(16 24 40 / 0.06)`; dark: `0 16px 40px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.06)`): dialogs, bottom sheets, the watchlist drawer, menus, search results, chart tooltips and floating chart chips.
+
+### Named Rules
+**The Two-Shadow Rule.** Only `shadow-card` and `shadow-pop` exist. Resting things use card; things that float over other content use pop. No hard offset shadows, no coloured glows.
+
+**The Ring in the Dark Rule.** Dark mode expresses lift with a faint white hairline ring, not a black shadow on a black ground.
+
+## Shapes
+
+Soft, generous rounding on a clear ladder: 6px for tally cells and the `/` key hint, 12px for menu rows, tooltips and preview rows, 16px for nested blocks, indicator cards, stat tiles and inputs, 20px for top-level cards, 24px for the drop zone and the empty-state preview, 28px for dialogs and sheets. Every control that switches or acts (tabs, pills, chips, buttons, badges, icon buttons, the strip tiles' glyph discs) is a full pill or circle.
+
+Borders are rare: the header's bottom hairline, table rules, input strokes and the 2px dashed drop zone. Selection is shown with a 2px `accent` ring, never a heavier border.
+
+## Components
+
+### Buttons
+Solid, rounded, unfussy.
+- **Shape:** full pill (9999px).
+- **Primary:** `accent` fill, `on-accent` 600 label, 48px tall, 24px horizontal padding; hover drops to 90% opacity; disabled 50% opacity.
+- **Ink:** the header's Import button, `ink` fill with `ground` text, 40px tall; hover at 85% ink.
+- **Secondary:** `surface-2` fill with `ink` text (dialog Cancel, Compare); hover fills `line`.
+- **Icon:** 40px circle, `ink-2` or `ink-3` glyph, `surface-2` hover fill; lucide line icons at 16 to 20px.
+- **Text link:** `accent-ink`, 14px / 600, underline on hover.
+- **Focus:** one global ring, 2px `accent-ink` outline offset 2px, on every focusable element.
+
+### Segmented Controls (signature)
+One pattern for every exclusive choice: the tab bar, range pills (1M 3M 6M 1Y All), the EN / ΕΛ switch, line/candle chart type and PMO method.
+- **Track:** `surface-2`, pill, 4px inner padding (2px for the language switch).
+- **Option:** 13–14px / 600 `ink-2` label, hover to `ink`; the active option becomes a `surface` thumb with `ink` text and the card shadow.
+- **Disabled:** `ink-3` at 50% with a not-allowed cursor and an explanatory title.
+- **Tabs:** full width on phones, inline from 640px; arrow, Home and End keys move between tabs.
+
+### Chips
+- **Style:** 32px pill, 13px / 600 label with a 16×6 line swatch drawn in the series' colour and dash.
+- **State:** on is `ink` fill with `ground` text; off is `surface-2` with `ink-2` text.
+
+### Stance Badge
+A pill with a glyph and a word: `up` or `down` text on a 10% tint of itself, or `ink-2` on `surface-2` for neutral; 13px / 600 label, 11px glyph. A compact variant keeps the glyph and moves the word to screen readers.
+
+### Cards / Containers
+- **Corner Style:** 20px for top-level cards, 16px for indicator cards and stat tiles.
+- **Background:** `surface`; nested information blocks use `surface-2` at 60%.
+- **Shadow Strategy:** card shadow at rest (see Elevation & Depth).
+- **Border:** none.
+- **Internal Padding:** 20px, 24px from 640px.
+
+### Indicator Card
+The whole card is a toggle button (`aria-pressed`) that drives the chart. Top row: family dot, indicator name (700, `ink`), family name (13px `ink-3`), stance badge at the right. Then a 15px `ink-2` why-line, then a 13px `ink-3` record line ("Right 7 of 12 · baseline 54%") with "Show on chart" at the right. Selected: 2px `accent` ring and the action text in `accent-ink`. Hover: `surface-2` at 60%.
+
+### Read Card and Tally
+The read sentence is an h2 at headline scale, led by its direction glyph in `up`, `down` or `ink-3`. Under it the counts line (15px `ink-2`), then the six-cell tally: 28px cells with 6px corners and 4px gaps, ups on the left in solid `up`, neutrals in `surface-2`, downs on the right in solid `down`, each carrying its glyph. Then the caution line (13px `ink-3`) and the text links.
+
+### Ten-Day Read Strip
+Signals' signature row: one column per trading day, a 44px glyph disc whose fill encodes strength (solid `up`/`down` for clear, 15% tint for lean, `surface-2` for mixed or quiet), the date above (12px `ink-3`) and the up/down counts below. Today is labelled "Today" in `accent-ink` and ringed in `accent`. A key above the strip shows the three disc treatments.
+
+### Inputs / Fields
+- **Style:** 48px tall, 16px corners, 1px `line` stroke, `surface` fill, `ink-3` placeholder. Search shows a `/` key hint at the right from 640px.
+- **Focus:** border shifts to `accent`, plus the global focus ring.
+- **Error:** `down` text with a warning icon under the field, `aria-invalid` on the input.
+
+### Dialogs and Sheets
+Bottom sheets on phones (28px top corners only, anchored to the bottom), centred 28px cards from 640px; `surface` with the pop shadow over a 40% black scrim. Header: a 44px tinted icon disc, title and subtitle, close icon button. Entry: fade plus 24px rise over 200ms on `cubic-bezier(0.16, 1, 0.3, 1)`. The watchlist is a 360px right-hand drawer with the same scrim and shadow.
+
+### Navigation
+A sticky header, `surface` at 95% (85% where backdrop blur is supported) with a hairline bottom border: logo and 800-weight wordmark, search, then icon buttons, the language switch and the ink Import button. The tab bar below is a segmented control.
+
+### Charts
+- **Price:** `ink` line at 2px over a vertical ink gradient (12% to 0); the active dot is a 4px ink circle ringed in `surface`.
+- **Indicator overlays:** the selected indicator's family hue at 2px; Bollinger's middle band at 1px dashed `4 4`.
+- **Markers:** ▲ / ▼ triangles in `up` / `down` with a 1.5px `surface` stroke, anchored just below the bar's low (up) or above its high (down), drawn as one scatter layer.
+- **Sub-pane:** oscillators (RSI, Stochastic, MACD, OBV) get their own synced pane at real scale with dashed `ink-3` reference lines (30/70, 20/80, zero); MACD's histogram is `trend` at 25%.
+- **Axes:** price axis on the right, 60px wide, round-number ticks from a 1 / 2 / 2.5 / 5 × 10ⁿ ladder; dates gain the year once the range spans more than about 300 days; 12px `ink-3` ticks, no axis or tick lines, horizontal `line` grid only.
+- **Heights:** fixed panes, 280/400px alone or 220/290px with a 130/150px sub-pane (phone/desktop).
+- **Tooltips:** `surface` card, 12px corners, pop shadow, date caption, then label/value rows.
+- **Advanced series:** every series reads one colour and optional dash (`6 4` or `2 3`) from `seriesStyle.ts`, shared by the chart line and its legend swatch.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** pair every `up` / `down` colour with ▲ / ▼, and use ◆ in `ink-3` or `ink-2` for neutral.
+- **Do** use `accent-ink`, never `accent`, for accent-coloured text and outlines.
+- **Do** build every exclusive choice as a pill segmented control: `surface-2` track, `surface` thumb with the card shadow.
+- **Do** resolve chart colours through `useThemeColors`; Recharts' SVG attributes cannot read `var()`, and the hook re-reads tokens when the theme flips.
+- **Do** take Advanced series colours and dashes from `seriesStyle.ts` so the chart and legend always match.
+- **Do** give charts fixed pane heights and round-number axes, and put oscillators in their own pane at their real scale.
+- **Do** make the statement the heading, and keep supporting copy in `ink-2` / `ink-3` below it.
+- **Do** honour reduced motion: framer-motion follows the user setting and CSS animations and transitions switch off.
+
+### Don't:
+- **Don't** use green or red for anything that is not a direction or an error.
+- **Don't** add eyebrows, kickers or uppercase labels above headings.
+- **Don't** use glass panels, glow, neon or celebratory confetti; the header's translucent bar is the only blurred surface.
+- **Don't** add shadows beyond `shadow-card` and `shadow-pop`, and never hard offset shadows.
+- **Don't** introduce a monospace or second typeface; figures come from Manrope's tabular numerals.
+- **Don't** hard-code colours in components; every colour is a token so both themes follow (the 40% black overlay scrim is the one fixed value).
+- **Don't** size charts with percentage heights inside flexible parents.

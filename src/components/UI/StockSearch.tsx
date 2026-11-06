@@ -1,8 +1,9 @@
 import { useState, useCallback, useRef, useEffect, useId } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, X, Loader2, Building2 } from 'lucide-react';
-import { searchSymbol } from '../../services/twelveDataApi';
+import { Search, X, Loader2 } from 'lucide-react';
+import { searchSymbol, ApiError } from '../../services/twelveDataApi';
 import type { SymbolSearchResult } from '../../services/twelveDataApi';
+import { useI18n } from '../../i18n';
 
 interface StockSearchProps {
     onSelectSymbol: (symbol: string, name: string) => void;
@@ -17,10 +18,11 @@ const isTypingTarget = (el: Element | null) =>
     el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el as HTMLElement | null)?.isContentEditable;
 
 export const StockSearch: React.FC<StockSearchProps> = ({ onSelectSymbol, isLoading, autoFocus, focusShortcut }) => {
+    const { t } = useI18n();
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<SymbolSearchResult[]>([]);
     const [searchedQuery, setSearchedQuery] = useState('');
-    const [searchError, setSearchError] = useState<string | null>(null);
+    const [searchError, setSearchError] = useState<ApiError | Error | null>(null);
     const [isSearching, setIsSearching] = useState(false);
     const [isOpen, setIsOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(0);
@@ -50,7 +52,7 @@ export const StockSearch: React.FC<StockSearchProps> = ({ onSelectSymbol, isLoad
         } catch (error) {
             if (requestId !== requestIdRef.current) return;
             setResults([]);
-            setSearchError(error instanceof Error ? error.message : 'Search failed. Try again.');
+            setSearchError(error instanceof Error ? error : new Error('search failed'));
         } finally {
             if (requestId === requestIdRef.current) {
                 setSearchedQuery(searchQuery);
@@ -150,24 +152,20 @@ export const StockSearch: React.FC<StockSearchProps> = ({ onSelectSymbol, isLoad
     }, []);
 
     const showEmpty = isOpen && query.trim() !== '' && !isSearching && searchedQuery === query.trim() && results.length === 0;
+    const errorText = searchError ? (searchError instanceof ApiError ? t.errors.api[searchError.kind] : t.search.failed) : null;
 
     return (
         <div ref={containerRef} className="relative">
-            {/* Search Input */}
             <div className="relative flex items-center">
-                <div className="absolute left-3 text-slate-400 pointer-events-none" aria-hidden="true">
-                    {isSearching || isLoading ? (
-                        <Loader2 size={18} className="animate-spin" />
-                    ) : (
-                        <Search size={18} />
-                    )}
+                <div className="pointer-events-none absolute left-3.5 text-ink-3" aria-hidden="true">
+                    {isSearching || isLoading ? <Loader2 size={18} className="animate-spin" /> : <Search size={18} />}
                 </div>
 
                 <input
                     ref={inputRef}
                     type="text"
                     role="combobox"
-                    aria-label="Search stocks by symbol or company name"
+                    aria-label={t.header.searchLabel}
                     aria-autocomplete="list"
                     aria-expanded={showResults}
                     aria-controls={listId}
@@ -179,41 +177,40 @@ export const StockSearch: React.FC<StockSearchProps> = ({ onSelectSymbol, isLoad
                     onChange={handleInputChange}
                     onFocus={() => query && setIsOpen(true)}
                     onKeyDown={handleKeyDown}
-                    placeholder="Search stocks..."
-                    className="w-64 pl-10 pr-10 py-2 bg-slate-800/50 border border-slate-700/50 rounded-lg text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400/50 transition-all"
+                    placeholder={t.header.searchPlaceholder}
+                    className="h-10 w-full rounded-full border border-transparent bg-surface-2 pl-10 pr-10 text-[15px] text-ink placeholder:text-ink-3 transition-colors focus:border-accent focus:bg-surface"
                 />
 
                 {query ? (
                     <button
                         type="button"
                         onClick={handleClear}
-                        aria-label="Clear search"
-                        className="absolute right-2 p-1 rounded text-slate-400 hover:text-white transition-colors"
+                        aria-label={t.search.clear}
+                        className="absolute right-2 rounded-full p-1.5 text-ink-3 transition-colors hover:text-ink"
                     >
                         <X size={16} />
                     </button>
                 ) : focusShortcut ? (
                     <kbd
-                        className="absolute right-2.5 px-1.5 rounded border border-slate-600 text-[11px] leading-5 font-mono text-slate-400 pointer-events-none"
-                        title="Press / to search"
+                        className="pointer-events-none absolute right-3 hidden rounded-md border border-line px-1.5 font-sans text-[11px] font-semibold leading-5 text-ink-3 sm:block"
+                        title={t.header.searchHint}
                     >
                         /
                     </kbd>
                 ) : null}
             </div>
 
-            {/* Results Dropdown */}
             <AnimatePresence>
                 {showResults && (
                     <motion.div
                         id={listId}
                         role="listbox"
-                        aria-label="Matching stocks"
-                        initial={{ opacity: 0, y: -10 }}
+                        aria-label={t.search.listLabel}
+                        initial={{ opacity: 0, y: -6 }}
                         animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
+                        exit={{ opacity: 0, y: -6 }}
                         transition={{ duration: 0.15 }}
-                        className="absolute top-full left-0 right-0 mt-2 bg-slate-800/95 backdrop-blur-xl border border-slate-700/50 rounded-xl shadow-2xl z-[100] overflow-hidden max-h-80 overflow-y-auto"
+                        className="absolute left-0 right-0 top-full z-[100] mt-2 max-h-80 overflow-y-auto rounded-2xl bg-surface p-1.5 shadow-pop"
                     >
                         {results.map((result, index) => {
                             const isActive = index === activeIndex;
@@ -226,31 +223,17 @@ export const StockSearch: React.FC<StockSearchProps> = ({ onSelectSymbol, isLoad
                                     onMouseDown={e => e.preventDefault()}
                                     onMouseEnter={() => setActiveIndex(index)}
                                     onClick={() => handleSelect(result)}
-                                    className={`w-full px-4 py-3 flex items-center gap-3 cursor-pointer transition-colors text-left border-b border-slate-700/30 last:border-0 ${isActive ? 'bg-slate-700/70' : ''}`}
+                                    className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 ${isActive ? 'bg-surface-2' : ''}`}
                                 >
-                                    <div className="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center shrink-0" aria-hidden="true">
-                                        <span className="text-blue-300 font-bold text-xs">
-                                            {result.symbol.slice(0, 2)}
-                                        </span>
+                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent-ink" aria-hidden="true">
+                                        {result.symbol.slice(0, 2)}
                                     </div>
-
-                                    <div className="flex-1 min-w-0">
-                                        <div className="flex items-center gap-2">
-                                            <span className="font-bold text-white">{result.symbol}</span>
-                                            <span className={`text-xs px-1.5 py-0.5 rounded ${result.instrument_type === 'Common Stock'
-                                                ? 'bg-emerald-500/20 text-emerald-300'
-                                                : 'bg-purple-500/20 text-purple-300'
-                                                }`}>
-                                                {result.instrument_type}
-                                            </span>
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex items-baseline justify-between gap-2">
+                                            <span className="font-bold text-ink">{result.symbol}</span>
+                                            <span className="shrink-0 text-xs text-ink-3">{result.exchange} · {result.country}</span>
                                         </div>
-                                        <div className="text-sm text-slate-300 truncate">{result.instrument_name}</div>
-                                        <div className="flex items-center gap-2 text-xs text-slate-400">
-                                            <Building2 size={10} aria-hidden="true" />
-                                            <span>{result.exchange}</span>
-                                            <span aria-hidden="true">•</span>
-                                            <span>{result.country}</span>
-                                        </div>
+                                        <div className="truncate text-sm text-ink-2">{result.instrument_name}</div>
                                     </div>
                                 </div>
                             );
@@ -259,18 +242,17 @@ export const StockSearch: React.FC<StockSearchProps> = ({ onSelectSymbol, isLoad
                 )}
             </AnimatePresence>
 
-            {/* No results / error state */}
             <AnimatePresence>
-                {(showEmpty || (isOpen && searchError)) && (
+                {(showEmpty || (isOpen && errorText)) && (
                     <motion.div
                         role="status"
-                        initial={{ opacity: 0, y: -10 }}
+                        initial={{ opacity: 0, y: -6 }}
                         animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        className="absolute top-full left-0 right-0 mt-2 p-4 bg-slate-800/95 backdrop-blur-xl border border-slate-700/50 rounded-xl shadow-2xl z-[100] text-center"
+                        exit={{ opacity: 0, y: -6 }}
+                        className="absolute left-0 right-0 top-full z-[100] mt-2 rounded-2xl bg-surface p-4 text-center shadow-pop"
                     >
-                        <p className={`text-sm ${searchError ? 'text-red-300' : 'text-slate-300'}`}>
-                            {searchError ?? `No stocks match "${query.trim()}". Try the ticker symbol, e.g. AAPL.`}
+                        <p className={`text-sm ${errorText ? 'text-down' : 'text-ink-2'}`}>
+                            {errorText ?? t.search.noMatch(query.trim())}
                         </p>
                     </motion.div>
                 )}

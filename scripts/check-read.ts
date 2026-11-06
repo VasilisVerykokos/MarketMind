@@ -1,0 +1,69 @@
+// Self-check for the read rules and calendar ranges. Run: npm run check
+import assert from 'node:assert/strict';
+import { stanceAt, readAt, labelFor, trackRecord, STANCE_WINDOW } from '../src/utils/read.ts';
+import { rangeStart, sliceByRange, rangeAvailable } from '../src/utils/dateRange.ts';
+import { niceScale } from '../src/utils/chartScale.ts';
+import type { SignalEvent } from '../src/types/index.ts';
+
+const sig = (index: number, type: 'Buy' | 'Sell', indicator: SignalEvent['indicator'], price = 100): SignalEvent =>
+    ({ index, date: `d${index}`, price, type, reason: 'test', indicator });
+
+// Stance: latest signal inside the window wins; outside the window is neutral
+const signals = [sig(0, 'Buy', 'rsi'), sig(5, 'Sell', 'rsi'), sig(3, 'Buy', 'sma')];
+assert.equal(stanceAt(signals, 'rsi', 6).stance, 'sell');
+assert.equal(stanceAt(signals, 'rsi', 6).sessionsAgo, 1);
+assert.equal(stanceAt(signals, 'rsi', 4).stance, 'buy');
+assert.equal(stanceAt(signals, 'sma', 3 + STANCE_WINDOW - 1).stance, 'buy', 'last day inside the window');
+assert.equal(stanceAt(signals, 'sma', 3 + STANCE_WINDOW).stance, 'neutral', 'first day outside the window');
+assert.equal(stanceAt(signals, 'macd', 6).stance, 'neutral');
+assert.equal(stanceAt(signals, 'rsi', 2).sessionsAgo, 2);
+// Future signals never count
+assert.equal(stanceAt([sig(9, 'Buy', 'obv')], 'obv', 8).stance, 'neutral');
+
+// Labels
+assert.equal(labelFor(0, 0), 'quiet');
+assert.equal(labelFor(4, 2), 'strongBullish');
+assert.equal(labelFor(2, 4), 'strongBearish');
+assert.equal(labelFor(3, 1), 'leanBullish');
+assert.equal(labelFor(1, 2), 'leanBearish');
+assert.equal(labelFor(3, 3), 'mixed');
+assert.equal(labelFor(1, 1), 'mixed');
+
+const read = readAt([sig(1, 'Buy', 'sma'), sig(1, 'Buy', 'macd'), sig(2, 'Sell', 'rsi'), sig(2, 'Buy', 'wma')], 3);
+assert.deepEqual([read.up, read.down, read.neutral, read.label], [2, 1, 3, 'leanBullish'], 'non-core indicators are ignored');
+
+// Track record: rows rise 1 per day, so every 5-day window rises
+const rows = Array.from({ length: 20 }, (_, i) => ({ price: 100 + i }));
+const rec = trackRecord(rows, [sig(0, 'Buy', 'sma', 100), sig(2, 'Sell', 'sma', 102), sig(17, 'Buy', 'sma', 117)], 'sma');
+assert.equal(rec.scored, 2, 'signals without 5 later days are not scored');
+assert.equal(rec.hits, 1, 'the buy was right, the sell was wrong');
+assert.equal(rec.baseline, 0.5, 'buy baseline 1 (always rose), sell baseline 0 (never fell)');
+assert.equal(rec.enough, false);
+assert.equal(trackRecord(rows, [], 'sma').baseline, null);
+
+// Calendar ranges: month arithmetic clamps to month end
+const d = (s: string) => new Date(s + 'T00:00:00');
+assert.equal(rangeStart(d('2024-03-31'), '1M')!.toDateString(), d('2024-02-29').toDateString());
+assert.equal(rangeStart(d('2024-11-06'), '1Y')!.toDateString(), d('2023-11-06').toDateString());
+assert.equal(rangeStart(d('2024-11-06'), 'all'), null);
+
+const daily = Array.from({ length: 400 }, (_, i) => {
+    const day = d('2023-01-01');
+    day.setDate(day.getDate() + i);
+    return { date: day.toISOString() };
+});
+const lastMonth = sliceByRange(daily, '1M');
+assert.ok(lastMonth.length >= 28 && lastMonth.length <= 32, `1M keeps about a month of calendar days (${lastMonth.length})`);
+assert.equal(sliceByRange(daily, 'all').length, 400);
+assert.equal(rangeAvailable(daily, '1Y'), true);
+assert.equal(rangeAvailable(daily.slice(-300), '1Y'), false);
+assert.equal(rangeAvailable([], 'all'), false);
+
+// Axis scale: tight round bounds, whole-number labels when the step is whole
+const sc = niceScale(240, 355);
+assert.deepEqual(sc.domain, [225, 375], `domain ${sc.domain}`);
+assert.equal(sc.digits, 0);
+assert.equal(niceScale(0.12, 0.31).digits, 2);
+assert.equal(niceScale(10, 20).digits, 0);
+
+console.log('check-read: all assertions passed');

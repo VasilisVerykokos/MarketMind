@@ -1,85 +1,50 @@
-import { motion } from 'framer-motion';
 import type { ChartVisibility } from '../../types';
+import { SERIES_STYLE } from '../Dashboard/seriesStyle';
+import { useI18n } from '../../i18n';
+import { useThemeColors } from '../../theme/useThemeColors';
 
 interface ChartLegendProps {
     visibility: ChartVisibility;
     onToggle: (key: keyof ChartVisibility) => void;
 }
 
-const legendSections = [
+type Key = keyof typeof SERIES_STYLE;
+const SECTIONS: { group: 'ma' | 'bands' | 'osc'; items: { key: Key; label: string }[] }[] = [
+    { group: 'ma', items: [{ key: 'sma', label: 'SMA 20' }, { key: 'wma', label: 'WMA 20' }, { key: 'ema', label: 'EMA 12' }] },
+    { group: 'bands', items: [{ key: 'bollinger', label: 'Bollinger' }, { key: 'envelopes', label: 'Envelopes' }] },
     {
-        title: 'Moving Averages',
-        items: [
-            { key: 'sma' as const, label: 'SMA (20)', color: '#f97316', help: 'Simple moving average of the last 20 closes' },
-            { key: 'wma' as const, label: 'WMA (20)', color: '#06b6d4', help: 'Weighted moving average of 20 closes; recent closes count more' },
-            { key: 'ema' as const, label: 'EMA (12)', color: '#a855f7', help: 'Exponential moving average of 12 closes' },
-        ]
+        group: 'osc', items: [
+            { key: 'rsi', label: 'RSI' }, { key: 'macd', label: 'MACD' }, { key: 'pmo', label: 'PMO' }, { key: 'ppo', label: 'PPO' },
+            { key: 'roc', label: 'ROC' }, { key: 'williamsR', label: '%R' }, { key: 'stochastic', label: 'Stoch' }, { key: 'obv', label: 'OBV' },
+        ],
     },
-    {
-        title: 'Bands',
-        items: [
-            { key: 'bollinger' as const, label: 'Bollinger', color: '#ec4899', help: 'Bollinger Bands: 20-period average ± 2 standard deviations' },
-            { key: 'envelopes' as const, label: 'Envelopes', color: '#8b5cf6', help: 'Moving average envelopes: 20-period average ± 2.5%' },
-        ]
-    },
-    {
-        title: 'Oscillators',
-        items: [
-            { key: 'rsi' as const, label: 'RSI', color: '#a855f7', help: 'Relative Strength Index (14). Above 70 overbought, below 30 oversold' },
-            { key: 'macd' as const, label: 'MACD', color: '#3b82f6', help: 'MACD (12, 26, 9): difference of two EMAs, with a signal line' },
-            { key: 'pmo' as const, label: 'PMO', color: '#06b6d4', help: 'Price Momentum. Method A: SMA10 crossing SMA20 on price. Method B: T10-20 (SMA10 − SMA20) crossing zero' },
-            { key: 'ppo' as const, label: 'PPO', color: '#ec4899', help: 'Percentage Price Oscillator: MACD expressed as a percentage of price' },
-            { key: 'roc' as const, label: 'ROC', color: '#84cc16', help: 'Rate of change: % move over 12 periods' },
-            { key: 'williamsR' as const, label: '%R', color: '#f59e0b', help: 'Williams %R (14). Above −20 overbought, below −80 oversold' },
-            { key: 'stochastic' as const, label: 'Stoch', color: '#3b82f6', help: 'Stochastic %K (14, 3). Above 80 overbought, below 20 oversold' },
-            { key: 'obv' as const, label: 'OBV', color: '#22c55e', help: 'On-balance volume: running volume total, signed by the day\'s price direction' },
-        ]
-    },
-    {
-        title: 'Other',
-        items: [
-            { key: 'signals' as const, label: 'Signals', color: '#22c55e', help: 'Show buy and sell markers on the chart' },
-        ]
-    }
 ];
 
+const chip = (on: boolean) =>
+    `inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors ${on ? 'bg-ink text-bg' : 'bg-surface-2 text-ink-2 hover:text-ink'}`;
+
+/** Indicator toggles; each swatch matches the line drawn on the chart (colour and dash). */
 export const ChartLegend: React.FC<ChartLegendProps> = ({ visibility, onToggle }) => {
+    const { t } = useI18n();
+    const c = useThemeColors();
     return (
-        <motion.div
-            role="group"
-            aria-label="Chart indicators"
-            className="flex items-center gap-2.5 px-2.5 py-1 bg-slate-800/50 backdrop-blur-sm rounded-md border border-slate-700/50"
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.2 }}
-        >
-            {legendSections.map((section, sectionIdx) => (
-                <div key={section.title} role="group" aria-label={section.title} className="flex items-center gap-2">
-                    {sectionIdx > 0 && <div className="w-px h-3.5 bg-slate-700" aria-hidden="true" />}
-                    <div className="flex items-center gap-1">
-                        {section.items.map((item) => (
-                            <button
-                                type="button"
-                                key={item.key}
-                                onClick={() => onToggle(item.key)}
-                                aria-pressed={visibility[item.key]}
-                                title={item.help}
-                                className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium transition-colors ${visibility[item.key]
-                                        ? 'bg-slate-700/60 text-slate-100 hover:bg-slate-700'
-                                        : 'text-slate-400 hover:text-slate-200'
-                                    }`}
-                            >
-                                <span
-                                    aria-hidden="true"
-                                    className="w-1.5 h-1.5 rounded-full"
-                                    style={{ backgroundColor: visibility[item.key] ? item.color : 'transparent', boxShadow: visibility[item.key] ? undefined : 'inset 0 0 0 1px #64748b' }}
-                                />
-                                <span>{item.label}</span>
-                            </button>
-                        ))}
-                    </div>
+        <div role="group" aria-label={t.advanced.indicatorsLabel} className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {SECTIONS.map(section => (
+                <div key={section.group} role="group" aria-label={t.advanced.groups[section.group]} className="flex flex-wrap items-center gap-1.5">
+                    {section.items.map(({ key, label }) => (
+                        <button key={key} type="button" onClick={() => onToggle(key)} aria-pressed={visibility[key]} title={t.advanced.legend[key]} className={chip(visibility[key])}>
+                            <svg width="16" height="6" aria-hidden="true">
+                                <line x1="1" y1="3" x2="15" y2="3" stroke={c(SERIES_STYLE[key].color)} strokeWidth="2.5" strokeDasharray={SERIES_STYLE[key].dash} strokeLinecap="round" />
+                            </svg>
+                            {label}
+                        </button>
+                    ))}
                 </div>
             ))}
-        </motion.div>
+            <button type="button" onClick={() => onToggle('signals')} aria-pressed={visibility.signals} title={t.advanced.legend.signals} className={chip(visibility.signals)}>
+                <span aria-hidden="true" className="text-up">▲</span><span aria-hidden="true" className="-ml-1 text-down">▼</span>
+                {t.advanced.signalsToggle}
+            </button>
+        </div>
     );
 };
