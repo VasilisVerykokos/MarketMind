@@ -7,7 +7,7 @@ import { useI18n } from '../../i18n';
 interface CompareModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onSelectSymbol: (symbol: string, name: string) => void;
+    onSelectSymbol: (symbol: string, name: string, mic?: string) => void;
 }
 
 export const CompareModal: React.FC<CompareModalProps> = ({ isOpen, onClose, onSelectSymbol }) => {
@@ -54,8 +54,8 @@ export const CompareModal: React.FC<CompareModalProps> = ({ isOpen, onClose, onS
                         <div className="relative z-50">
                             <StockSearch
                                 autoFocus
-                                onSelectSymbol={(symbol, name) => {
-                                    onSelectSymbol(symbol, name);
+                                onSelectSymbol={(symbol, name, mic) => {
+                                    onSelectSymbol(symbol, name, mic);
                                     onClose();
                                 }}
                                 isLoading={false}

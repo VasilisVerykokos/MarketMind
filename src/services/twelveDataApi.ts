@@ -65,7 +65,7 @@ export interface TimeSeriesResponse {
 // API Functions
 
 /** What went wrong, so the interface can explain it in the user's language (see i18n errors.api). */
-export type ApiErrorKind = 'auth' | 'rate' | 'network' | 'unreadable' | 'noKey' | 'other';
+export type ApiErrorKind = 'auth' | 'rate' | 'plan' | 'network' | 'unreadable' | 'noKey' | 'other';
 
 export class ApiError extends Error {
     readonly kind: ApiErrorKind;
@@ -77,8 +77,12 @@ export class ApiError extends Error {
     }
 }
 
-const kindForCode = (code?: number): ApiErrorKind =>
-    code === 401 || code === 403 ? 'auth' : code === 429 ? 'rate' : 'other';
+const kindFor = (code?: number, message = ''): ApiErrorKind => {
+    // Twelve Data answers symbols outside the user's plan (e.g. non-US exchanges on the free plan)
+    // with a 4xx whose message points to upgrading
+    if (/\b(plan|upgrad)/i.test(message)) return 'plan';
+    return code === 401 || code === 403 ? 'auth' : code === 429 ? 'rate' : 'other';
+};
 
 /**
  * Fetch a Twelve Data endpoint. Throws an ApiError on network failures and API errors
@@ -97,7 +101,7 @@ const request = async <T>(path: string): Promise<T> => {
         throw new ApiError('unreadable', 'Twelve Data sent a response that could not be read.');
     }
     if (data.status === 'error' || data.code) {
-        throw new ApiError(kindForCode(data.code), data.message || 'Twelve Data returned an error.', data.code);
+        throw new ApiError(kindFor(data.code, data.message), data.message || 'Twelve Data returned an error.', data.code);
     }
     return data as T;
 };
@@ -110,7 +114,7 @@ export const validateApiKey = async (key: string): Promise<void> => {
         await request(`/api_usage?apikey=${encodeURIComponent(key)}`);
     } catch (error) {
         // Only an auth failure (or no answer at all) proves nothing good; other API errors shouldn't block saving.
-        if (!(error instanceof ApiError) || error.kind !== 'other') throw error;
+        if (!(error instanceof ApiError) || (error.kind !== 'other' && error.kind !== 'plan')) throw error;
     }
 };
 
@@ -126,10 +130,22 @@ export const searchSymbol = async (query: string): Promise<SymbolSearchResult[]>
     return Array.isArray(data.data) ? data.data : [];
 };
 
+// A listing is a ticker plus the exchange (MIC) it was picked on. Without the MIC, Twelve Data
+// assumes the US market, so "SAP" picked on XETRA would load the US listing and "MC" (LVMH, Paris)
+// a different company altogether.
+const micParam = (mic?: string) => (mic ? `&mic_code=${encodeURIComponent(mic)}` : '');
+
+/** Storage form for a listing, e.g. "SAP:XETR"; a bare "AAPL" (older watchlists) still parses. */
+export const listingKey = (symbol: string, mic?: string | null) => (mic ? `${symbol}:${mic}` : symbol);
+export const parseListing = (key: string) => {
+    const [symbol, mic] = key.split(':');
+    return { symbol, mic: mic || undefined };
+};
+
 /**
  * Get real-time quote for a symbol
  */
-export const getQuote = async (symbol: string): Promise<StockQuote | null> => {
+export const getQuote = async (symbol: string, mic?: string): Promise<StockQuote | null> => {
     if (!apiKey) {
         console.warn('No API key set. Get one at https://twelvedata.com/register');
         return null;
@@ -138,7 +154,7 @@ export const getQuote = async (symbol: string): Promise<StockQuote | null> => {
     try {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw Twelve Data quote payload, fields parsed below
         const data = await request<any>(
-            `/quote?symbol=${encodeURIComponent(symbol)}&apikey=${encodeURIComponent(apiKey)}`
+            `/quote?symbol=${encodeURIComponent(symbol)}${micParam(mic)}&apikey=${encodeURIComponent(apiKey)}`
         );
 
         return {
@@ -169,14 +185,15 @@ export const getTimeSeries = async (
     symbol: string,
     interval: '1day' | '1week' | '1month' | '1min' | '5min' | '15min' | '30min' | '1h' = '1day',
     // About 5 years of daily bars: one API call either way, and enough signals for meaningful track records.
-    outputsize: number = 1260
+    outputsize: number = 1260,
+    mic?: string
 ): Promise<{ values: TimeSeriesData[]; currency: string | null }> => {
     if (!apiKey) {
         throw new ApiError('noKey', 'No Twelve Data API key set.');
     }
 
     const data = await request<TimeSeriesResponse>(
-        `/time_series?symbol=${encodeURIComponent(symbol)}&interval=${interval}&outputsize=${outputsize}&apikey=${encodeURIComponent(apiKey)}`
+        `/time_series?symbol=${encodeURIComponent(symbol)}${micParam(mic)}&interval=${interval}&outputsize=${outputsize}&apikey=${encodeURIComponent(apiKey)}`
     );
 
     const currency = data.meta?.currency || null;

@@ -1,14 +1,15 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Trash2, Star, Loader2, ChevronRight } from 'lucide-react';
-import { getQuote, type StockQuote } from '../../services/twelveDataApi';
+import { getQuote, parseListing, type StockQuote } from '../../services/twelveDataApi';
 import { useDialog } from '../../hooks/useDialog';
 import { useI18n } from '../../i18n';
 
 interface WatchlistSidebarProps {
     isOpen: boolean;
     onClose: () => void;
-    onSelectSymbol: (symbol: string, name?: string) => void;
+    onSelectSymbol: (symbol: string, name?: string, mic?: string) => void;
+    /** Entries are listing keys: "AAPL" or "SAP:XETR" (see listingKey). */
     watchlist: string[];
     onRemoveFromWatchlist: (symbol: string) => void;
     onRestoreToWatchlist: (symbol: string, index: number) => void;
@@ -38,7 +39,10 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
         const fetchQuotes = async () => {
             setIsLoading(true);
             const entries = await Promise.all(
-                watchlist.map(async (symbol) => [symbol, await getQuote(symbol)] as const)
+                watchlist.map(async (key) => {
+                    const { symbol, mic } = parseListing(key);
+                    return [key, await getQuote(symbol, mic)] as const;
+                })
             );
             if (cancelled) return;
             setQuotes(Object.fromEntries(entries));
@@ -101,7 +105,7 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
                         <div aria-live="polite">
                             {lastRemoved && !watchlist.includes(lastRemoved.symbol) && (
                                 <div className="mx-4 mb-2 flex items-center justify-between gap-3 rounded-2xl bg-ink px-4 py-2.5 text-sm text-bg">
-                                    <span>{t.watchlist.removed(lastRemoved.symbol)}</span>
+                                    <span>{t.watchlist.removed(parseListing(lastRemoved.symbol).symbol)}</span>
                                     {/* Focus lands here so it isn't lost with the removed row */}
                                     <button
                                         type="button"
@@ -127,17 +131,18 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
                                 </div>
                             ) : (
                                 <ul className="divide-y divide-line">
-                                    {watchlist.map((symbol) => {
-                                        const quote = quotes[symbol];
+                                    {watchlist.map((key) => {
+                                        const { symbol, mic } = parseListing(key);
+                                        const quote = quotes[key];
                                         const change = quote?.percent_change ?? 0;
                                         const name = quote?.name;
 
                                         return (
-                                            <motion.li key={symbol} layout className="group relative">
+                                            <motion.li key={key} layout className="group relative">
                                                 <button
                                                     type="button"
                                                     onClick={() => {
-                                                        onSelectSymbol(symbol, name);
+                                                        onSelectSymbol(symbol, name, mic);
                                                         handleClose();
                                                     }}
                                                     className="flex w-full items-center gap-3 rounded-2xl px-2 py-3 pr-12 text-left transition-colors hover:bg-surface-2"
@@ -146,7 +151,10 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
                                                         {symbol.slice(0, 2)}
                                                     </span>
                                                     <span className="min-w-0 flex-1">
-                                                        <span className="block font-bold text-ink">{symbol}</span>
+                                                        <span className="block font-bold text-ink">
+                                                            {symbol}
+                                                            {mic && <span className="ml-1.5 text-xs font-semibold text-ink-3">{mic}</span>}
+                                                        </span>
                                                         <span className="block truncate text-[13px] text-ink-3">
                                                             {name ?? (isLoading ? t.watchlist.loading : t.watchlist.unavailable)}
                                                         </span>
@@ -168,7 +176,7 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
 
                                                 <button
                                                     type="button"
-                                                    onClick={() => handleRemove(symbol)}
+                                                    onClick={() => handleRemove(key)}
                                                     aria-label={t.watchlist.remove(symbol)}
                                                     title={t.watchlist.remove(symbol)}
                                                     className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full p-2 text-ink-3 opacity-0 transition-opacity hover:bg-down/10 hover:text-down focus:opacity-100 group-hover:opacity-100"

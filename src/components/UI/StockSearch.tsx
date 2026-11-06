@@ -6,7 +6,8 @@ import type { SymbolSearchResult } from '../../services/twelveDataApi';
 import { useI18n } from '../../i18n';
 
 interface StockSearchProps {
-    onSelectSymbol: (symbol: string, name: string) => void;
+    /** `mic` is the exchange the result is listed on; pass it on so the right listing loads. */
+    onSelectSymbol: (symbol: string, name: string, mic?: string) => void;
     isLoading?: boolean;
     /** Focus the input when the containing dialog opens. */
     autoFocus?: boolean;
@@ -79,7 +80,7 @@ export const StockSearch: React.FC<StockSearchProps> = ({ onSelectSymbol, isLoad
         setQuery(result.symbol);
         setIsOpen(false);
         setResults([]);
-        onSelectSymbol(result.symbol, result.instrument_name);
+        onSelectSymbol(result.symbol, result.instrument_name, result.mic_code || undefined);
     }, [onSelectSymbol]);
 
     const showResults = isOpen && results.length > 0;

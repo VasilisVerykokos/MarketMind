@@ -193,6 +193,7 @@ export const en = {
         api: {
             auth: 'Twelve Data rejected the API key. Check the key in API key settings.',
             rate: 'Twelve Data rate limit reached. Wait a minute and try again.',
+            plan: "This stock isn't included in your Twelve Data plan. The free plan covers US stocks; you can also import a CSV from Investing.com.",
             network: "Couldn't reach Twelve Data. Check your connection and try again.",
             unreadable: 'Twelve Data sent a response that could not be read. Try again.',
             noKey: 'Add a Twelve Data API key to load live prices.',

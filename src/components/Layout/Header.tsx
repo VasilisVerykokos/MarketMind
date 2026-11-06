@@ -5,7 +5,7 @@ import { useI18n, type Lang } from '../../i18n';
 interface HeaderProps {
     hasData: boolean;
     onImportClick: () => void;
-    onSelectSymbol: (symbol: string, name: string) => void;
+    onSelectSymbol: (symbol: string, name: string, mic?: string) => void;
     onApiKeyClick: () => void;
     onOpenWatchlist: () => void;
     isLoading?: boolean;

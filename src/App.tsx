@@ -15,7 +15,7 @@ import { parseCSV } from './utils/csvParser';
 import { analyze } from './utils/analysis';
 import { CORE, readAt, trackRecord, type CoreKey, type TrackRecord } from './utils/read';
 import { sliceByRange, rangeAvailable, type RangeKey } from './utils/dateRange';
-import { getTimeSeries, convertToStockData, getApiKey, setApiKey, ApiError } from './services/twelveDataApi';
+import { getTimeSeries, convertToStockData, getApiKey, setApiKey, ApiError, listingKey } from './services/twelveDataApi';
 import { useI18n } from './i18n';
 import type { Dict } from './i18n/en';
 import type { StockData, SignalEvent, ChartVisibility } from './types';
@@ -26,16 +26,25 @@ const apiReason = (t: Dict, err: unknown) => (err instanceof ApiError ? t.errors
 
 const API_KEY_STORAGE = 'twelveDataApiKey';
 
+interface Source {
+  data: StockData[];
+  name: string | null;
+  symbol: string | null;
+  /** Exchange the listing was picked on (null for imported files and older watchlist entries). */
+  mic: string | null;
+  currency: string | null;
+  fileName: string | null;
+}
+const EMPTY_SOURCE: Source = { data: [], name: null, symbol: null, mic: null, currency: null, fileName: null };
+
 function App() {
   const { t } = useI18n();
 
-  // Data
-  const [rawData, setRawData] = useState<StockData[]>([]);
+  // Data: prices and the identity they belong to change together, so the screen never shows
+  // one stock's name over another's prices while the new analysis is still computing
+  const [source, setSource] = useState<Source>(EMPTY_SOURCE);
+  const view = useDeferredValue(source);
   const [rawCompareData, setRawCompareData] = useState<StockData[]>([]);
-  const [fileName, setFileName] = useState<string | null>(null);
-  const [stockName, setStockName] = useState<string | null>(null);
-  const [currentSymbol, setCurrentSymbol] = useState<string | null>(null);
-  const [currency, setCurrency] = useState<string | null>(null);
   const [comparisonSymbol, setComparisonSymbol] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setErrorState] = useState<ErrorMessage | null>(null);
@@ -74,10 +83,12 @@ function App() {
     try { localStorage.setItem('stockWatchlist', JSON.stringify(watchlist)); } catch { /* storage blocked */ }
   }, [watchlist]);
 
+  // Watchlist entries keep the exchange ("SAP:XETR") so the same listing reloads
+  const currentKey = view.symbol ? listingKey(view.symbol, view.mic) : null;
   const toggleWatchlist = useCallback(() => {
-    if (!currentSymbol) return;
-    setWatchlist(prev => (prev.includes(currentSymbol) ? prev.filter(s => s !== currentSymbol) : [...prev, currentSymbol]));
-  }, [currentSymbol]);
+    if (!currentKey) return;
+    setWatchlist(prev => (prev.includes(currentKey) ? prev.filter(s => s !== currentKey) : [...prev, currentKey]));
+  }, [currentKey]);
 
   const removeFromWatchlist = useCallback((symbol: string) => {
     setWatchlist(prev => prev.filter(s => s !== symbol));
@@ -91,19 +102,19 @@ function App() {
     setSelectedSignal(prev => (prev?.index === signal.index && prev?.indicator === signal.indicator ? null : signal));
   }, []);
 
-  // API key, loaded from this browser once
+  // API key: one saved in this browser wins; otherwise the VITE_TWELVE_DATA_API_KEY build setting, if any
   const [hasApiKey, setHasApiKey] = useState(() => {
     try {
       const saved = localStorage.getItem(API_KEY_STORAGE);
       if (saved) setApiKey(saved);
-      return !!saved;
     } catch {
-      return false;
+      // storage blocked: fall back to the build setting
     }
+    return !!getApiKey();
   });
 
   // A symbol picked before an API key existed; loaded once the key is saved
-  const pendingSymbolRef = useRef<{ symbol: string; name?: string } | null>(null);
+  const pendingSymbolRef = useRef<{ symbol: string; name?: string; mic?: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // A year is the readable default; ten years of markers is noise. Shorter files show everything.
@@ -114,26 +125,22 @@ function App() {
     setRawCompareData([]);
   };
 
-  const fetchStockData = useCallback(async (symbol: string, name?: string) => {
+  const fetchStockData = useCallback(async (symbol: string, name?: string, mic?: string) => {
     if (!getApiKey()) {
-      pendingSymbolRef.current = { symbol, name };
+      pendingSymbolRef.current = { symbol, name, mic };
       setShowApiKeyModal(true);
       return;
     }
     setIsLoading(true);
     showError(null);
     try {
-      const { values, currency: cur } = await getTimeSeries(symbol, '1day');
+      const { values, currency } = await getTimeSeries(symbol, '1day', undefined, mic);
       if (values.length === 0) {
         showError(tr => tr.errors.noDaily(symbol));
         return;
       }
       const data = convertToStockData(values);
-      setRawData(data);
-      setCurrency(cur);
-      setFileName(null);
-      setStockName(name ?? symbol);
-      setCurrentSymbol(symbol);
+      setSource({ data, name: name ?? symbol, symbol, mic: mic ?? null, currency, fileName: null });
       resetView(data);
     } catch (err) {
       console.error('Error fetching stock data:', err);
@@ -143,7 +150,7 @@ function App() {
     }
   }, [showError]);
 
-  const fetchComparisonData = useCallback(async (symbol: string) => {
+  const fetchComparisonData = useCallback(async (symbol: string, mic?: string) => {
     if (!getApiKey()) {
       setShowApiKeyModal(true);
       return;
@@ -151,7 +158,7 @@ function App() {
     setIsLoading(true);
     showError(null);
     try {
-      const { values } = await getTimeSeries(symbol, '1day');
+      const { values } = await getTimeSeries(symbol, '1day', undefined, mic);
       if (values.length === 0) {
         showError(tr => tr.errors.compareNoDaily(symbol));
         return;
@@ -179,11 +186,8 @@ function App() {
         showError(tr => tr.errors.noRows(file.name));
         return;
       }
-      setRawData(data);
-      setCurrency(null); // Investing.com CSVs don't say which currency they use
-      setFileName(file.name);
-      setStockName(null);
-      setCurrentSymbol(null);
+      // Investing.com CSVs don't say which currency they use
+      setSource({ ...EMPTY_SOURCE, data, fileName: file.name });
       resetView(data);
     } catch (err) {
       console.error('Error parsing CSV:', err);
@@ -197,11 +201,11 @@ function App() {
     setHasApiKey(!!key);
     const pending = pendingSymbolRef.current;
     pendingSymbolRef.current = null;
-    if (key && pending) fetchStockData(pending.symbol, pending.name);
+    if (key && pending) fetchStockData(pending.symbol, pending.name, pending.mic);
   }, [fetchStockData]);
 
   // Overview and Signals: indicators on the full history (so a short range still has warmed-up values)
-  const deferredRaw = useDeferredValue(rawData);
+  const deferredRaw = view.data;
   const full = useMemo(() => analyze(deferredRaw), [deferredRaw]);
   const hasData = full.processedData.length > 0;
   const latestRead = useMemo(() => readAt(full.signals, full.processedData.length - 1), [full]);
@@ -244,13 +248,15 @@ function App() {
     }
   }, [tab]);
 
-  const displayName = stockName ?? (fileName ? fileName.replace(/^\d+-/, '').replace(/_.*$/, '').replace(/\.csv$/i, '').toUpperCase() : '');
+  const displayName = view.name ?? (view.fileName ? view.fileName.replace(/^\d+-/, '').replace(/_.*$/, '').replace(/\.csv$/i, '').toUpperCase() : '');
   const stock: StockIdentity = {
     name: displayName,
-    detail: currentSymbol ? `${currentSymbol}${currency ? ` · ${currency}` : ''}` : t.price.fromFile(fileName ?? ''),
-    currency,
-    watch: currentSymbol ? { isWatched: watchlist.includes(currentSymbol), onToggle: toggleWatchlist } : null,
-    onReload: currentSymbol ? () => fetchStockData(currentSymbol, stockName ?? undefined) : undefined,
+    detail: view.symbol
+      ? [view.symbol, view.mic, view.currency].filter(Boolean).join(' · ')
+      : t.price.fromFile(view.fileName ?? ''),
+    currency: view.currency,
+    watch: currentKey ? { isWatched: watchlist.includes(currentKey), onToggle: toggleWatchlist } : null,
+    onReload: view.symbol ? () => fetchStockData(view.symbol!, view.name ?? undefined, view.mic ?? undefined) : undefined,
     isLoading,
   };
 
@@ -281,17 +287,17 @@ function App() {
         <WatchlistSidebar
           isOpen={showWatchlist}
           onClose={() => setShowWatchlist(false)}
-          onSelectSymbol={(s, name) => fetchStockData(s, name)}
+          onSelectSymbol={(s, name, mic) => fetchStockData(s, name, mic)}
           watchlist={watchlist}
           onRemoveFromWatchlist={removeFromWatchlist}
           onRestoreToWatchlist={restoreToWatchlist}
         />
-        <CompareModal isOpen={showCompareModal} onClose={() => setShowCompareModal(false)} onSelectSymbol={symbol => fetchComparisonData(symbol)} />
+        <CompareModal isOpen={showCompareModal} onClose={() => setShowCompareModal(false)} onSelectSymbol={(symbol, _name, mic) => fetchComparisonData(symbol, mic)} />
 
         <Header
           hasData={hasData}
           onImportClick={() => fileInputRef.current?.click()}
-          onSelectSymbol={(symbol, name) => fetchStockData(symbol, name)}
+          onSelectSymbol={(symbol, name, mic) => fetchStockData(symbol, name, mic)}
           onApiKeyClick={() => setShowApiKeyModal(true)}
           onOpenWatchlist={() => setShowWatchlist(true)}
           isLoading={isLoading}
@@ -346,10 +352,10 @@ function App() {
                 )}
                 {tab === 'advanced' && (
                   <AdvancedTab
-                    allRows={rawData}
+                    allRows={view.data}
                     data={advanced.processedData}
                     signals={advancedSignals}
-                    currency={currency}
+                    currency={view.currency}
                     range={range}
                     onRangeChange={setRange}
                     visibility={visibility}
