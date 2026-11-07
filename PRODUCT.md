@@ -97,7 +97,7 @@ Charting tools like TradingView, Yahoo Finance and broker apps are built for peo
   | Advanced tab | Για προχωρημένους |
   | 1M / 1Y | 1Μ / 1Ε |
 
-  Indicator abbreviations (SMA, RSI, MACD) stay as they are.
+  Indicator abbreviations (SMA, RSI, MACD) stay as they are, and so do the names Stochastic and Envelopes on chips and labels.
 
 **Open decisions:**
 
