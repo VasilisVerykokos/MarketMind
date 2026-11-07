@@ -1,0 +1,97 @@
+# Next steps: fixes from critique #2 (27/40)
+
+This is a handoff for a fresh session. It covers what to do next and the decisions already made with the user. Durable product and design truth lives in `PRODUCT.md`, `DESIGN.md` and `.impeccable/surfaces/src-app-tsx.md`. The full findings, with file:line references, are in `../.impeccable/critique/2026-11-07T00-11-16Z__financial-dashboard-src-app-tsx.md`. That folder is `.impeccable/critique/` in the parent `MarketMind` directory.
+
+## How to start each session
+
+Say: "Read `.impeccable/next-steps.md` and run Batch N." Then use the `/impeccable` skill for each step. It loads PRODUCT.md, DESIGN.md and the surface brief itself.
+
+## Decisions already made by the user
+
+- **Scope:** fix everything in critique #2, the five priority issues and all the minor ones.
+- **Headline wording:** count first, then evidence. Replace "Indicators lean clearly down" with a count such as "5 of 6 indicators point down". Under it, add one evidence sentence such as "On AAPL these signals have been right about as often as normal odds", based on the track records. Keep the lean/mixed/quiet logic in `src/utils/read.ts`; only the presentation changes.
+- **Batching:** three sessions, one per batch below. Commit at the end of each batch on branch `critique-fixes`.
+- **Greek:** the user reviews all new Greek text. Pause at the end of Batch 1 for that review. Use the reviewed terminology recorded in PRODUCT.md.
+
+## Batch 1: wording and first run (steps 1, 2, 4)
+
+1. **`/impeccable clarify`**
+   - Indicator cards: show "Right 56% · normal 50%" and a verdict (a bit better than usual / about the same / worse), with a band of about ±3 points.
+   - Read card: the count-first headline and the evidence sentence. Raise the caution line to 15px `ink-2`.
+   - State the period each track record covers.
+   - Advanced hit rate: add a baseline, and show "not a backtest" visibly instead of only in a tooltip.
+   - Greek: change "Σωστό" to match the column heading "Σωστά". Translate the chips "Envelopes" and "Stoch".
+2. **`/impeccable quieter`**
+   - Calm the solid red/green tally cells.
+   - The strip's "Today" label: show the actual date or "Latest", and flag the data when it is stale.
+4. **`/impeccable onboard`**
+   - Add a "Try with sample data" button that loads a bundled CSV from `public/`.
+   - Source the sample carefully. Do not commit third-party price data whose licence forbids redistribution. Ask the user, or use clearly labelled synthetic data.
+   - Phone-specific empty-state copy (phones can't drag and drop).
+   - The API-key dialog must not pre-fill a key from `.env`, and its "stored only in this browser" note must be true.
+
+End of batch: show the user the new EN and EL strings, apply their corrections, then commit.
+
+## Batch 2: mechanics (steps 3, 5, 6)
+
+3. **`/impeccable adapt`**
+   - On screens narrower than 1024px, scroll the chart into view when an indicator card is selected.
+   - Greek on phone: the tab list overflows (367px of content in 358px) and "Μεταβλητότητα" runs into the badge.
+   - Make the watchlist remove button visible on touch.
+   - Keep the error banner visible when the page is scrolled.
+   - Advanced help is only in `title` tooltips, which touch users cannot reach.
+5. **`/impeccable harden`**
+   - Keep tab, symbol and range in the URL, and remember the selected indicator.
+   - Give each indicator card a short accessible name.
+   - Give the chart SVG a name and a text summary.
+   - Add a way to skip the 107-button Advanced feed.
+   - `aria-controls` points at panels that are not rendered. Fix that.
+   - Disabled range pills need an explanation screen readers can reach.
+   - Put the symbol in the export file name.
+   - Wrap `ApiKeyModal`'s localStorage calls in try/catch.
+6. **`/impeccable layout`**
+   - Put the price axis on the same side in Overview and Advanced.
+   - Turn Envelopes off by default in Advanced.
+   - Limit the Bollinger marker flood on the All range.
+   - Cap the "How this works" answers at about 70 characters per line. The detector flagged lines of 103–112 characters at `SignalsTab.tsx:149`.
+   - Give the Export CSV icon a neutral colour instead of up-green.
+
+## Session 3: finish (step 7)
+
+7. **`/impeccable polish`**, then **`/impeccable critique`** to re-score. The trend so far is 16 → 27.
+
+## Working notes
+
+- **Never open or print `.env`.** It holds the user's Twelve Data key. Git ignores it. The app reads the key through `VITE_TWELVE_DATA_API_KEY`.
+- **Mask the key in test logs.** Twelve Data request URLs contain `apikey=…`, so any test that logs URLs or errors must replace that value.
+- **Free Twelve Data plan limits:**
+  - 8 calls a minute and 800 a day. Space live tests out (about 9 seconds between data loads).
+  - US stocks only. European exchanges return a "plan" error, which the app explains.
+- **Never publish a build made with `.env`.** `VITE_` values are compiled into the JavaScript, so anyone could read the key. A public site must let each visitor enter their own key in the dialog.
+- **Test data:** earlier sessions used real AAPL CSVs in a temporary scratchpad that will not exist in a new session. Use the bundled sample from Batch 1, or ask the user for an Investing.com export.
+- **Verification:** headless Chrome over CDP, with Node 25's built-in WebSocket.
+  - For full-page screenshots, grow the viewport to the page height and wait about 1s before capturing.
+  - Do not use `captureBeyondViewport`: it catches Recharts mid-relayout and shows tiny charts.
+  - Return booleans from `Runtime.evaluate`, not DOM nodes.
+- **Checks before every commit:** `npx tsc -b`, `npx eslint src scripts`, `npm run check`, and `impeccable detect --json src index.html`. All four are clean as of commit 5af6ba8, and `npm run build` works.
+- **Commit trailer:** `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- **Commit messages:** write them to a file and use `git commit -F <file>`. PowerShell mangles quotes in inline `-m` messages.
+- **Branch:** `critique-fixes`, 6 commits ahead of `main`, not pushed. Merge or push only when the user asks.
+- **Leave out of commits:** `.impeccable/review/` holds untracked review screenshots from the rebuild.
+
+## Known gotchas
+
+- **Don't set `initialDimension` on Recharts' `ResponsiveContainer`.** It was tried to silence a warning and made charts render at about a third of their size on first load. It was reverted.
+- **The "width(-1) and height(-1) of chart" console warning is harmless.** It is Recharts' first-render warning and was already present on `main`. Don't chase it.
+- **Signal reasons are English source strings.** `utils/analysis.ts` emits reasons such as "BB: Touched lower band (reversal)". The Greek translations in `el.ts` are keyed by those exact strings, and some code matches on them (`describe.ts` for Bollinger, the PMO filter in `App.tsx`). Change a reason string only together with both.
+- **Indicator maths and signal rules must not change.** A refactor was verified by comparing CSV exports byte for byte before and after. Repeat that check if `analysis.ts` is touched.
+
+## Optional backlog (not in the batches; ask the user first)
+
+- **Advanced line colours.** Some series share a colour. Envelopes and PPO use the same pink as the comparison line (`Dashboard/seriesStyle.ts`), and WMA, EMA, PMO, ROC and OBV use hues outside their family.
+- **Finish-review ideas from the rebuild:**
+  - dragging across the chart to update the big price
+  - one deliberate animation moment
+  - company logos in the price card
+- **DESIGN.md gaps.** Glyph sizes (the 9px and 11px ▲▼◆) and the 11px `/` key hint are not in the type ramp, so the detector reports them as advisories.
+- **Publishing online** (e.g. Vercel), following the key warning above.
