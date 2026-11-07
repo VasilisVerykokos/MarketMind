@@ -247,7 +247,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                                     [t.advanced.tooltip.volume, fmt.compact(d.volume)],
                                     ...(['rsi', 'williamsR', 'roc', 'obv'] as const).filter(k => d[k] !== undefined && !isNaN(d[k] as number)).map(k => [k === 'williamsR' ? '%R' : k.toUpperCase(), k === 'obv' ? fmt.compact(d.obv!) : fmt.number(d[k] as number, 1)] as [string, string]),
                                     ...(d.macd && !isNaN(d.macd.macdLine) ? [['MACD', fmt.number(d.macd.macdLine, 2)] as [string, string]] : []),
-                                    ...(d.stochastic && !isNaN(d.stochastic.k) ? [['Stoch', fmt.number(d.stochastic.k, 1)] as [string, string]] : []),
+                                    ...(d.stochastic && !isNaN(d.stochastic.k) ? [[t.advanced.chips.stochastic, fmt.number(d.stochastic.k, 1)] as [string, string]] : []),
                                 ];
                             return (
                                 <div className="chart-tooltip min-w-[200px] text-sm">

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Key, X, ExternalLink, Loader2, AlertTriangle } from 'lucide-react';
-import { setApiKey, getApiKey, validateApiKey, ApiError } from '../../services/twelveDataApi';
+import { setApiKey, validateApiKey, ApiError } from '../../services/twelveDataApi';
 import { useDialog } from '../../hooks/useDialog';
 import { useI18n } from '../../i18n';
 
@@ -15,7 +15,10 @@ const STORAGE_KEY = 'twelveDataApiKey';
 
 export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onSave }) => {
     const { t } = useI18n();
-    const [key, setKey] = useState(() => getApiKey() || localStorage.getItem(STORAGE_KEY) || '');
+    // Only a key the visitor saved in this browser; a build-time key must never be shown or re-saved from here
+    const [key, setKey] = useState(() => {
+        try { return localStorage.getItem(STORAGE_KEY) ?? ''; } catch { return ''; }
+    });
     const [isChecking, setIsChecking] = useState(false);
     const [error, setError] = useState<string | null>(null);
 

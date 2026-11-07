@@ -1,4 +1,5 @@
 // English interface text. el.ts must provide the same keys (enforced by the Dict type).
+import type { ReadLabel } from '../utils/read';
 
 const ago = (sessions: number) =>
     sessions === 0 ? 'today' : sessions === 1 ? '1 trading day ago' : `${sessions} trading days ago`;
@@ -53,20 +54,25 @@ export const en = {
         low: 'Low',
         volume: 'Volume',
         asOf: (date: string) => `Last close ${date}`,
+        stale: (days: number) => `${days} days ago, so this is not today's picture`,
         fromFile: (name: string) => `From ${name}`,
     },
     read: {
         heading: 'What the indicators show',
-        labels: {
-            strongBullish: 'Indicators lean clearly up',
-            leanBullish: 'Indicators lean up',
-            mixed: 'Indicators are mixed',
-            leanBearish: 'Indicators lean down',
-            strongBearish: 'Indicators lean clearly down',
-            quiet: 'No recent signals',
+        // Count first; the lean/mixed/quiet label only picks the wording
+        headline: (label: ReadLabel, up: number, down: number) =>
+            label === 'quiet' ? 'None of the 6 indicators has a recent signal'
+                : label === 'mixed' ? `The indicators are split: ${up} up, ${down} down`
+                    : up > down ? `${up} of 6 indicators ${up === 1 ? 'points' : 'point'} up`
+                        : `${down} of 6 indicators ${down === 1 ? 'points' : 'point'} down`,
+        evidence: {
+            better: (hit: string, base: string) => `On this stock, past signals from these indicators were right a bit more often than normal odds: ${hit} against ${base}.`,
+            same: (hit: string, base: string) => `On this stock, past signals from these indicators were right about as often as normal odds: ${hit} against ${base}.`,
+            worse: (hit: string, base: string) => `On this stock, past signals from these indicators were right less often than normal odds: ${hit} against ${base}.`,
+            tooFew: 'These indicators have too few past signals on this stock to judge how they have done.',
         },
         counts: (up: number, down: number, none: number) =>
-            `${up} of 6 point up · ${down} down · ${none} with no recent signal`,
+            `${up} up · ${down} down · ${none} with no recent signal`,
         caution: 'Indicators describe what the price has done. No tool can predict prices.',
         howItWorks: 'How this works',
         seeHistory: 'See how the read has changed',
@@ -122,9 +128,12 @@ export const en = {
         },
     },
     record: {
-        right: (hits: number, n: number) => `Right ${hits} of ${n}`,
+        right: (share: string) => `Right ${share}`,
         baseline: (p: string) => `normal odds ${p}`,
+        signals: (n: number) => `${n} ${n === 1 ? 'signal' : 'signals'}`,
+        verdict: { better: 'A bit better than usual', same: 'About the same as usual', worse: 'Worse than usual' },
         tooFew: (n: number) => `${n} past ${n === 1 ? 'signal' : 'signals'}: too few to judge`,
+        period: (from: string, to: string) => `Track records count signals from ${from} to ${to}, each checked 5 trading days later.`,
         title: 'Track record',
         explain: 'How often the price 5 trading days later moved the way past signals pointed, next to how often it moved that way on any day.',
     },
@@ -146,7 +155,8 @@ export const en = {
             lean: 'One side has more',
             mixed: 'Mixed or no recent signals',
         },
-        today: 'Today',
+        latest: 'Latest day in the data',
+        stale: (date: string, days: number) => `The data ends on ${date}, ${days} days ago. Reload or import newer prices for a current read.`,
         recordsHeading: (name: string) => `Track record on ${name}`,
         colIndicator: 'Indicator',
         colNow: 'Now',
@@ -177,8 +187,13 @@ export const en = {
     },
     empty: {
         title: 'Understand any stock in plain words',
-        body: 'Search a symbol at the top to load daily prices from Twelve Data (free API key needed), or drop a CSV exported from Investing.com here.',
+        body: 'Search a symbol at the top to load daily prices from Twelve Data (free API key needed), or import a CSV exported from Investing.com.',
         choose: 'Choose CSV file',
+        dropHint: 'or drag the file here',
+        sample: 'Try with sample data',
+        sampleHint: 'Made-up prices for a pretend stock. No key or file needed.',
+        sampleName: 'Sample stock',
+        sampleDetail: 'Made-up prices, not a real stock',
         example: 'Example',
         features: ['Investing.com format', 'Six indicators explained', 'English and Greek'],
     },
@@ -199,6 +214,7 @@ export const en = {
             noKey: 'Add a Twelve Data API key to load live prices.',
             other: 'Twelve Data returned an error. Try again.',
         },
+        sampleFailed: "Couldn't load the sample data. Check your connection and try again.",
         exportMissing: "Couldn't find the price chart to export. Make sure the chart is showing, then try again.",
         exportFailed: "Couldn't create the chart image. Try again, or export the data as CSV instead.",
     },
@@ -265,6 +281,7 @@ export const en = {
             obv: "On-balance volume: running volume total, signed by the day's price direction",
             signals: 'Show up and down signal markers on the chart',
         },
+        chips: { envelopes: 'Envelopes', stochastic: 'Stoch' },
         signalsToggle: 'Signals',
         pmoMethod: 'PMO:',
         methodA: 'Method A',
@@ -298,6 +315,8 @@ export const en = {
             peakToTrough: 'Peak to trough',
             hitRate: (h: number) => `${h}-day hit rate`,
             hitOf: (hits: number, n: number) => `${hits} of ${n} signals`,
+            hitNormal: (p: string) => `normal odds ${p}`,
+            notBacktest: 'Not a backtest',
             notEnough: 'Not enough signals yet',
             hitHelp: (h: number) => `Share of signals from the indicators you have on where the close ${h} trading days later moved the signalled way. Signals from the last ${h} days aren't scored yet. This is not a backtest: it ignores exits, costs and position size.`,
             buys: 'Up signals',

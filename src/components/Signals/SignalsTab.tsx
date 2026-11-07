@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { Plus } from 'lucide-react';
 import type { IndicatorData, SignalEvent } from '../../types';
-import { CORE, readAt, STANCE_WINDOW, type CoreKey, type Read, type ReadLabel, type TrackRecord } from '../../utils/read';
+import { CORE, readAt, verdictFor, RECORD_HORIZON, STANCE_WINDOW, type CoreKey, type Read, type ReadLabel, type TrackRecord } from '../../utils/read';
+import { staleFor } from '../../utils/dateRange';
 import { ReadCard } from '../Overview/ReadCard';
 import { FAMILY_DOT } from '../familyStyle';
 import { StanceBadge } from '../UI/StanceBadge';
@@ -33,14 +34,18 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
         const from = Math.max(0, rows.length - STANCE_WINDOW);
         return rows.slice(from).map((row, i) => ({ date: row.date, read: readAt(signals, from + i) }));
     }, [rows, signals]);
+    const staleDays = staleFor(rows[rows.length - 1].date);
 
     return (
         <div className="grid gap-4 lg:gap-5">
-            <ReadCard read={read} headingId="signals-read-heading" size="large" onHowItWorks={onHowItWorks} />
+            <ReadCard read={read} records={records} headingId="signals-read-heading" size="large" onHowItWorks={onHowItWorks} />
 
             <section aria-labelledby="strip-heading" className="rounded-card bg-surface p-5 shadow-card sm:p-6">
                 <h2 id="strip-heading" className="text-lg font-bold text-ink">{t.signals.stripHeading}</h2>
                 <p className="mt-1 text-sm text-ink-3">{t.signals.stripHint}</p>
+                {staleDays !== null && (
+                    <p className="mt-1 text-sm font-semibold text-ink-2">{t.signals.stale(fmt.date(rows[rows.length - 1].date), staleDays)}</p>
+                )}
                 <ul aria-label={t.signals.key.label} className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-ink-2">
                     <li className="flex items-center gap-2">
                         <span aria-hidden="true" className="flex gap-0.5">
@@ -63,16 +68,16 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                 </ul>
                 <ol className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-10">
                     {strip.map(({ date, read: r }, i) => {
-                        const isToday = i === strip.length - 1;
+                        const isLatest = i === strip.length - 1;
                         const { glyph, tone } = TILE[r.label];
                         return (
                             <li
                                 key={date}
-                                aria-label={`${fmt.date(date)}: ${t.read.labels[r.label]}, ${t.read.tallyLabel(r.up, r.down, r.neutral)}`}
-                                className={`flex flex-col items-center gap-1.5 rounded-2xl px-1 py-3 ${isToday ? 'ring-2 ring-accent' : ''}`}
+                                aria-label={`${isLatest ? `${t.signals.latest}, ` : ''}${fmt.date(date)}: ${t.read.headline(r.label, r.up, r.down)}, ${t.read.tallyLabel(r.up, r.down, r.neutral)}`}
+                                className={`flex flex-col items-center gap-1.5 rounded-2xl px-1 py-3 ${isLatest ? 'ring-2 ring-accent' : ''}`}
                             >
-                                <span aria-hidden="true" className={`text-xs font-semibold ${isToday ? 'text-accent-ink' : 'text-ink-3'}`}>
-                                    {isToday ? t.signals.today : fmt.shortDate(date)}
+                                <span aria-hidden="true" className={`text-xs font-semibold ${isLatest ? 'text-accent-ink' : 'text-ink-3'}`}>
+                                    {fmt.shortDate(date)}
                                 </span>
                                 <span aria-hidden="true" className={`flex h-11 w-11 items-center justify-center rounded-full text-base font-bold ${tone}`}>{glyph}</span>
                                 <span aria-hidden="true" className="text-xs font-semibold text-ink-2">
@@ -86,7 +91,10 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
 
             <section aria-labelledby="records-heading" className="rounded-card bg-surface p-5 shadow-card sm:p-6">
                 <h2 id="records-heading" className="text-lg font-bold text-ink">{t.signals.recordsHeading(stockName)}</h2>
-                <p className="mt-1 max-w-2xl text-sm text-ink-3">{t.record.explain}</p>
+                <p className="mt-1 max-w-2xl text-sm text-ink-3">
+                    {t.record.explain}
+                    {rows.length > RECORD_HORIZON && <> {t.record.period(fmt.date(rows[0].date), fmt.date(rows[rows.length - 1 - RECORD_HORIZON].date))}</>}
+                </p>
                 <table className="mt-4 w-full border-collapse text-left">
                     <thead className="sr-only sm:not-sr-only">
                         <tr className="border-b border-line text-[13px] text-ink-3">
@@ -115,13 +123,15 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                         {rec.enough && rec.baseline !== null ? (
                                             <div>
                                                 <div className="text-sm font-semibold text-ink">
-                                                    {t.record.right(rec.hits, rec.scored)} · {fmt.share(hit)}
+                                                    {t.record.right(fmt.share(hit))}
+                                                    <span className="font-normal text-ink-3"> · {t.record.signals(rec.scored)}</span>
                                                     <span className="font-normal text-ink-3 sm:hidden"> · {t.record.baseline(fmt.share(rec.baseline))}</span>
                                                 </div>
                                                 <div className="relative mt-1.5 h-2 rounded-full bg-surface-2" role="img" aria-label={t.signals.bar(fmt.share(hit), fmt.share(rec.baseline))}>
                                                     <div className="h-2 rounded-full bg-accent" style={{ width: `${hit * 100}%` }} />
                                                     <div className="absolute -top-1 h-4 w-0.5 rounded bg-ink" style={{ left: `calc(${rec.baseline * 100}% - 1px)` }} />
                                                 </div>
+                                                <div className="mt-1.5 text-[13px] font-semibold text-ink-2">{t.record.verdict[verdictFor(hit, rec.baseline)]}</div>
                                             </div>
                                         ) : (
                                             <span className="text-sm text-ink-3">{t.record.tooFew(rec.scored)}</span>

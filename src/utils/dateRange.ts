@@ -27,6 +27,15 @@ export function sliceByRange<T extends { date: string }>(rows: readonly T[], key
     return rows.filter(r => new Date(r.date).getTime() >= start);
 }
 
+/** A weekend plus a Monday holiday is normal; data older than this is flagged as not current. */
+const STALE_AFTER_DAYS = 4;
+
+/** Whole days since the latest data point, or null while the data is still current. */
+export function staleFor(lastIso: string, now = Date.now()): number | null {
+    const days = Math.floor((now - new Date(lastIso).getTime()) / 86_400_000);
+    return days > STALE_AFTER_DAYS ? days : null;
+}
+
 /** Whether the loaded data reaches back far enough for this range to mean what its label says. */
 export function rangeAvailable(rows: ReadonlyArray<{ date: string }>, key: RangeKey): boolean {
     if (key === 'all') return rows.length > 0;

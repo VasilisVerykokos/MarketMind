@@ -84,6 +84,39 @@ export interface TrackRecord {
 
 /** One indicator's record on this stock, next to the stock's own odds of moving that way anyway. */
 export function trackRecord(rows: ReadonlyArray<{ price: number }>, signals: readonly SignalEvent[], key: CoreKey): TrackRecord {
+    const score = scoreSignals(rows, signals.filter(s => s.indicator === key));
+    return { ...score, enough: score.scored >= MIN_RECORD_SIGNALS };
+}
+
+/** Records within this many percentage points of their normal odds read as "about the same". */
+export const VERDICT_BAND = 3;
+export type Verdict = 'better' | 'same' | 'worse';
+
+/** Compares whole percents, so the verdict always agrees with the rounded numbers shown beside it. */
+export function verdictFor(hitShare: number, baseline: number): Verdict {
+    const diff = Math.round(hitShare * 100) - Math.round(baseline * 100);
+    return diff > VERDICT_BAND ? 'better' : diff < -VERDICT_BAND ? 'worse' : 'same';
+}
+
+export type Evidence = { verdict: Verdict; hit: number; baseline: number } | { verdict: 'tooFew' } | null;
+
+/** How the indicators behind today's read have done on this stock, pooled; null when none point either way. */
+export function evidenceFor(read: Read, records: Record<CoreKey, TrackRecord>): Evidence {
+    const pointing = read.stances.filter(s => s.stance !== 'neutral').map(s => records[s.key]);
+    if (pointing.length === 0) return null;
+    let hits = 0, scored = 0, expected = 0;
+    for (const r of pointing) {
+        if (!r.enough || r.baseline === null) continue;
+        hits += r.hits;
+        scored += r.scored;
+        expected += r.baseline * r.scored;
+    }
+    if (scored === 0) return { verdict: 'tooFew' };
+    return { verdict: verdictFor(hits / scored, expected / scored), hit: hits / scored, baseline: expected / scored };
+}
+
+/** Scores signals RECORD_HORIZON days later, next to the stock's own odds of moving each signal's way. */
+export function scoreSignals(rows: ReadonlyArray<{ price: number }>, signals: readonly SignalEvent[]): Omit<TrackRecord, 'enough'> {
     const H = RECORD_HORIZON;
     let rose = 0, fell = 0, windows = 0;
     for (let i = 0; i + H < rows.length; i++) {
@@ -96,12 +129,12 @@ export function trackRecord(rows: ReadonlyArray<{ price: number }>, signals: rea
 
     let hits = 0, scored = 0, expected = 0;
     for (const s of signals) {
-        if (s.indicator !== key || s.index + H >= rows.length) continue;
+        if (s.index + H >= rows.length) continue;
         scored++;
         const later = rows[s.index + H].price;
         const isBuy = s.type === 'Buy';
         if (isBuy ? later > s.price : later < s.price) hits++;
         expected += isBuy ? pUp : pDown;
     }
-    return { hits, scored, baseline: scored ? expected / scored : null, enough: scored >= MIN_RECORD_SIGNALS };
+    return { hits, scored, baseline: scored ? expected / scored : null };
 }

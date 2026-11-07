@@ -25,6 +25,7 @@ type ErrorMessage = (t: Dict) => string;
 const apiReason = (t: Dict, err: unknown) => (err instanceof ApiError ? t.errors.api[err.kind] : t.errors.api.other);
 
 const API_KEY_STORAGE = 'twelveDataApiKey';
+const SAMPLE_FILE = 'sample-stock.csv';
 
 interface Source {
   data: StockData[];
@@ -34,8 +35,10 @@ interface Source {
   mic: string | null;
   currency: string | null;
   fileName: string | null;
+  /** The bundled made-up prices, labelled as such everywhere. */
+  isSample: boolean;
 }
-const EMPTY_SOURCE: Source = { data: [], name: null, symbol: null, mic: null, currency: null, fileName: null };
+const EMPTY_SOURCE: Source = { data: [], name: null, symbol: null, mic: null, currency: null, fileName: null, isSample: false };
 
 function App() {
   const { t } = useI18n();
@@ -140,7 +143,7 @@ function App() {
         return;
       }
       const data = convertToStockData(values);
-      setSource({ data, name: name ?? symbol, symbol, mic: mic ?? null, currency, fileName: null });
+      setSource({ ...EMPTY_SOURCE, data, name: name ?? symbol, symbol, mic: mic ?? null, currency });
       resetView(data);
     } catch (err) {
       console.error('Error fetching stock data:', err);
@@ -197,6 +200,25 @@ function App() {
     }
   }, [showError]);
 
+  // Made-up prices bundled in public/ (scripts/make-sample.ts), so a first visit works without a key or a file
+  const loadSample = useCallback(async () => {
+    setIsLoading(true);
+    showError(null);
+    try {
+      const res = await fetch(`${import.meta.env.BASE_URL}${SAMPLE_FILE}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await parseCSV(new File([await res.text()], SAMPLE_FILE));
+      if (data.length === 0) throw new Error('empty sample');
+      setSource({ ...EMPTY_SOURCE, data, fileName: SAMPLE_FILE, isSample: true });
+      resetView(data);
+    } catch (err) {
+      console.error('Error loading sample:', err);
+      showError(tr => tr.errors.sampleFailed);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [showError]);
+
   const handleApiKeySave = useCallback((key: string) => {
     setHasApiKey(!!key);
     const pending = pendingSymbolRef.current;
@@ -248,12 +270,14 @@ function App() {
     }
   }, [tab]);
 
-  const displayName = view.name ?? (view.fileName ? view.fileName.replace(/^\d+-/, '').replace(/_.*$/, '').replace(/\.csv$/i, '').toUpperCase() : '');
+  const { isSample } = view;
+  const displayName = isSample ? t.empty.sampleName
+    : view.name ?? (view.fileName ? view.fileName.replace(/^\d+-/, '').replace(/_.*$/, '').replace(/\.csv$/i, '').toUpperCase() : '');
   const stock: StockIdentity = {
     name: displayName,
     detail: view.symbol
       ? [view.symbol, view.mic, view.currency].filter(Boolean).join(' · ')
-      : t.price.fromFile(view.fileName ?? ''),
+      : isSample ? t.empty.sampleDetail : t.price.fromFile(view.fileName ?? ''),
     currency: view.currency,
     watch: currentKey ? { isWatched: watchlist.includes(currentKey), onToggle: toggleWatchlist } : null,
     onReload: view.symbol ? () => fetchStockData(view.symbol!, view.name ?? undefined, view.mic ?? undefined) : undefined,
@@ -319,7 +343,7 @@ function App() {
           )}
 
           {!hasData ? (
-            <EmptyState onFileSelect={handleFileSelect} />
+            <EmptyState onFileSelect={handleFileSelect} onTrySample={loadSample} isLoading={isLoading} />
           ) : (
             <>
               <div className="py-5">

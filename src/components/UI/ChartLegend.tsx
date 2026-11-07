@@ -9,13 +9,15 @@ interface ChartLegendProps {
 }
 
 type Key = keyof typeof SERIES_STYLE;
-const SECTIONS: { group: 'ma' | 'bands' | 'osc'; items: { key: Key; label: string }[] }[] = [
+// Abbreviations stay as they are in both languages; the two plain words come from the dictionary
+type Chips = { envelopes: string; stochastic: string };
+const sections = (chips: Chips): { group: 'ma' | 'bands' | 'osc'; items: { key: Key; label: string }[] }[] => [
     { group: 'ma', items: [{ key: 'sma', label: 'SMA 20' }, { key: 'wma', label: 'WMA 20' }, { key: 'ema', label: 'EMA 12' }] },
-    { group: 'bands', items: [{ key: 'bollinger', label: 'Bollinger' }, { key: 'envelopes', label: 'Envelopes' }] },
+    { group: 'bands', items: [{ key: 'bollinger', label: 'Bollinger' }, { key: 'envelopes', label: chips.envelopes }] },
     {
         group: 'osc', items: [
             { key: 'rsi', label: 'RSI' }, { key: 'macd', label: 'MACD' }, { key: 'pmo', label: 'PMO' }, { key: 'ppo', label: 'PPO' },
-            { key: 'roc', label: 'ROC' }, { key: 'williamsR', label: '%R' }, { key: 'stochastic', label: 'Stoch' }, { key: 'obv', label: 'OBV' },
+            { key: 'roc', label: 'ROC' }, { key: 'williamsR', label: '%R' }, { key: 'stochastic', label: chips.stochastic }, { key: 'obv', label: 'OBV' },
         ],
     },
 ];
@@ -29,7 +31,7 @@ export const ChartLegend: React.FC<ChartLegendProps> = ({ visibility, onToggle }
     const c = useThemeColors();
     return (
         <div role="group" aria-label={t.advanced.indicatorsLabel} className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {SECTIONS.map(section => (
+            {sections(t.advanced.chips).map(section => (
                 <div key={section.group} role="group" aria-label={t.advanced.groups[section.group]} className="flex flex-wrap items-center gap-1.5">
                     {section.items.map(({ key, label }) => (
                         <button key={key} type="button" onClick={() => onToggle(key)} aria-pressed={visibility[key]} title={t.advanced.legend[key]} className={chip(visibility[key])}>

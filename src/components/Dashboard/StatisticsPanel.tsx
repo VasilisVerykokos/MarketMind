@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { IndicatorData, SignalEvent } from '../../types';
 import { useI18n } from '../../i18n';
+import { scoreSignals, RECORD_HORIZON } from '../../utils/read';
 
 interface StatisticsPanelProps {
     data: IndicatorData[];
@@ -8,11 +9,8 @@ interface StatisticsPanelProps {
     currency?: string | null;
 }
 
-// Trading days after a signal at which it is scored
-const HIT_HORIZON = 5;
-
 // Green/red only for a change, always with its ▲/▼
-const Stat: React.FC<{ label: string; value: string; sub?: string; subChange?: number; help?: string }> = ({ label, value, sub, subChange, help }) => (
+const Stat: React.FC<{ label: string; value: string; sub?: string; subChange?: number; note?: string; help?: string }> = ({ label, value, sub, subChange, note, help }) => (
     <div className="min-w-0 rounded-2xl bg-surface p-3.5 shadow-card" title={help}>
         <dl>
             <dt className="text-xs font-semibold text-ink-3">{label}</dt>
@@ -23,6 +21,7 @@ const Stat: React.FC<{ label: string; value: string; sub?: string; subChange?: n
                     {sub}
                 </dd>
             )}
+            {note && <dd className="mt-0.5 text-xs font-semibold text-ink-2">{note}</dd>}
             {help && <dd className="sr-only">{help}</dd>}
         </dl>
     </div>
@@ -55,16 +54,12 @@ export const StatisticsPanel: React.FC<StatisticsPanelProps> = ({ data, signals,
             maxDrawdown = Math.max(maxDrawdown, ((peak - price) / peak) * 100);
         }
 
-        // Hit rate: did price move the signalled way HIT_HORIZON days later? Signals without that day yet are not scored.
-        const scored = signals.filter(sig => sig.index + HIT_HORIZON < data.length);
-        const hits = scored.filter(sig => {
-            const later = data[sig.index + HIT_HORIZON].price;
-            return sig.type === 'Buy' ? later > sig.price : later < sig.price;
-        }).length;
+        // Hit rate: did price move the signalled way RECORD_HORIZON days later, next to this range's normal odds
+        const { hits, scored, baseline } = scoreSignals(data, signals);
 
         return {
             currentPrice, totalReturn, highPrice, lowPrice, avgPrice, annualizedVolatility, maxDrawdown,
-            hits, scoredSignals: scored.length, hitRate: scored.length ? hits / scored.length : null,
+            hits, scoredSignals: scored, hitRate: scored ? hits / scored : null, baseline,
             buySignals: signals.filter(sig => sig.type === 'Buy').length,
             sellSignals: signals.filter(sig => sig.type === 'Sell').length,
             avgVolume: data.reduce((a, d) => a + d.volume, 0) / data.length,
@@ -81,10 +76,11 @@ export const StatisticsPanel: React.FC<StatisticsPanelProps> = ({ data, signals,
             <Stat label={s.volatility} value={`${fmt.number(stats.annualizedVolatility)}%`} sub={s.annualized} help={s.volatilityHelp} />
             <Stat label={s.drawdown} value={`${fmt.number(stats.maxDrawdown)}%`} sub={s.peakToTrough} />
             <Stat
-                label={s.hitRate(HIT_HORIZON)}
+                label={s.hitRate(RECORD_HORIZON)}
                 value={stats.hitRate === null ? '—' : fmt.share(stats.hitRate)}
-                sub={stats.scoredSignals > 0 ? s.hitOf(stats.hits, stats.scoredSignals) : s.notEnough}
-                help={s.hitHelp(HIT_HORIZON)}
+                sub={stats.baseline !== null ? `${s.hitOf(stats.hits, stats.scoredSignals)} · ${s.hitNormal(fmt.share(stats.baseline))}` : s.notEnough}
+                note={s.notBacktest}
+                help={s.hitHelp(RECORD_HORIZON)}
             />
             <Stat label={s.buys} value={String(stats.buySignals)} sub={s.fromOn} />
             <Stat label={s.sells} value={String(stats.sellSignals)} sub={s.fromOn} />

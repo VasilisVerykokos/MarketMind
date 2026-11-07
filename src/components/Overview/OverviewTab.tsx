@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { Star, RefreshCw } from 'lucide-react';
 import type { IndicatorData, SignalEvent } from '../../types';
-import { CORE, type CoreKey, type Read, type TrackRecord } from '../../utils/read';
-import { rangeStart, type RangeKey } from '../../utils/dateRange';
+import { CORE, RECORD_HORIZON, type CoreKey, type Read, type TrackRecord } from '../../utils/read';
+import { rangeStart, staleFor, type RangeKey } from '../../utils/dateRange';
 import { RangePills } from '../UI/RangePills';
 import { PriceChart } from './PriceChart';
 import { ReadCard } from './ReadCard';
@@ -54,6 +54,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         [signals, selected, offset]
     );
 
+    const staleDays = staleFor(last.date);
     const dayChange = prev ? ((last.price - prev.price) / prev.price) * 100 : 0;
     const rangeChange = ((last.price - visible[0].price) / visible[0].price) * 100;
     const changeTone = (v: number) => (v > 0 ? 'text-up' : v < 0 ? 'text-down' : 'text-ink-2');
@@ -109,7 +110,10 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                         <span className="font-normal text-ink-3">{t.price.overRange}</span>
                     </span>
                 </p>
-                <p className="mt-1 text-[13px] text-ink-3">{t.price.asOf(fmt.date(last.date))}</p>
+                <p className="mt-1 text-[13px] text-ink-3">
+                    {t.price.asOf(fmt.date(last.date))}
+                    {staleDays !== null && <span className="font-semibold text-ink-2">, {t.price.stale(staleDays)}</span>}
+                </p>
                 </div>
                 <dl className="grid grid-cols-4 gap-x-5 gap-y-3 rounded-2xl bg-surface-2/60 px-4 py-3 sm:grid-cols-2">
                     {([
@@ -130,6 +134,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             <div className="[grid-area:read]">
                 <ReadCard
                     read={read}
+                    records={records}
                     headingId="read-heading"
                     onHowItWorks={() => onOpenSignals('how')}
                     onSeeHistory={() => onOpenSignals('top')}
@@ -151,7 +156,10 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             </section>
 
             <section aria-labelledby="indicators-heading" className="[grid-area:cards]">
-                <h2 id="indicators-heading" className="mb-3 px-1 text-sm font-semibold text-ink-2">{t.overview.indicatorsHeading}</h2>
+                <h2 id="indicators-heading" className="px-1 text-sm font-semibold text-ink-2">{t.overview.indicatorsHeading}</h2>
+                <p className="mb-3 mt-1 px-1 text-[13px] text-ink-3">
+                    {rows.length > RECORD_HORIZON && t.record.period(fmt.date(rows[0].date), fmt.date(rows[rows.length - 1 - RECORD_HORIZON].date))}
+                </p>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
                     {CORE.map(({ key, family }, i) => (
                         <IndicatorCard

@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
-import { Upload, Check } from 'lucide-react';
+import { Upload, Check, ArrowRight } from 'lucide-react';
 import { useI18n } from '../../i18n';
 
 interface EmptyStateProps {
     /** Receives any dropped or chosen file; the caller validates the type. */
     onFileSelect: (file: File) => void;
+    onTrySample: () => void;
+    isLoading: boolean;
 }
 
 /** A sample of what MarketMind shows, so first-time visitors see the product before loading data. */
@@ -21,7 +23,7 @@ const Preview: React.FC = () => {
         <div aria-hidden="true" className="pointer-events-none relative select-none rounded-[24px] bg-surface p-5 shadow-card">
             <span className="absolute right-4 top-4 rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-ink-3">{t.empty.example}</span>
             <p className="flex items-center gap-2 pr-20 text-xl font-extrabold tracking-tight text-ink">
-                <span className="text-up">▲</span>{t.read.labels.leanBullish}
+                <span className="text-up">▲</span>{t.read.headline('leanBullish', 3, 1)}
             </p>
             <div className="mt-3 flex gap-1">
                 {['up', 'up', 'up', 'none', 'none', 'down'].map((k, i) => (
@@ -44,7 +46,7 @@ const Preview: React.FC = () => {
     );
 };
 
-export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect }) => {
+export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect, onTrySample, isLoading }) => {
     const { t } = useI18n();
     const inputRef = useRef<HTMLInputElement>(null);
     const [isDragOver, setIsDragOver] = useState(false);
@@ -61,6 +63,19 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect }) => {
             <div>
                 <h1 className="max-w-[16ch] text-4xl font-extrabold leading-[1.05] tracking-tight text-ink sm:text-5xl">{t.empty.title}</h1>
                 <p className="mt-4 max-w-[52ch] text-lg leading-relaxed text-ink-2">{t.empty.body}</p>
+
+                <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <button
+                        type="button"
+                        onClick={onTrySample}
+                        disabled={isLoading}
+                        className="inline-flex h-12 items-center gap-2 rounded-full bg-surface-2 px-6 font-semibold text-ink transition-colors hover:bg-line disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        {t.empty.sample}
+                        <ArrowRight size={18} aria-hidden="true" />
+                    </button>
+                    <p className="max-w-[32ch] text-sm text-ink-3">{t.empty.sampleHint}</p>
+                </div>
 
                 {/* The whole zone accepts drops and clicks; the button inside is the keyboard path */}
                 <div
@@ -84,10 +99,14 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect }) => {
                         }}
                     />
                     {/* Click bubbles to the zone, which opens the file picker */}
-                    <button type="button" className="inline-flex h-12 items-center gap-2 rounded-full bg-accent px-6 font-semibold text-on-accent transition-opacity hover:opacity-90">
-                        <Upload size={18} aria-hidden="true" />
-                        {t.empty.choose}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <button type="button" className="inline-flex h-12 items-center gap-2 rounded-full bg-accent px-6 font-semibold text-on-accent transition-opacity hover:opacity-90">
+                            <Upload size={18} aria-hidden="true" />
+                            {t.empty.choose}
+                        </button>
+                        {/* Only devices with a mouse can drag a file in; phones just choose */}
+                        <span className="hidden text-sm text-ink-3 [@media(hover:hover)_and_(pointer:fine)]:inline">{t.empty.dropHint}</span>
+                    </div>
                     <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-2">
                         {t.empty.features.map(f => (
                             <li key={f} className="flex items-center gap-1.5">

@@ -1,7 +1,7 @@
 // Self-check for the read rules and calendar ranges. Run: npm run check
 import assert from 'node:assert/strict';
-import { stanceAt, readAt, labelFor, trackRecord, STANCE_WINDOW } from '../src/utils/read.ts';
-import { rangeStart, sliceByRange, rangeAvailable } from '../src/utils/dateRange.ts';
+import { stanceAt, readAt, labelFor, trackRecord, scoreSignals, verdictFor, evidenceFor, STANCE_WINDOW } from '../src/utils/read.ts';
+import { rangeStart, sliceByRange, rangeAvailable, staleFor } from '../src/utils/dateRange.ts';
 import { niceScale } from '../src/utils/chartScale.ts';
 import type { SignalEvent } from '../src/types/index.ts';
 
@@ -40,6 +40,22 @@ assert.equal(rec.hits, 1, 'the buy was right, the sell was wrong');
 assert.equal(rec.baseline, 0.5, 'buy baseline 1 (always rose), sell baseline 0 (never fell)');
 assert.equal(rec.enough, false);
 assert.equal(trackRecord(rows, [], 'sma').baseline, null);
+assert.equal(scoreSignals(rows, [sig(0, 'Buy', 'sma'), sig(1, 'Buy', 'rsi')]).scored, 2, 'scoreSignals scores every indicator');
+
+// Verdict: ±3 points around normal odds reads as "about the same"
+assert.equal(verdictFor(0.56, 0.50), 'better');
+assert.equal(verdictFor(0.52, 0.50), 'same');
+assert.equal(verdictFor(0.47, 0.50), 'same', 'exactly 3 points below is still the same');
+assert.equal(verdictFor(0.44, 0.50), 'worse');
+
+// Evidence pools only the indicators pointing today that have enough signals
+const mkRec = (hits: number, scored: number, baseline: number) => ({ hits, scored, baseline, enough: scored >= 5 });
+const records = { sma: mkRec(6, 10, 0.5), macd: mkRec(2, 10, 0.5), rsi: mkRec(1, 3, 0.5), stochastic: mkRec(9, 10, 0.5), bollinger: mkRec(0, 0, 0.5), obv: mkRec(5, 10, 0.5) };
+const pointing = readAt([sig(1, 'Buy', 'sma'), sig(1, 'Sell', 'macd'), sig(1, 'Buy', 'rsi')], 2);
+const ev = evidenceFor(pointing, records);
+assert.ok(ev && ev.verdict === 'worse' && Math.abs(ev.hit - 0.4) < 1e-9, 'sma 6/10 + macd 2/10 pooled = 40%; rsi has too few');
+assert.deepEqual(evidenceFor(readAt([sig(1, 'Buy', 'rsi')], 2), records), { verdict: 'tooFew' });
+assert.equal(evidenceFor(readAt([], 2), records), null, 'nothing pointing, nothing to judge');
 
 // Calendar ranges: month arithmetic clamps to month end
 const d = (s: string) => new Date(s + 'T00:00:00');
@@ -58,6 +74,11 @@ assert.equal(sliceByRange(daily, 'all').length, 400);
 assert.equal(rangeAvailable(daily, '1Y'), true);
 assert.equal(rangeAvailable(daily.slice(-300), '1Y'), false);
 assert.equal(rangeAvailable([], 'all'), false);
+
+// Stale data: Friday's close is still current on Tuesday, not a week later
+const friday = d('2026-11-06').toISOString();
+assert.equal(staleFor(friday, d('2026-11-10').getTime()), null);
+assert.equal(staleFor(friday, d('2026-11-13').getTime()), 7);
 
 // Axis scale: tight round bounds, whole-number labels when the step is whole
 const sc = niceScale(240, 355);

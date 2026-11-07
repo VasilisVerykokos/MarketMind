@@ -1,4 +1,4 @@
-import type { CoreKey, Family, IndicatorStance, TrackRecord } from '../../utils/read';
+import { verdictFor, type CoreKey, type Family, type IndicatorStance, type TrackRecord } from '../../utils/read';
 import { StanceBadge } from '../UI/StanceBadge';
 import { FAMILY_DOT } from '../familyStyle';
 import { useI18n } from '../../i18n';
@@ -37,10 +37,15 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
                 <StanceBadge stance={stance.stance} />
             </span>
             <span className="mt-2 block text-[15px] leading-snug text-ink-2">{why}</span>
-            <span className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px] text-ink-3">
-                <span>
+            {record.enough && record.baseline !== null && (
+                <span className="mt-2 block text-[13px] text-ink-3">
+                    {t.record.right(fmt.share(record.hits / record.scored))} · {t.record.baseline(fmt.share(record.baseline))} · {t.record.signals(record.scored)}
+                </span>
+            )}
+            <span className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px] text-ink-3">
+                <span className={record.enough && record.baseline !== null ? 'font-semibold text-ink-2' : ''}>
                     {record.enough && record.baseline !== null
-                        ? `${t.record.right(record.hits, record.scored)} · ${t.record.baseline(fmt.share(record.baseline))}`
+                        ? t.record.verdict[verdictFor(record.hits / record.scored, record.baseline)]
                         : t.record.tooFew(record.scored)}
                 </span>
                 <span className={`font-semibold ${selected ? 'text-accent-ink' : ''}`}>
