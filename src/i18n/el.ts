@@ -280,7 +280,7 @@ export const el: Dict = {
             obv: 'Όγκος ισορροπίας: σωρευτικός όγκος με πρόσημο την κατεύθυνση της ημέρας',
             signals: 'Εμφάνιση ανοδικών και καθοδικών σημάτων στο γράφημα',
         },
-        chips: { envelopes: 'Φάκελοι', stochastic: 'Stochastic' },
+        chips: { envelopes: 'Envelopes', stochastic: 'Stochastic' },
         signalsToggle: 'Σήματα',
         pmoMethod: 'PMO:',
         methodA: 'Μέθοδος A',
