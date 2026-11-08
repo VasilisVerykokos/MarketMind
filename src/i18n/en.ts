@@ -1,5 +1,5 @@
 // English interface text. el.ts must provide the same keys (enforced by the Dict type).
-import type { ReadLabel } from '../utils/read';
+import type { ReadLabel, Verdict } from '../utils/read';
 
 const ago = (sessions: number) =>
     sessions === 0 ? 'today' : sessions === 1 ? '1 trading day ago' : `${sessions} trading days ago`;
@@ -72,12 +72,21 @@ export const en = {
                 : label === 'mixed' ? `The indicators are split: ${up} up, ${down} down`
                     : up > down ? `${up} of 6 indicators ${up === 1 ? 'points' : 'point'} up`
                         : `${down} of 6 indicators ${down === 1 ? 'points' : 'point'} down`,
-        evidence: {
-            better: (hit: string, base: string) => `On this stock, past signals from these indicators were right a bit more often than normal odds: ${hit} against ${base}.`,
-            same: (hit: string, base: string) => `On this stock, past signals from these indicators were right about as often as normal odds: ${hit} against ${base}.`,
-            worse: (hit: string, base: string) => `On this stock, past signals from these indicators were right less often than normal odds: ${hit} against ${base}.`,
-            tooFew: 'These indicators have too few past signals on this stock to judge how they have done.',
+        // Names the set, reuses the cards' verdict words, then says what that means for today's read
+        evidence: (verdict: Verdict, pooled: number, pointing: number, hit: string, base: string) => {
+            const set = pooled === pointing
+                ? (pointing === 1 ? 'the one indicator pointing now' : `the ${pointing} indicators pointing now`)
+                : `${pooled} of the ${pointing} indicators pointing now (the others have too few)`;
+            const words = { better: 'a bit better than usual', same: 'about the same as usual', worse: 'worse than usual' }[verdict];
+            const so = verdict === 'better'
+                ? "So today's read has a little support on this stock, though it is still not a forecast."
+                : "So today's read is weak evidence on this stock.";
+            return `Past signals from ${set} were right ${hit} of the time on this stock, against normal odds of ${base}: ${words}. ${so}`;
         },
+        pooledNote: 'Together they have more past signals than any one indicator, so a smaller gap from normal odds is enough to count.',
+        tooFew: (pointing: number) => pointing === 1
+            ? 'The indicator pointing now has too few past signals on this stock to judge how it has done.'
+            : `The ${pointing} indicators pointing now have too few past signals on this stock to judge how they have done.`,
         counts: (up: number, down: number, none: number) =>
             `${up} up · ${down} down · ${none} with no recent signal`,
         caution: 'Indicators describe what the price has done. No tool can predict prices.',
@@ -146,6 +155,7 @@ export const en = {
     },
     overview: {
         indicatorsHeading: 'The six indicators',
+        normalOdds: "Normal odds: how often this stock's price moved the signalled way over any 5 trading days, signal or not.",
         chartLabel: (name: string) => `Price chart with ${name}`,
         showOnChart: 'Show on chart',
         shownOnChart: 'Shown on chart',
@@ -202,8 +212,7 @@ export const en = {
         searchHint: 'Live prices need a free Twelve Data API key and cover US stocks.',
         csvPrompt: 'Have a price history exported from Investing.com?',
         choose: 'Import the CSV file',
-        dropHint: 'Or drop the CSV file here',
-        tapHint: 'Or tap here to choose the file',
+        dropInline: 'or drop it here',
         sample: 'Try with sample data',
         sampleHint: 'The sample is made-up prices for a pretend stock: no key or file needed.',
         sampleName: 'Sample stock',

@@ -72,8 +72,14 @@ typography:
     fontSize: "12px"
     fontWeight: 600
     lineHeight: 1.33
+  glyph:
+    fontFamily: "Manrope, system-ui, sans-serif"
+    fontSize: "11px"
+    fontWeight: 700
+    lineHeight: 1
 rounded:
   cell: "6px"
+  scrollbar: "8px"
   tile: "12px"
   inner: "16px"
   card: "20px"
@@ -189,7 +195,7 @@ The world refuses the neon trading terminal, glass panels, glow and gamified cel
 A restrained neutral palette with one blue accent, a directional green/red pair, and a five-hue chart key; every token is an "R G B" channel triple in `src/index.css`, swapped as a whole set for dark mode.
 
 ### Primary
-- **Statement Blue** (`accent`): the single action colour. Fills the primary button, the selected-indicator ring, the Signals "today" ring, the hit-rate bars, text selection (22% alpha) and the drop-zone hover. In dark mode it shifts to `accent-dark`.
+- **Statement Blue** (`accent`): the single action colour. Fills the primary button, the selected indicator card's 8% tint and its "Shown on chart" chip (10%), the Signals "today" ring, the hit-rate bars, text selection (22% alpha) and the drop-zone hover. In dark mode it shifts to `accent-dark`.
 - **Readable Blue** (`accent-ink`): the text-safe variant of the accent. Links, "How this works", "Shown on chart", the keyboard focus ring, and accent-tinted icon chips (`accent` at 10% behind `accent-ink` glyphs). Dark mode lifts it to `accent-ink-dark` so it stays legible on charcoal.
 - **On-Accent White** (`on-accent`): label colour on filled accent buttons in both themes.
 
@@ -233,7 +239,8 @@ A restrained neutral palette with one blue accent, a directional green/red pair,
 - **Title** (700, 18px): section headings ("Last 10 trading days", records, "How this works") and dialog titles; the stock name is 20px / 700.
 - **Body** (400, 15px, snug to relaxed): the read counts, indicator "why" lines, explanations; long copy capped at 42rem to 48rem (`max-w-2xl` / `max-w-3xl`); 60ch for the read card's sentences, the track-record intro and the answers under "How this works" (Manrope's wide figures make 70ch run past 90 characters); 52ch on the empty screen. 14px for secondary prose.
 - **Label** (600, 13px): pills, chips, stance badges, legends, record lines, captions under the price.
-- **Caption** (600, 12px): stat labels, tooltip dates, strip dates; 12px regular for axis ticks.
+- **Caption** (600, 12px): stat labels, tooltip dates, strip dates, Advanced pane titles; 12px regular for axis ticks.
+- **Glyph** (700, 11px): the ▲ / ▼ / ◆ inside stance badges, tally cells and the strip key, and the `/` key hint in search. A sign, not text, so it sits below the caption step.
 
 ### Named Rules
 **The Tabular Default Rule.** `font-feature-settings: 'tnum' 1, 'lnum' 1` is set on `body`; figures align everywhere without opting in.
@@ -246,11 +253,11 @@ A restrained neutral palette with one blue accent, a directional green/red pair,
 
 A single centred column capped at 1320px with 16px gutters (24px from 640px). Cards stack with 16px gaps (20px from 1024px).
 
-Overview is a two-column grid from 1024px, roughly 60/40 (`1.55fr` / `1fr`), using named areas (`price read` / `chart read` / `chart cards`): the chart starts right under the price card, beside the end of the read card, so neither left card stretches to fill space. The chart card is sticky (top 96px) while the indicator cards scroll beside it. Below 1024px the areas stack in the order price, read, chart, cards; indicator cards run two-up from 640px and one-up in the desktop column.
+Overview is a two-column grid from 1280px (at 1024 the right column was too cramped), roughly 60/40 (`1.55fr` / `1fr`), using named areas (`price read` / `chart read` / `chart cards`): the chart starts right under the price card, beside the end of the read card, so neither left card stretches to fill space. The chart card is sticky (top 96px) while the indicator cards scroll beside it. Below 1280px the areas stack in the order price, read, chart, cards; indicator cards run two-up from 640px and one-up in the desktop column.
 
-Signals is a single column of full-width cards. The ten-day strip is five tiles per row on phones and ten from 640px; the records table collapses each row into a two-line grid on phones.
+Signals is a single column of full-width cards; the read card's tally is capped at 420px so its cells stay tally-sized. The ten-day strip is five tiles per row on phones and ten from 640px; the records table collapses each row into a two-line grid on phones.
 
-Advanced places the main chart beside a 340px signal feed from 1024px, with optional oscillator panes in a two-up grid from 768px. Chart heights are fixed, never percentages of flexible parents.
+Advanced places the main chart card beside a 340px signal feed from 1024px. Each oscillator that is switched on gets its own pane inside the chart card, under the price (see Charts). Chart heights are fixed, never percentages of flexible parents.
 
 Card padding is 20px, 24px from 640px; compact cards (indicator cards, stat tiles) use 14 to 16px. The header is a single row; on phones the search drops to its own full-width row and the wordmark hides below 420px.
 
@@ -269,9 +276,9 @@ Hybrid: tonal layering does most of the work (ground, then surface cards, then `
 
 ## Shapes
 
-Soft, generous rounding on a clear ladder: 6px for tally cells and the `/` key hint, 12px for menu rows, tooltips and preview rows, 16px for nested blocks, indicator cards, stat tiles and inputs, 20px for top-level cards, 24px for the drop zone and the empty-state preview, 28px for dialogs and sheets. Every control that switches or acts (tabs, pills, chips, buttons, badges, icon buttons, the strip tiles' glyph discs) is a full pill or circle.
+Soft, generous rounding on a clear ladder: 6px for tally cells and the `/` key hint (and 8px for the browser scrollbar thumb, the one surface off the ladder), 12px for menu rows, tooltips and preview rows, 16px for nested blocks, indicator cards, stat tiles and inputs, 20px for top-level cards, 24px for the drop zone and the empty-state preview, 28px for dialogs and sheets. Every control that switches or acts (tabs, pills, chips, buttons, badges, icon buttons, the strip tiles' glyph discs) is a full pill or circle.
 
-Borders are rare: the header's bottom hairline, table rules, input strokes and the 2px dashed drop zone. Selection is shown with a 2px `accent` ring, never a heavier border.
+Borders are rare: the header's bottom hairline, table rules, the hairline above each Advanced oscillator pane, input strokes and the 2px dashed drop zone. Selection is shown with a tint or a thumb, never a border; a 2px outline means keyboard focus and nothing else.
 
 ## Components
 
@@ -279,7 +286,7 @@ Borders are rare: the header's bottom hairline, table rules, input strokes and t
 Solid, rounded, unfussy.
 - **Shape:** full pill (9999px).
 - **Primary:** `accent` fill, `on-accent` 600 label, 48px tall, 24px horizontal padding; hover drops to 90% opacity; disabled 50% opacity.
-- **Ink:** the header's Import button, `ink` fill with `ground` text, 40px tall; hover at 85% ink.
+- **Ink:** `ink` fill with `ground` text, 40px tall; hover at 85% ink. No longer used for a header action (Import is an icon button like its neighbours); the ink fill now marks "on" chips and the watchlist's undo bar.
 - **Secondary:** `surface-2` fill with `ink` text (dialog Cancel, Compare); hover fills `line`.
 - **Icon:** 40px circle, `ink-2` or `ink-3` glyph, `surface-2` hover fill; lucide line icons at 16 to 20px.
 - **Text link:** `accent-ink`, 14px / 600, underline on hover.
@@ -307,10 +314,10 @@ A pill with a glyph and a word: `up` or `down` text on a 10% tint of itself, or 
 - **Internal Padding:** 20px, 24px from 640px.
 
 ### Indicator Card
-The whole card is a toggle button (`aria-pressed`) that drives the chart. Top row: family dot, indicator name (700, `ink`), stance badge at the right; under the name, the full indicator name (13px `ink-3`; the family is spoken to screen readers, the dot shows it on screen). Then a 15px `ink-2` why-line, then one 13px line: the verdict (600, `ink-2`) followed by the numbers in `ink-3` ("About the same as usual · Right 42% · normal odds 49% · 45 signals"), with "Show on chart" at the right. Selected: 2px `accent` ring and the action text in `accent-ink`. Hover: `surface-2` at 60%.
+The whole card is a toggle button (`aria-pressed`) that drives the chart. Top row: family dot, indicator name (700, `ink`), stance badge at the right; under the name, the full indicator name (13px `ink-3`; the family is spoken to screen readers, the dot shows it on screen). Then a 15px `ink-2` why-line, then one 13px line: the verdict (600, `ink-2`) followed by the numbers in `ink-3` ("About the same as usual · Right 42% · normal odds 49% · 45 signals"). Selected: an 8% `accent` tint over `surface` and a "Shown on chart" chip (`accent-ink` text and a line-chart icon on 10% `accent`); no ring, so it never looks like focus. Unselected: "Show on chart" appears in `ink-2` only on hover or keyboard focus. Hover: `surface-2` at 60%. Above the cards, under "The six indicators", one 13px `ink-2` line defines normal odds and one `ink-3` line gives the period the records cover.
 
 ### Read Card and Tally
-The read sentence is an h2 at headline scale, led by its direction glyph in `up`, `down` or `ink-3`, baseline-aligned to the first line. Under it the evidence sentence (15px `ink-2`: how often these signals were right on this stock against normal odds), then the six-cell tally: 28px cells with 6px corners and 4px gaps, ups on the left as `up` glyphs on a 10% tint, neutrals in `surface-2`, downs on the right as `down` glyphs on a 10% tint, then the counts line (13px `ink-3`). Then the caution line (15px `ink-2`) and the text links. The empty screen's example card reuses the same tally.
+The read sentence is an h2 at headline scale, led by its direction glyph in `up`, `down` or `ink-3`, baseline-aligned to the first line. Under it the evidence sentence (15px `ink-2`). It names the set ("the 4 indicators pointing now"), gives their pooled record against normal odds in the cards' own verdict words, and ends with what that means ("So today's read is weak evidence on this stock"). When a pointing card's own verdict differs from the pooled one, a 13px `ink-3` footnote explains that pooling more signals lets a smaller gap count. Then the six-cell tally: 28px cells with 6px corners and 4px gaps, ups on the left as `up` glyphs on a 10% tint, neutrals in `surface-2`, downs on the right as `down` glyphs on a 10% tint, then the counts line (13px `ink-3`). Then the caution line (15px `ink-2`) and the text links. The empty screen's example card reuses the same tally.
 
 ### Ten-Day Read Strip
 Signals' signature row: one column per trading day, a 44px glyph disc whose fill encodes strength (solid `up`/`down` for clear, 15% tint for lean, `surface-2` for mixed or quiet), the date above (12px `ink-3`) and the up/down counts below. The latest day keeps its real date, in `accent-ink`, ringed in `accent`. A key above the strip shows the three disc treatments.
@@ -324,13 +331,14 @@ Signals' signature row: one column per trading day, a 44px glyph disc whose fill
 Bottom sheets on phones (28px top corners only, anchored to the bottom), centred 28px cards from 640px; `surface` with the pop shadow over a 40% black scrim. Header: a 44px tinted icon disc, title and subtitle, close icon button. Entry: fade plus 24px rise over 200ms on `cubic-bezier(0.16, 1, 0.3, 1)`. The watchlist is a 360px right-hand drawer with the same scrim and shadow.
 
 ### Navigation
-A sticky header, `surface` at 95% (85% where backdrop blur is supported) with a hairline bottom border: logo and 800-weight wordmark, search, then the watchlist and API-key buttons (icon plus word from 1024px, icon with an accessible name below), the language switch and the ink Import button. On the start screen the header has no search: a 56px hero search field sits in the page beside the primary "Try with sample data" button, with CSV import as a text link above a quiet dashed drop zone. The tab bar below is a segmented control.
+A sticky header, `surface` at 95% (85% where backdrop blur is supported) with a hairline bottom border: logo and 800-weight wordmark, search, then the watchlist, API-key and Import CSV icon buttons (icon plus word from 1024px, icon with an accessible name below), with the language switch between API key and Import. On the start screen the header has no search: a 56px hero search field sits in the page beside the primary "Try with sample data" button. Below them a single quiet dashed zone handles CSV: its sentence carries the "Import the CSV file" link (the way in for keyboard and touch), adds "or drop it here" on mouse devices, and the whole zone takes a drop or a click. The tab bar below is a segmented control.
 
 ### Charts
 - **Price:** `ink` line at 2px over a vertical ink gradient (12% to 0); the active dot is a 4px ink circle ringed in `surface`.
 - **Indicator overlays:** the selected indicator's family hue at 2px; Bollinger's middle band at 1px dashed `4 4`.
 - **Markers:** ▲ / ▼ triangles in `up` / `down` with a 1.5px `surface` stroke, anchored just below the bar's low (up) or above its high (down), drawn as one scatter layer. Overview draws every marker of its one selected indicator. Advanced draws the latest 40 by default; its "Signals on chart" box (a number, or All) sets it and a polite live caption says when markers are hidden. The Overview time axis is padded 8px each side so a marker on the first or last bar is not clipped.
 - **Sub-pane:** oscillators (RSI, Stochastic, MACD, OBV) get their own synced pane at real scale with dashed `ink-3` reference lines (30/70, 20/80, zero); MACD's histogram is `trend` at 25%.
+- **Advanced panes:** every oscillator chip that is on (RSI, Stochastic, Williams %R, MACD, PPO, ROC, PMO Method B's T10-20, OBV) adds a pane under the price, in that order, synced to the price chart's zoom and hover line. Bounded oscillators use their fixed scale with the signal rule's levels as the only ticks (30/70, 20/80, −80/−20). The rest get a three-step round-number scale that always includes zero. Each pane has a 12px `ink-2` title over a `line` hairline, a solid 2px line in its series colour (the chips' dashes only separate lines on the shared price chart), companions (signal line, %D) in `ink-3`, and histograms at 25%. Only the bottom pane shows dates; the price chart's tooltip lists the values and the panes show only the hover line. Panes are 96/116px, the bottom one 126/146px with its axis (phone/desktop); the price chart stays 436/516px. PMO Method A draws its SMA10/SMA20 on the price and adds no pane.
 - **Axes:** price axis on the right, 60px wide, round-number ticks from a 1 / 2 / 2.5 / 5 × 10ⁿ ladder; dates gain the year once the range spans more than about 300 days, and then tick on month starts every 1, 2, 3, 6 or 12 months (`monthTicks`) so a label sits where its month begins; 12px `ink-3` ticks, no axis or tick lines, horizontal `line` grid only.
 - **Heights:** fixed panes, 280/400px alone or 220/290px with a 130/150px sub-pane (phone/desktop).
 - **Tooltips:** `surface` card, 12px corners, pop shadow, date caption, then label/value rows.
@@ -344,7 +352,7 @@ A sticky header, `surface` at 95% (85% where backdrop blur is supported) with a 
 - **Do** build every exclusive choice as a pill segmented control: `surface-2` track, `surface` thumb with the card shadow.
 - **Do** resolve chart colours through `useThemeColors`; Recharts' SVG attributes cannot read `var()`, and the hook re-reads tokens when the theme flips.
 - **Do** take Advanced series colours and dashes from `seriesStyle.ts` so the chart and legend always match.
-- **Do** give charts fixed pane heights and round-number axes, and put oscillators in their own pane at their real scale.
+- **Do** give charts fixed pane heights and round-number axes, and put oscillators in their own pane at their real scale, on Advanced too. Never squeeze several oscillators onto one shared axis.
 - **Do** make the statement the heading, and keep supporting copy in `ink-2` / `ink-3` below it.
 - **Do** honour reduced motion: framer-motion follows the user setting and CSS animations and transitions switch off.
 

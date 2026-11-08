@@ -57,9 +57,13 @@ const records = { sma: mkRec(6, 10, 0.5), macd: mkRec(2, 10, 0.5), rsi: mkRec(1,
 const pointing = readAt([sig(1, 'Buy', 'sma'), sig(1, 'Sell', 'macd'), sig(1, 'Buy', 'rsi')], 2);
 const ev = evidenceFor(pointing, records);
 assert.ok(ev && ev.verdict === 'same' && Math.abs(ev.hit - 0.4) < 1e-9, 'sma 6/10 + macd 2/10 pooled = 40%, within ±21.9 on 20 signals; rsi has too few');
+assert.ok(ev.verdict !== 'tooFew' && ev.pooled === 2 && ev.pointing === 3 && !ev.differsFromCards, 'both cards also read "same"');
 const many = { ...records, sma: mkRec(40, 100, 0.5), macd: mkRec(40, 100, 0.5) };
 assert.equal(evidenceFor(pointing, many)?.verdict, 'worse', 'the same 40% pooled over 200 signals is outside ±6.9');
-assert.deepEqual(evidenceFor(readAt([sig(1, 'Buy', 'rsi')], 2), records), { verdict: 'tooFew' });
+const near = { ...records, sma: mkRec(42, 100, 0.5), macd: mkRec(42, 100, 0.5) };
+const evNear = evidenceFor(pointing, near);
+assert.ok(evNear && evNear.verdict === 'worse' && evNear.differsFromCards, '42% is "same" on each card (±9.8) but "worse" pooled over 200 (±6.9)');
+assert.deepEqual(evidenceFor(readAt([sig(1, 'Buy', 'rsi')], 2), records), { verdict: 'tooFew', pointing: 1 });
 assert.equal(evidenceFor(readAt([], 2), records), null, 'nothing pointing, nothing to judge');
 
 // Calendar ranges: month arithmetic clamps to month end

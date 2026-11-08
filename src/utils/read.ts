@@ -101,21 +101,35 @@ export function verdictFor(hitShare: number, baseline: number, n: number): Verdi
     return diff > band ? 'better' : diff < -band ? 'worse' : 'same';
 }
 
-export type Evidence = { verdict: Verdict; hit: number; baseline: number } | { verdict: 'tooFew' } | null;
+export type Evidence =
+    | {
+        verdict: Verdict; hit: number; baseline: number;
+        /** Indicators pooled (pointing now, with enough signals) out of those pointing now. */
+        pooled: number; pointing: number;
+        /** Some pooled indicator's own card shows a different verdict: pooling more signals narrows the band. */
+        differsFromCards: boolean;
+    }
+    | { verdict: 'tooFew'; pointing: number }
+    | null;
 
 /** How the indicators behind today's read have done on this stock, pooled; null when none point either way. */
 export function evidenceFor(read: Read, records: Record<CoreKey, TrackRecord>): Evidence {
     const pointing = read.stances.filter(s => s.stance !== 'neutral').map(s => records[s.key]);
     if (pointing.length === 0) return null;
+    const pooled = pointing.filter((r): r is TrackRecord & { baseline: number } => r.enough && r.baseline !== null);
     let hits = 0, scored = 0, expected = 0;
-    for (const r of pointing) {
-        if (!r.enough || r.baseline === null) continue;
+    for (const r of pooled) {
         hits += r.hits;
         scored += r.scored;
         expected += r.baseline * r.scored;
     }
-    if (scored === 0) return { verdict: 'tooFew' };
-    return { verdict: verdictFor(hits / scored, expected / scored, scored), hit: hits / scored, baseline: expected / scored };
+    if (scored === 0) return { verdict: 'tooFew', pointing: pointing.length };
+    const verdict = verdictFor(hits / scored, expected / scored, scored);
+    return {
+        verdict, hit: hits / scored, baseline: expected / scored,
+        pooled: pooled.length, pointing: pointing.length,
+        differsFromCards: pooled.some(r => verdictFor(r.hits / r.scored, r.baseline, r.scored) !== verdict),
+    };
 }
 
 /** Scores signals RECORD_HORIZON days later, next to the stock's own odds of moving each signal's way. */

@@ -372,6 +372,21 @@ function App() {
   const { isSample } = view;
   const displayName = isSample ? t.empty.sampleName
     : view.name ?? (view.fileName ? view.fileName.replace(/^\d+-/, '').replace(/_.*$/, '').replace(/\.csv$/i, '').toUpperCase() : '');
+  // The browser tab names the stock, so several open tabs can be told apart
+  useEffect(() => {
+    document.title = hasData && displayName ? `${displayName} · MarketMind` : 'MarketMind';
+  }, [hasData, displayName]);
+
+  // An error clears itself after a while, but not while the pointer or focus is on it
+  // Tied to the error itself: a bar closed while hovered must not hold the next one open
+  const [heldError, setHeldError] = useState<ErrorMessage | null>(null);
+  const errorHeld = heldError !== null && heldError === error;
+  useEffect(() => {
+    if (!error || errorHeld) return;
+    const timer = window.setTimeout(() => showError(null), 12000);
+    return () => window.clearTimeout(timer);
+  }, [error, errorHeld, showError]);
+
   const stock: StockIdentity = {
     name: displayName,
     detail: view.symbol
@@ -430,10 +445,18 @@ function App() {
         {/* Announces loading to screen readers; the visible cue is the spinner in the search box */}
         <p className="sr-only" role="status">{isLoading ? t.common.loading : ''}</p>
 
-        <main className="mx-auto max-w-[1320px] px-4 pb-16 sm:px-6">
+        {/* Extra bottom room while an error shows, so the page can scroll out from under the bar */}
+        <main className={`mx-auto max-w-[1320px] px-4 sm:px-6 ${error ? 'pb-40' : 'pb-16'}`}>
           {error && (
             // Fixed to the bottom so it is seen wherever the page is scrolled, and within thumb reach on a phone
-            <div role="alert" className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-2xl items-start gap-3 rounded-2xl bg-surface px-4 py-3 text-sm text-ink shadow-pop ring-1 ring-down/30">
+            <div
+              role="alert"
+              onPointerEnter={() => setHeldError(() => error)}
+              onPointerLeave={() => setHeldError(null)}
+              onFocus={() => setHeldError(() => error)}
+              onBlur={() => setHeldError(null)}
+              className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-2xl items-start gap-3 rounded-2xl bg-surface px-4 py-3 text-sm text-ink shadow-pop ring-1 ring-down/30"
+            >
               <AlertTriangle size={18} className="mt-px shrink-0 text-down" aria-hidden="true" />
               <p className="flex-1">{error(t)}</p>
               <button type="button" onClick={() => showError(null)} aria-label={t.common.dismiss} className="-m-1 rounded-full p-1 text-ink-2 transition-colors hover:text-ink">
@@ -450,6 +473,8 @@ function App() {
                 <TabBar value={tab} onChange={setTab} />
               </div>
               <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)}>
+                {/* Overview's price card carries the visible h1; the other tabs name the stock for screen readers */}
+                {tab !== 'overview' && <h1 className="sr-only">{displayName}</h1>}
                 {tab === 'overview' && (
                   <OverviewTab
                     rows={full.processedData}

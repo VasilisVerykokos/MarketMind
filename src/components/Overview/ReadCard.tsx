@@ -56,12 +56,17 @@ export const ReadCard: React.FC<ReadCardProps> = ({ read, records, headingId, si
             {evidence && (
                 <p className="mt-2 max-w-[60ch] text-[15px] leading-snug text-ink-2">
                     {evidence.verdict === 'tooFew'
-                        ? t.read.evidence.tooFew
-                        : t.read.evidence[evidence.verdict](fmt.share(evidence.hit), fmt.share(evidence.baseline))}
+                        ? t.read.tooFew(evidence.pointing)
+                        : t.read.evidence(evidence.verdict, evidence.pooled, evidence.pointing, fmt.share(evidence.hit), fmt.share(evidence.baseline))}
                 </p>
             )}
+            {/* Only when a card below says otherwise: explains the disagreement, so it reads as a footnote */}
+            {evidence && evidence.verdict !== 'tooFew' && evidence.differsFromCards && (
+                <p className="mt-1.5 max-w-[60ch] text-[13px] text-ink-3">{t.read.pooledNote}</p>
+            )}
 
-            <div className="mt-4">
+            {/* Capped so the cells stay tally-sized on the full-width Signals card */}
+            <div className="mt-4 max-w-[420px]">
                 <Tally read={read} />
                 <p className="mt-2 text-[13px] text-ink-3">{t.read.counts(read.up, read.down, read.neutral)}</p>
             </div>

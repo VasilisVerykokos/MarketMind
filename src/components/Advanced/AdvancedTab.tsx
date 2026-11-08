@@ -4,8 +4,6 @@ import type { RangeKey } from '../../utils/dateRange';
 import { ChartSection } from '../Dashboard/ChartSection';
 import { SignalPanel } from '../Dashboard/SignalPanel';
 import { StatisticsPanel } from '../Dashboard/StatisticsPanel';
-import { OscillatorPane } from '../Dashboard/OscillatorPane';
-import { PMOPane } from '../Dashboard/PMOPane';
 import { ChartLegend } from '../UI/ChartLegend';
 import { ChartModeToggle } from '../UI/ChartModeToggle';
 import { ExportButton } from '../UI/ExportButton';
@@ -82,7 +80,7 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
             <div className="order-last lg:order-none"><StatisticsPanel data={p.data} signals={p.signals} currency={p.currency} /></div>
 
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-                <div className="h-[460px] rounded-card bg-surface p-3 shadow-card sm:h-[540px]">
+                <div className="self-start rounded-card bg-surface p-3 shadow-card">
                     <ChartSection
                         data={p.data}
                         signals={p.signals}
@@ -109,13 +107,6 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
                     />
                 </div>
             </div>
-
-            {(p.visibility.macd || (p.visibility.pmo && p.pmoMethod === 'B')) && (
-                <div className="grid gap-4 md:grid-cols-2">
-                    {p.visibility.macd && <div className="h-[260px]"><OscillatorPane data={p.data} /></div>}
-                    {p.visibility.pmo && p.pmoMethod === 'B' && <div className="h-[260px]"><PMOPane data={p.data} /></div>}
-                </div>
-            )}
         </div>
     );
 };

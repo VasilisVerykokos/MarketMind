@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { LineChart } from 'lucide-react';
 import { verdictFor, type CoreKey, type Family, type IndicatorStance, type TrackRecord } from '../../utils/read';
 import { StanceBadge } from '../UI/StanceBadge';
 import { FAMILY_DOT } from '../familyStyle';
@@ -30,7 +31,8 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
             aria-pressed={selected}
             aria-labelledby={`${nameId} ${stanceId}`}
             aria-describedby={`${fullId} ${whyId} ${verdictId}${hasRecord ? ` ${recordId}` : ''}`}
-            className={`w-full rounded-2xl p-4 text-left transition-colors ${selected ? 'bg-surface shadow-card ring-2 ring-accent' : 'bg-surface shadow-card hover:bg-surface-2/60'
+            // Selected is a tint and a chip; the outline is left to keyboard focus alone
+            className={`group w-full rounded-2xl bg-surface p-4 text-left shadow-card transition-colors ${selected ? '[background-image:linear-gradient(rgb(var(--accent)/0.08),rgb(var(--accent)/0.08))]' : 'hover:bg-surface-2/60'
                 }`}
         >
             <span className="flex items-start justify-between gap-3">
@@ -61,9 +63,16 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
                         </span>
                     )}
                 </span>
-                <span className={`font-semibold ${selected ? 'text-accent-ink' : ''}`}>
-                    {selected ? t.overview.shownOnChart : t.overview.showOnChart}
-                </span>
+                {/* aria-pressed already says which card is shown; the words are for sighted users */}
+                {selected ? (
+                    <span aria-hidden="true" className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2.5 py-0.5 font-semibold text-accent-ink">
+                        <LineChart size={13} aria-hidden="true" />{t.overview.shownOnChart}
+                    </span>
+                ) : (
+                    <span aria-hidden="true" className="hidden font-semibold text-ink-2 group-hover:inline group-focus-visible:inline">
+                        {t.overview.showOnChart}
+                    </span>
+                )}
             </span>
         </button>
     );

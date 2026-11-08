@@ -144,13 +144,14 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onSav
                             </div>
 
                             <div className="flex gap-3 pt-1">
-                                <button type="button" onClick={handleClose} className="h-12 flex-1 rounded-full bg-surface-2 font-semibold text-ink transition-colors hover:bg-line">
+                                {/* Cancel takes only its width, so the longer Save label fits on one line on a phone */}
+                                <button type="button" onClick={handleClose} className="h-12 shrink-0 rounded-full bg-surface-2 px-5 font-semibold text-ink transition-colors hover:bg-line">
                                     {t.common.cancel}
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={!key.trim() || isChecking}
-                                    className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-accent font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="flex h-12 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-accent px-4 font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     {isChecking ? (
                                         <>

@@ -62,12 +62,12 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     // The grey companion line PriceChart draws under these two
     const secondLine = selected === 'stochastic' ? 'stochD' : selected === 'macd' ? 'macdSignal' : null;
 
-    // Below 1024px the chart sits above the cards, so a tap on a card would change something off-screen.
+    // Below 1280px (two columns start there) the chart sits above the cards, so a tap on a card would change something off-screen.
     const chartRef = useRef<HTMLElement>(null);
     const selectIndicator = (key: CoreKey) => {
         onSelect(key);
         const chart = chartRef.current;
-        if (!chart || window.matchMedia('(min-width: 1024px)').matches) return;
+        if (!chart || window.matchMedia('(min-width: 1280px)').matches) return;
         const { top, bottom } = chart.getBoundingClientRect();
         if (top >= 72 && bottom <= window.innerHeight) return; // already fully in view
         const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -75,7 +75,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     };
 
     return (
-        <div className="grid gap-4 [grid-template-areas:'price''read''chart''cards'] lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:gap-5 lg:grid-rows-[auto_auto_1fr] lg:[grid-template-areas:'price_read''chart_read''chart_cards']">
+        <div className="grid gap-4 [grid-template-areas:'price''read''chart''cards'] xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:gap-5 xl:grid-rows-[auto_auto_1fr] xl:[grid-template-areas:'price_read''chart_read''chart_cards']">
             {/* Desktop: the chart rises beside the end of the read card, so the price card never stretches to the read card's height */}
             <section aria-labelledby="stock-heading" className="rounded-card bg-surface p-5 shadow-card [grid-area:price] sm:p-6">
                 <div className="flex items-start justify-between gap-4">
@@ -150,7 +150,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             </div>
 
             {/* Sticky on desktop so the chart stays in view while the indicator cards beside it scroll */}
-            <section ref={chartRef} aria-label={t.overview.chartLabel(t.indicators[selected].name)} className="scroll-mt-32 rounded-card bg-surface p-4 shadow-card [grid-area:chart] sm:p-5 lg:sticky lg:top-24 lg:self-start">
+            <section ref={chartRef} aria-label={t.overview.chartLabel(t.indicators[selected].name)} className="scroll-mt-32 rounded-card bg-surface p-4 shadow-card [grid-area:chart] sm:p-5 xl:sticky xl:top-24 xl:self-start">
                 <div className="mb-4">
                     <RangePills rows={rows} value={range} onChange={onRangeChange} />
                 </div>
@@ -168,10 +168,11 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
 
             <section aria-labelledby="indicators-heading" className="[grid-area:cards]">
                 <h2 id="indicators-heading" className="px-1 text-sm font-semibold text-ink-2">{t.overview.indicatorsHeading}</h2>
-                <p className="mb-3 mt-1 px-1 text-[13px] text-ink-3">
+                <p className="mt-1 max-w-[60ch] px-1 text-[13px] text-ink-2">{t.overview.normalOdds}</p>
+                <p className="mb-3 mt-1 max-w-[60ch] px-1 text-[13px] text-ink-3">
                     {rows.length > RECORD_HORIZON && t.record.period(fmt.date(rows[0].date), fmt.date(rows[rows.length - 1 - RECORD_HORIZON].date))}
                 </p>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
                     {CORE.map(({ key, family }, i) => (
                         <IndicatorCard
                             key={key}

@@ -82,16 +82,9 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect, onTrySampl
                 </div>
                 <p className="mt-3 max-w-[60ch] text-sm text-ink-3">{t.empty.searchHint} {t.empty.sampleHint}</p>
 
-                {/* CSV is the path for people who already have a file, so it is a link, not a button */}
-                <p className="mt-8 text-sm text-ink-2">
-                    {t.empty.csvPrompt}{' '}
-                    <button type="button" onClick={() => inputRef.current?.click()} className="font-semibold text-accent-ink underline-offset-2 hover:underline">
-                        {t.empty.choose}
-                    </button>
-                </p>
-                {/* Drop target for a mouse; on touch it is just another way to open the picker, so it is not in the tab order */}
+                {/* One place for CSV: the zone takes a dropped file or a click; its link is the way in for keyboard and touch */}
                 <div
-                    className={`upload-zone mt-3 flex cursor-pointer flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4 ${isDragOver ? 'drag-over' : ''}`}
+                    className={`upload-zone mt-8 grid cursor-pointer gap-2 px-5 py-4 ${isDragOver ? 'drag-over' : ''}`}
                     onClick={() => inputRef.current?.click()}
                     onDragOver={e => { e.preventDefault(); setIsDragOver(true); }}
                     onDragLeave={() => setIsDragOver(false)}
@@ -110,11 +103,18 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect, onTrySampl
                             e.target.value = ''; // allow choosing the same file again after an error
                         }}
                     />
-                    <span className="flex items-center gap-2 text-sm font-semibold text-ink-2">
-                        <Upload size={16} aria-hidden="true" className="text-ink-3" />
-                        <span className="hidden [@media(hover:hover)_and_(pointer:fine)]:inline">{t.empty.dropHint}</span>
-                        <span className="[@media(hover:hover)_and_(pointer:fine)]:hidden">{t.empty.tapHint}</span>
-                    </span>
+                    <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-ink-2">
+                        <Upload size={16} aria-hidden="true" className="mr-0.5 text-ink-3" />
+                        {t.empty.csvPrompt}
+                        <button
+                            type="button"
+                            onClick={e => { e.stopPropagation(); inputRef.current?.click(); }}
+                            className="font-semibold text-accent-ink underline-offset-2 hover:underline"
+                        >
+                            {t.empty.choose}
+                        </button>
+                        <span className="hidden [@media(hover:hover)_and_(pointer:fine)]:inline">{t.empty.dropInline}</span>
+                    </p>
                     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-3">
                         {t.empty.features.map(f => (
                             <li key={f} className="flex items-center gap-1.5">

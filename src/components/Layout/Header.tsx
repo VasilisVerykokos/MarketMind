@@ -96,11 +96,10 @@ export const Header: React.FC<HeaderProps> = ({
                         type="button"
                         onClick={onImportClick}
                         title={t.header.importTitle}
-                        className={`${iconButton} bg-ink px-4 text-bg hover:bg-ink/85`}
+                        className={`${iconButton} min-w-10 px-2.5 text-ink-2 hover:bg-surface-2 hover:text-ink`}
                     >
-                        <Upload size={17} aria-hidden="true" />
-                        <span className="hidden whitespace-nowrap sm:inline">{t.header.importCsv}</span>
-                        <span className="sr-only sm:hidden">{t.header.importCsv}</span>
+                        <Upload size={18} aria-hidden="true" />
+                        <span className="sr-only whitespace-nowrap lg:not-sr-only">{t.header.importCsv}</span>
                     </button>
                 </div>
             </div>

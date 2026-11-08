@@ -154,7 +154,7 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                 <h2 id="how-heading" tabIndex={-1} className="text-lg font-bold text-ink focus:outline-none">{t.how.heading}</h2>
                 <div className="mt-3 divide-y divide-line">
                     {t.how.items.map((item, i) => (
-                        <details key={i} className="group py-3" open={i < 2}>
+                        <details key={i} className="group py-3" open={i < 3}>
                             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-lg py-1 font-semibold text-ink [&::-webkit-details-marker]:hidden">
                                 {item.q}
                                 <Plus size={18} aria-hidden="true" className="shrink-0 text-ink-3 transition-transform group-open:rotate-45" />

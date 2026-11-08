@@ -33,23 +33,25 @@ interface ChartItem extends IndicatorData {
     candleRange?: number[];
     candleBody?: number[];
     isUp?: boolean;
-    normalizedRsi?: number | null;
-    normalizedMacd?: number | null;
-    normalizedPmo?: number | null;
-    normalizedPpo?: number | null;
-    normalizedRoc?: number | null;
-    normalizedWilliamsR?: number | null;
-    normalizedStochastic?: number | null;
-    normalizedObv?: number | null;
     buyMark?: number | null;
     sellMark?: number | null;
 }
 
-// Oscillators share one −100…100 axis on this chart (kept from the original Advanced view)
-const normalizeValue = (value: number | undefined, min: number, max: number): number | null => {
-    if (value === undefined || isNaN(value) || max === min) return null;
-    return ((value - min) / (max - min)) * 200 - 100;
-};
+type Get = (d: ChartItem) => number | null;
+const val = (v: number | undefined) => (v !== undefined && Number.isFinite(v) ? v : null);
+
+/** One oscillator under the price chart, at its real scale. `lines[0]` is the indicator; later lines are its grey companions. */
+interface Pane {
+    key: keyof typeof SERIES_STYLE;
+    title: string;
+    lines: Get[];
+    histogram?: Get;
+    /** Fixed scale for bounded oscillators; otherwise a round-number scale fitted to the visible values. */
+    fixed?: [number, number];
+    /** The levels the signal rule crosses; they double as the ticks on a fixed scale. */
+    levels: number[];
+    compact?: boolean;
+}
 
 const minMax = (values: (number | undefined)[]) => {
     const v = values.filter((x): x is number => x !== undefined && !isNaN(x));
@@ -112,11 +114,6 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
 
     const chartData = useMemo<ChartItem[]>(() => {
         const rows = visibleRawData.map(v => v.d);
-        const [macdMin, macdMax] = minMax(rows.map(r => r.macd?.macdLine));
-        const [pmoMin, pmoMax] = minMax(rows.map(r => r.pmo?.pmo));
-        const [ppoMin, ppoMax] = minMax(rows.map(r => r.ppo?.ppo));
-        const [rocMin, rocMax] = minMax(rows.map(r => r.roc));
-        const [obvMin, obvMax] = minMax(rows.map(r => r.obv));
         const [lo, hi] = minMax(rows.flatMap(r => [r.low, r.high]));
         const pad = (hi - lo || 1) * 0.04;
         const types = new Map<number, Set<string>>();
@@ -133,14 +130,6 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
             isUp: d.price >= d.open,
             normalizedPrice: comparisonSymbol ? ((d.price - startPrice) / startPrice) * 100 : undefined,
             normalizedCompare: comparisonSymbol && d.comparisonPrice !== undefined ? ((d.comparisonPrice - firstComp) / firstComp) * 100 : null,
-            normalizedRsi: normalizeValue(d.rsi, 0, 100),
-            normalizedMacd: normalizeValue(d.macd?.macdLine, macdMin, macdMax),
-            normalizedPmo: normalizeValue(d.pmo?.pmo, pmoMin, pmoMax),
-            normalizedPpo: normalizeValue(d.ppo?.ppo, ppoMin, ppoMax),
-            normalizedRoc: normalizeValue(d.roc, rocMin, rocMax),
-            normalizedWilliamsR: normalizeValue(d.williamsR, -100, 0),
-            normalizedStochastic: normalizeValue(d.stochastic?.k, 0, 100),
-            normalizedObv: normalizeValue(d.obv, obvMin, obvMax),
             // Markers anchored to the bar, drawn as one Scatter layer: one ReferenceLine per signal
             // made React throw "Invalid array length" on long histories with every indicator on.
             buyMark: types.get(i)?.has('Buy') ? d.low - pad : null,
@@ -167,13 +156,32 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
     const axisTick = { fontSize: 12, fill: c('ink-3') };
     const style = (key: keyof typeof SERIES_STYLE) => ({ stroke: c(SERIES_STYLE[key].color), strokeDasharray: SERIES_STYLE[key].dash });
 
-    const osc = (key: keyof typeof SERIES_STYLE, dataKey: keyof ChartItem, name: string) =>
-        visibility[key] && !comparisonSymbol && (
-            <Line yAxisId="osc" type="monotone" dataKey={dataKey} name={name} {...style(key)} strokeWidth={1.5} dot={false} isAnimationActive={false} />
-        );
+    // Each oscillator that is on gets its own pane at its real scale, in the legend's order
+    const panes = ([
+        visibility.rsi && { key: 'rsi', title: 'RSI 14', lines: [d => val(d.rsi)], fixed: [0, 100], levels: [30, 70] },
+        visibility.stochastic && { key: 'stochastic', title: `${t.advanced.chips.stochastic} %K · %D`, lines: [d => val(d.stochastic?.k), d => val(d.stochastic?.d)], fixed: [0, 100], levels: [20, 80] },
+        visibility.williamsR && { key: 'williamsR', title: 'Williams %R 14', lines: [d => val(d.williamsR)], fixed: [-100, 0], levels: [-80, -20] },
+        visibility.macd && { key: 'macd', title: 'MACD 12/26/9', lines: [d => val(d.macd?.macdLine), d => val(d.macd?.signalLine)], histogram: d => val(d.macd?.histogram), levels: [0] },
+        visibility.ppo && { key: 'ppo', title: 'PPO', lines: [d => val(d.ppo?.ppo), d => val(d.ppo?.signal)], histogram: d => val(d.ppo?.histogram), levels: [0] },
+        visibility.roc && { key: 'roc', title: 'ROC 12', lines: [d => val(d.roc)], levels: [0] },
+        // Method A's SMA10 and SMA20 are drawn on the price; Method B's signal line crosses zero here
+        visibility.pmo && pmoMethod === 'B' && { key: 'pmo', title: 'PMO · T10-20', lines: [d => val(d.pmo?.t1020)], levels: [0] },
+        visibility.obv && { key: 'obv', title: 'OBV', lines: [d => val(d.obv)], levels: [], compact: true },
+    ] as (Pane | false)[]).filter((p): p is Pane => !!p && !comparisonSymbol);
+
+    const paneScale = (p: Pane) => {
+        if (p.fixed) return { domain: p.fixed, ticks: p.levels, digits: 0 };
+        const values = chartData.flatMap(d => [...p.lines.map(get => get(d)), p.histogram?.(d) ?? null]).filter((v): v is number => v !== null);
+        return values.length ? niceScale(Math.min(...values, ...p.levels), Math.max(...values, ...p.levels), 3) : niceScale(-1, 1, 3);
+    };
+
+    const xAxis = (show: boolean) => (
+        <XAxis dataKey="date" ticks={longAxis ? monthTicks(chartData) : undefined} interval={longAxis ? 'equidistantPreserveStart' : 'preserveEnd'} tickFormatter={d => fmt.axisDate(d, longAxis)} tick={axisTick} axisLine={false} tickLine={false} minTickGap={longAxis ? 16 : 56} hide={!show} height={show ? 30 : 0} />
+    );
 
     return (
-        <div className="relative h-full w-full" data-export="main-chart">
+        <div className="w-full" data-export="main-chart">
+        <div className="relative h-[436px] w-full sm:h-[516px]">
             {comparisonSymbol && (
                 <div className="absolute left-1/2 top-2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-[13px] shadow-pop">
                     <span className="text-ink-2">{t.compare.with}</span>
@@ -213,7 +221,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
             )}
 
             <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={chartData} margin={{ top: 56, right: 4, left: 0, bottom: 0 }}>
+                <ComposedChart data={chartData} syncId="mm-advanced" margin={{ top: 56, right: 4, left: 0, bottom: 0 }}>
                     <defs>
                         <linearGradient id="adv-price" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stopColor={c('ink')} stopOpacity={0.12} />
@@ -222,7 +230,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                     </defs>
                     {/* The grid must name the price axis: there is no default axis 0 here, so it drew nothing */}
                     <CartesianGrid vertical={false} stroke={c('line')} yAxisId="price" />
-                    <XAxis dataKey="date" ticks={longAxis ? monthTicks(chartData) : undefined} interval={longAxis ? 'equidistantPreserveStart' : 'preserveEnd'}tickFormatter={d => fmt.axisDate(d, longAxis)} tick={axisTick} axisLine={false} tickLine={false} minTickGap={longAxis ? 16 : 56} />
+                    {xAxis(panes.length === 0)}
                     <YAxis
                         yAxisId="price"
                         orientation="right"
@@ -233,17 +241,6 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                         tickLine={false}
                         width={64}
                         tickFormatter={v => (comparisonSymbol ? `${fmt.number(v, priceScale.digits)}%` : fmt.number(v, priceScale.digits))}
-                    />
-                    <YAxis
-                        yAxisId="osc"
-                        orientation="left"
-                        domain={[-100, 100]}
-                        ticks={[-100, 0, 100]}
-                        tick={axisTick}
-                        axisLine={false}
-                        tickLine={false}
-                        width={44}
-                        hide={!!comparisonSymbol}
                     />
                     <Tooltip
                         cursor={{ stroke: c('ink-3'), strokeDasharray: '3 3' }}
@@ -260,6 +257,8 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                                     ...(['rsi', 'williamsR', 'roc', 'obv'] as const).filter(k => d[k] !== undefined && !isNaN(d[k] as number)).map(k => [k === 'williamsR' ? '%R' : k.toUpperCase(), k === 'obv' ? fmt.compact(d.obv!) : fmt.number(d[k] as number, 1)] as [string, string]),
                                     ...(d.macd && !isNaN(d.macd.macdLine) ? [['MACD', fmt.number(d.macd.macdLine, 2)] as [string, string]] : []),
                                     ...(d.stochastic && !isNaN(d.stochastic.k) ? [[t.advanced.chips.stochastic, fmt.number(d.stochastic.k, 1)] as [string, string]] : []),
+                                    ...(visibility.ppo && d.ppo && !isNaN(d.ppo.ppo) ? [['PPO', fmt.number(d.ppo.ppo, 2)] as [string, string]] : []),
+                                    ...(visibility.pmo && pmoMethod === 'B' && d.pmo && !isNaN(d.pmo.t1020) ? [['T10-20', fmt.number(d.pmo.t1020, 2)] as [string, string]] : []),
                                 ];
                             return (
                                 <div className="chart-tooltip min-w-[200px] text-sm">
@@ -317,22 +316,6 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                         <Area yAxisId="price" type="monotone" dataKey="price" stroke={c('ink')} strokeWidth={2} fill="url(#adv-price)" isAnimationActive={false} />
                     )}
 
-                    {!comparisonSymbol && <ReferenceLine yAxisId="osc" y={0} stroke={c('ink-3')} strokeDasharray="3 3" strokeOpacity={0.5} />}
-                    {!comparisonSymbol && visibility.rsi && (
-                        <>
-                            <ReferenceLine yAxisId="osc" y={40} stroke={c('ink-3')} strokeDasharray="4 3" label={{ value: 'RSI 70', position: 'insideTopRight', fontSize: 11, fill: c('ink-3') }} />
-                            <ReferenceLine yAxisId="osc" y={-40} stroke={c('ink-3')} strokeDasharray="4 3" label={{ value: 'RSI 30', position: 'insideBottomRight', fontSize: 11, fill: c('ink-3') }} />
-                        </>
-                    )}
-                    {osc('rsi', 'normalizedRsi', 'RSI')}
-                    {osc('macd', 'normalizedMacd', 'MACD')}
-                    {osc('pmo', 'normalizedPmo', 'PMO')}
-                    {osc('ppo', 'normalizedPpo', 'PPO')}
-                    {osc('roc', 'normalizedRoc', 'ROC')}
-                    {osc('williamsR', 'normalizedWilliamsR', 'Williams %R')}
-                    {osc('stochastic', 'normalizedStochastic', 'Stochastic')}
-                    {osc('obv', 'normalizedObv', 'OBV')}
-
                     {!comparisonSymbol && visibility.signals && (
                         <>
                             <Scatter yAxisId="price" dataKey="buyMark" isAnimationActive={false} shape={(p: { cx?: number; cy?: number; payload?: ChartItem }) => <Triangle {...p} up fill={c('up')} stroke={c('surface')} big={p.payload?.idx === hoveredRow} />} />
@@ -348,6 +331,34 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                     )}
                 </ComposedChart>
             </ResponsiveContainer>
+        </div>
+
+            {panes.map((p, i) => {
+                const scale = paneScale(p);
+                const last = i === panes.length - 1;
+                return (
+                    <section key={p.key} aria-label={p.title} className="mt-1 border-t border-line pt-1.5">
+                        <p className="px-1 text-xs font-semibold text-ink-2">{p.title}</p>
+                        {/* Fixed heights: percentage heights inside flexible parents let charts collapse */}
+                        <div className={last ? 'h-[126px] sm:h-[146px]' : 'h-[96px] sm:h-[116px]'}>
+                            <ResponsiveContainer width="100%" height="100%">
+                                <ComposedChart data={chartData} syncId="mm-advanced" margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
+                                    <CartesianGrid vertical={false} stroke={c('line')} />
+                                    {xAxis(last)}
+                                    <YAxis orientation="right" domain={scale.domain} ticks={scale.ticks} tick={axisTick} axisLine={false} tickLine={false} width={64} tickFormatter={v => (p.compact ? fmt.compact(v) : fmt.number(v, scale.digits))} />
+                                    {/* The price chart's tooltip lists every value; here only the hover line follows along */}
+                                    <Tooltip content={() => null} cursor={{ stroke: c('ink-3'), strokeDasharray: '3 3' }} />
+                                    {p.levels.map(y => <ReferenceLine key={y} y={y} stroke={c('ink-3')} strokeDasharray="4 4" />)}
+                                    {p.histogram && <Bar dataKey={p.histogram} fill={c(SERIES_STYLE[p.key].color, 0.25)} isAnimationActive={false} />}
+                                    {p.lines.slice(1).map((get, j) => <Line key={j} type="monotone" dataKey={get} stroke={c('ink-3')} strokeWidth={1.5} dot={false} isAnimationActive={false} />)}
+                                    {/* Solid: the chips' dashes only tell lines apart on the shared price chart; here the pane's title names the line */}
+                                    <Line type="monotone" dataKey={p.lines[0]} stroke={c(SERIES_STYLE[p.key].color)} strokeWidth={2} dot={false} isAnimationActive={false} />
+                                </ComposedChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </section>
+                );
+            })}
         </div>
     );
 };

@@ -88,6 +88,8 @@ End of batch: show the user the new EN and EL strings, apply their corrections, 
 
 ## Session 5: fixes from critique #4 (decided 2026-11-08)
 
+**Status (2026-11-08): steps 1–5 done and committed; the user approved the Greek as written. Step 6 (polish + critique #5) follows.** Checks pass (tsc, eslint, `npm run check`, build) and `impeccable detect` shows 0 findings (the 7 advisories were cleared by adding the 11px glyph step and the 8px scrollbar radius to DESIGN.md). Choices made: the pooled-vs-cards explanation shows only when a pointing card's verdict differs, as a 13px footnote; Advanced panes live inside the chart card, synced to its zoom, with solid lines and one tooltip (on the price chart); PMO Method A adds no pane, and the unscaled `pmo.pmo` line is no longer drawn; `OscillatorPane.tsx` and `PMOPane.tsx` were deleted; "Show on chart" on unselected cards appears only on hover or keyboard focus; errors clear after 12s unless hovered or focused. Next: apply Greek corrections, commit, then step 6 (polish + critique #5).
+
 **Decisions by the user:** do both P1s in one session, read-card wording first, then everything else including the minor notes. New Greek text goes to the user for review before the commit. Full findings: `../.impeccable/critique/2026-11-08T17-06-14Z__financial-dashboard-src-app-tsx.md`.
 
 1. **`/impeccable clarify`**
