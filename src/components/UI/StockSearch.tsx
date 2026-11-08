@@ -243,16 +243,16 @@ export const StockSearch: React.FC<StockSearchProps> = ({ onSelectSymbol, isLoad
                                     </div>
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-baseline justify-between gap-2">
-                                            <span className="flex min-w-0 items-baseline gap-1.5">
-                                                <span className="font-bold text-ink">{result.symbol}</span>
-                                                {/* ETFs, ETNs and the like are not shares in one company; say so before it loads */}
-                                                {result.instrument_type && !isCommonStock(result) && (
-                                                    <span className="truncate rounded-full bg-surface-2 px-1.5 text-xs font-semibold text-ink-2">{result.instrument_type}</span>
-                                                )}
-                                            </span>
+                                            <span className="font-bold text-ink">{result.symbol}</span>
                                             <span className="shrink-0 text-xs text-ink-3">{result.exchange} · {result.country}</span>
                                         </div>
-                                        <div className="truncate text-sm text-ink-2">{result.instrument_name}</div>
+                                        <div className="flex items-baseline gap-1.5 text-sm text-ink-2">
+                                            {/* ETFs, ETNs and the like are not shares in one company; say so before it loads */}
+                                            {result.instrument_type && !isCommonStock(result) && (
+                                                <span className="shrink-0 rounded-full bg-surface-2 px-1.5 text-xs font-semibold">{result.instrument_type}</span>
+                                            )}
+                                            <span className="truncate">{result.instrument_name}</span>
+                                        </div>
                                     </div>
                                 </div>
                                 </Fragment>

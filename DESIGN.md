@@ -257,7 +257,7 @@ Overview is a two-column grid from 1280px (at 1024 the right column was too cram
 
 Signals is a single column of full-width cards; the read card's tally is capped at 420px so its cells stay tally-sized. The ten-day strip is five tiles per row on phones and ten from 640px; the records table collapses each row into a two-line grid on phones.
 
-Advanced runs toolbar → chart + feed → statistics → help at every width. The toolbar holds range, chart type, the Signals toggle beside its "Signals on chart" box, PMO method, Compare and Export; under it the 14 chips sit in labelled groups (Moving averages, Bands, Oscillators, Volume; 12px `ink-3` labels). The main chart card sits beside a 340px signal feed from 1024px. Each oscillator that is switched on gets its own pane inside the chart card, under the price (see Charts). Chart heights are fixed, never percentages of flexible parents.
+Advanced runs toolbar → chart + feed → statistics → help at every width. The toolbar holds range, chart type, the Signals toggle beside its "Signals on chart" box, PMO method, Compare and Export; under it the 14 chips sit in labelled groups (Moving averages, Bands, Oscillators, Volume; 12px `ink-3` labels, on their own line above the chips on phones). The main chart card sits beside a 340px signal feed from 1024px. Each oscillator that is switched on gets its own pane inside the chart card, under the price (see Charts). Chart heights are fixed, never percentages of flexible parents.
 
 Card padding is 20px, 24px from 640px; compact cards (indicator cards, stat tiles) use 14 to 16px. The header is a single row; on phones the search drops to its own full-width row and the wordmark hides below 420px.
 
@@ -326,7 +326,7 @@ Signals' signature row: one column per trading day, a 44px glyph disc whose fill
 - **Style:** 48px tall, 16px corners, 1px `line` stroke, `surface` fill, `ink-3` placeholder. Search shows a `/` key hint at the right from 640px.
 - **Focus:** border shifts to `accent`, plus the global focus ring.
 - **Error:** `down` text with a warning icon under the field, `aria-invalid` on the input.
-- **Search results:** US common stock first, then other US listings, then other exchanges below a hairline and a 12px `ink-3` note that they usually need a paid plan (`utils/listings.ts`). Anything that is not common stock (ETF, ETN…) carries its type as a small `surface-2` pill beside the symbol. The empty watchlist drawer embeds the same search when the stock on screen has no star (sample, CSV or none).
+- **Search results:** US common stock first, then other US listings, then other exchanges below a hairline and a 12px `ink-3` note that they usually need a paid plan (`utils/listings.ts`). Anything that is not common stock (ETF, ETN…) carries its type as a small `surface-2` pill at the start of the name line, where a long type ("Depositary Receipt") has room. The empty watchlist drawer embeds the same search when the stock on screen has no star (sample, CSV or none).
 
 ### Dialogs and Sheets
 Bottom sheets on phones (28px top corners only, anchored to the bottom), centred 28px cards from 640px; `surface` with the pop shadow over a 40% black scrim. Header: a 44px tinted icon disc, title and subtitle, close icon button. Entry: fade plus 24px rise over 200ms on `cubic-bezier(0.16, 1, 0.3, 1)`. The watchlist is a 360px right-hand drawer with the same scrim and shadow.
