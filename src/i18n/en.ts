@@ -33,6 +33,11 @@ export const en = {
         addToWatchlist: 'Add to watchlist',
         removeFromWatchlist: 'Remove from watchlist',
     },
+    markers: {
+        label: 'Signals on chart',
+        all: 'All',
+        capped: (shown: number, total: number) => `Latest ${shown} of ${total} signals shown`,
+    },
     tabs: { label: 'Views', overview: 'Overview', signals: 'Signals', advanced: 'Advanced' },
     search: {
         listLabel: 'Matching stocks',
@@ -145,7 +150,6 @@ export const en = {
         signalUp: 'Up signal',
         signalDown: 'Down signal',
         price: 'Price',
-        markersCapped: (shown: number, total: number) => `Latest ${shown} of ${total} signals shown`,
         chartSummary: (indicator: string, from: string, to: string, start: string, end: string, change: string, low: string, high: string, ups: number, downs: number) =>
             `Closing price from ${start} on ${from} to ${end} on ${to}, a change of ${change}. Lowest ${low}, highest ${high}. ${indicator}: ${ups} up and ${downs} down signals in this period.`,
     },

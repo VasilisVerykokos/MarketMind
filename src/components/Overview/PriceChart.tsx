@@ -7,7 +7,7 @@ import type { IndicatorData, SignalEvent } from '../../types';
 import type { CoreKey } from '../../utils/read';
 import { useI18n } from '../../i18n';
 import { useThemeColors } from '../../theme/useThemeColors';
-import { niceScale, spansYears, MAX_MARKERS } from '../../utils/chartScale';
+import { niceScale, spansYears, latestSignals } from '../../utils/chartScale';
 
 interface PriceChartProps {
     rows: IndicatorData[];
@@ -15,6 +15,8 @@ interface PriceChartProps {
     signals: SignalEvent[];
     selected: CoreKey;
     currency: string | null;
+    /** Latest signals to draw; null draws all. */
+    markerLimit: number | null;
 }
 
 interface ChartRow {
@@ -51,7 +53,7 @@ const Marker = ({ cx, cy, fill, stroke, up }: { cx?: number; cy?: number; fill: 
     return <path d={d} fill={fill} stroke={stroke} strokeWidth={1.5} strokeLinejoin="round" />;
 };
 
-export const PriceChart: React.FC<PriceChartProps> = ({ rows, signals, selected, currency }) => {
+export const PriceChart: React.FC<PriceChartProps> = ({ rows, signals, selected, currency, markerLimit }) => {
     const { t, fmt } = useI18n();
     const c = useThemeColors();
     const summaryId = useId();
@@ -69,8 +71,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows, signals, selected,
         }
         const pad = (max - min || max || 1) * 0.035;
         const byIndex = new Map<number, SignalEvent['type'][]>();
-        const drawn = signals.length > MAX_MARKERS ? [...signals].sort((a, b) => a.index - b.index).slice(-MAX_MARKERS) : signals;
-        for (const s of drawn) byIndex.set(s.index, [...(byIndex.get(s.index) ?? []), s.type]);
+        for (const s of latestSignals(signals, markerLimit)) byIndex.set(s.index, [...(byIndex.get(s.index) ?? []), s.type]);
 
         const data: ChartRow[] = rows.map((r, i) => {
             const types = byIndex.get(i) ?? [];
@@ -96,7 +97,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows, signals, selected,
             };
         });
         return { data, scale: niceScale(min - pad, max + pad) };
-    }, [rows, signals, selected]);
+    }, [rows, signals, selected, markerLimit]);
     const domain = scale.domain;
     const longAxis = spansYears(rows);
 

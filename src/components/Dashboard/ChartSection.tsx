@@ -8,7 +8,7 @@ import type { IndicatorData, ChartVisibility, SignalEvent } from '../../types';
 import { useI18n } from '../../i18n';
 import { useThemeColors } from '../../theme/useThemeColors';
 import { SERIES_STYLE } from './seriesStyle';
-import { niceScale, spansYears } from '../../utils/chartScale';
+import { niceScale, spansYears, latestSignals } from '../../utils/chartScale';
 
 interface ChartSectionProps {
     data: IndicatorData[];
@@ -22,6 +22,8 @@ interface ChartSectionProps {
     selectedSignal?: SignalEvent | null;
     pmoMethod?: 'A' | 'B';
     currency?: string | null;
+    /** Latest signals to draw; null draws all. */
+    markerLimit: number | null;
 }
 
 interface ChartItem extends IndicatorData {
@@ -74,6 +76,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
     selectedSignal,
     pmoMethod = 'A',
     currency = null,
+    markerLimit,
 }) => {
     const { t, fmt, reason } = useI18n();
     const c = useThemeColors();
@@ -100,10 +103,12 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
         return data.slice(zoomRange.start, zoomRange.end + 1).map((d, i) => ({ d, i: zoomRange.start + i }));
     }, [data, zoomRange]);
 
-    const visibleSignals = useMemo(() => {
-        if (!zoomRange || comparisonSymbol || !visibility.signals) return [];
-        return signals.filter(s => s.index >= zoomRange.start && s.index <= zoomRange.end && visibility[s.indicator]);
-    }, [signals, zoomRange, comparisonSymbol, visibility]);
+    // Of the signals in view, only the latest `markerLimit` are drawn (zooming in shows more of them)
+    const { visibleSignals, inView } = useMemo(() => {
+        if (!zoomRange || comparisonSymbol || !visibility.signals) return { visibleSignals: [], inView: 0 };
+        const all = signals.filter(s => s.index >= zoomRange.start && s.index <= zoomRange.end && visibility[s.indicator]);
+        return { visibleSignals: latestSignals(all, markerLimit), inView: all.length };
+    }, [signals, zoomRange, comparisonSymbol, visibility, markerLimit]);
 
     const chartData = useMemo<ChartItem[]>(() => {
         const rows = visibleRawData.map(v => v.d);
@@ -191,6 +196,10 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                 ))}
                 <span className="ml-1.5 text-xs font-semibold text-ink-3">{zoomPercent}%<span className="sr-only"> {t.advanced.zoomShare}</span></span>
             </div>
+
+            {visibleSignals.length < inView && (
+                <p className="absolute right-3 top-3 z-20 text-xs font-semibold text-ink-3">{t.markers.capped(visibleSignals.length, inView)}</p>
+            )}
 
             {selectedSignal && (
                 <div className="absolute bottom-10 left-2 z-20 max-w-[280px] rounded-xl bg-surface px-3 py-2 text-sm shadow-pop" role="status">

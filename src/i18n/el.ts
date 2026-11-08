@@ -33,6 +33,11 @@ export const el: Dict = {
         addToWatchlist: 'Προσθήκη στη λίστα παρακολούθησης',
         removeFromWatchlist: 'Αφαίρεση από τη λίστα παρακολούθησης',
     },
+    markers: {
+        label: 'Σήματα στο γράφημα',
+        all: 'Όλα',
+        capped: (shown: number, total: number) => `Εμφανίζονται τα ${shown} πιο πρόσφατα από ${total} σήματα`,
+    },
     tabs: { label: 'Προβολές', overview: 'Επισκόπηση', signals: 'Σήματα', advanced: 'Για προχωρημένους' },
     search: {
         listLabel: 'Μετοχές που ταιριάζουν',
@@ -144,7 +149,6 @@ export const el: Dict = {
         signalUp: 'Ανοδικό σήμα',
         signalDown: 'Καθοδικό σήμα',
         price: 'Τιμή',
-        markersCapped: (shown: number, total: number) => `Εμφανίζονται τα ${shown} πιο πρόσφατα από ${total} σήματα`,
         chartSummary: (indicator: string, from: string, to: string, start: string, end: string, change: string, low: string, high: string, ups: number, downs: number) =>
             `Τιμή κλεισίματος από ${start} στις ${from} έως ${end} στις ${to}, μεταβολή ${change}. Χαμηλότερη ${low}, υψηλότερη ${high}. ${indicator}: ${ups} ανοδικά και ${downs} καθοδικά σήματα σε αυτό το διάστημα.`,
     },

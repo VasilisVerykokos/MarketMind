@@ -329,7 +329,7 @@ A sticky header, `surface` at 95% (85% where backdrop blur is supported) with a 
 ### Charts
 - **Price:** `ink` line at 2px over a vertical ink gradient (12% to 0); the active dot is a 4px ink circle ringed in `surface`.
 - **Indicator overlays:** the selected indicator's family hue at 2px; Bollinger's middle band at 1px dashed `4 4`.
-- **Markers:** ▲ / ▼ triangles in `up` / `down` with a 1.5px `surface` stroke, anchored just below the bar's low (up) or above its high (down), drawn as one scatter layer. Overview draws only the latest 40 and says so beside the legend.
+- **Markers:** ▲ / ▼ triangles in `up` / `down` with a 1.5px `surface` stroke, anchored just below the bar's low (up) or above its high (down), drawn as one scatter layer. Both charts draw the latest 40 by default; a "Signals on chart" box (a number, or All) sets it and a caption says when markers are hidden.
 - **Sub-pane:** oscillators (RSI, Stochastic, MACD, OBV) get their own synced pane at real scale with dashed `ink-3` reference lines (30/70, 20/80, zero); MACD's histogram is `trend` at 25%.
 - **Axes:** price axis on the right, 60px wide, round-number ticks from a 1 / 2 / 2.5 / 5 × 10ⁿ ladder; dates gain the year once the range spans more than about 300 days; 12px `ink-3` ticks, no axis or tick lines, horizontal `line` grid only.
 - **Heights:** fixed panes, 280/400px alone or 220/290px with a 130/150px sub-pane (phone/desktop).

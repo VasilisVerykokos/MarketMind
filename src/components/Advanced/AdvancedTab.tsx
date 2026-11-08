@@ -9,6 +9,7 @@ import { PMOPane } from '../Dashboard/PMOPane';
 import { ChartLegend } from '../UI/ChartLegend';
 import { ChartModeToggle } from '../UI/ChartModeToggle';
 import { ExportButton } from '../UI/ExportButton';
+import { MarkerLimit } from '../UI/MarkerLimit';
 import { RangePills } from '../UI/RangePills';
 import { AdvancedHelp } from './AdvancedHelp';
 import { useI18n } from '../../i18n';
@@ -35,6 +36,8 @@ interface AdvancedTabProps {
     onHoverSignal: (i: number | null) => void;
     onError: (message: string) => void;
     exportName: string;
+    markerLimit: number | null;
+    onMarkerLimit: (value: number | null) => void;
 }
 
 const pill = (on: boolean) =>
@@ -49,6 +52,7 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
             <div className="flex flex-wrap items-center gap-2">
                 <RangePills rows={p.allRows} value={p.range} onChange={p.onRangeChange} />
                 <ChartModeToggle mode={p.chartMode} onModeChange={p.onChartMode} />
+                <MarkerLimit value={p.markerLimit} onChange={p.onMarkerLimit} />
                 {p.visibility.pmo && (
                     <div className="inline-flex items-center gap-1 rounded-full bg-surface-2 p-1" role="group" aria-labelledby="pmo-method-label">
                         <span id="pmo-method-label" className="px-2 text-[13px] font-semibold text-ink-3">{t.advanced.pmoMethod}</span>
@@ -90,6 +94,7 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
                         selectedSignal={p.selectedSignal}
                         pmoMethod={p.pmoMethod}
                         currency={p.currency}
+                        markerLimit={p.markerLimit}
                     />
                 </div>
                 <div className="h-[420px] lg:h-[540px]">

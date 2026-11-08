@@ -14,6 +14,7 @@ import { AdvancedTab } from './components/Advanced/AdvancedTab';
 import { parseCSV } from './utils/csvParser';
 import { analyze } from './utils/analysis';
 import { CORE, readAt, trackRecord, type CoreKey, type TrackRecord } from './utils/read';
+import { DEFAULT_MARKER_LIMIT, MAX_MARKER_LIMIT } from './utils/chartScale';
 import { sliceByRange, rangeAvailable, RANGE_KEYS, type RangeKey } from './utils/dateRange';
 import { getTimeSeries, convertToStockData, getApiKey, setApiKey, ApiError, listingKey, parseListing } from './services/twelveDataApi';
 import { useI18n } from './i18n';
@@ -28,6 +29,7 @@ const API_KEY_STORAGE = 'twelveDataApiKey';
 const SAMPLE_FILE = 'sample-stock.csv';
 // An imported file can't be re-read after a reload, so its text is kept for this tab only (sessionStorage)
 const IMPORT_STORAGE = 'mm-imported-file';
+const MARKER_STORAGE = 'mm-marker-limit';
 
 interface Source {
   data: StockData[];
@@ -82,6 +84,20 @@ function App() {
   const [selectedCore, setSelectedCore] = useState<CoreKey>(initialUrl.indicator);
   const [selectedSignal, setSelectedSignal] = useState<SignalEvent | null>(null);
   const [hoveredSignalIndex, setHoveredSignalIndex] = useState<number | null>(null);
+  // How many signal markers the charts draw (null = all); a preference, so it is kept in this browser
+  const [markerLimit, setMarkerLimit] = useState<number | null>(() => {
+    try {
+      const saved = localStorage.getItem(MARKER_STORAGE);
+      if (saved === 'all') return null;
+      const n = Number(saved);
+      return Number.isInteger(n) && n >= 1 && n <= MAX_MARKER_LIMIT ? n : DEFAULT_MARKER_LIMIT;
+    } catch {
+      return DEFAULT_MARKER_LIMIT;
+    }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(MARKER_STORAGE, markerLimit === null ? 'all' : String(markerLimit)); } catch { /* preference just will not persist */ }
+  }, [markerLimit]);
   const [chartMode, setChartMode] = useState<'line' | 'candlestick'>('line');
   const [pmoMethod, setPmoMethod] = useState<'A' | 'B'>('A');
   const [visibility, setVisibility] = useState<ChartVisibility>({
@@ -433,6 +449,8 @@ function App() {
                     selected={selectedCore}
                     onSelect={setSelectedCore}
                     onOpenSignals={openSignals}
+                    markerLimit={markerLimit}
+                    onMarkerLimit={setMarkerLimit}
                   />
                 )}
                 {tab === 'signals' && (
@@ -471,6 +489,8 @@ function App() {
                     onHoverSignal={setHoveredSignalIndex}
                     onError={message => showError(() => message)}
                     exportName={currentKey ?? (isSample ? 'sample' : displayName)}
+                    markerLimit={markerLimit}
+                    onMarkerLimit={setMarkerLimit}
                   />
                 )}
               </div>

@@ -17,8 +17,13 @@ export function niceScale(min: number, max: number, count = 6): { domain: [numbe
     return { domain: [lo, hi], ticks, digits };
 }
 
-/** Signal markers drawn on the Overview chart; past this they merge into a flood, so only the latest are drawn. */
-export const MAX_MARKERS = 40;
+/** Signal markers the charts draw by default; past this they merge into a flood. The visitor can change it. */
+export const DEFAULT_MARKER_LIMIT = 40;
+export const MAX_MARKER_LIMIT = 9999;
+
+/** The latest `limit` signals by bar (all of them when `limit` is null). */
+export const latestSignals = <T extends { index: number }>(signals: T[], limit: number | null): T[] =>
+    limit === null || signals.length <= limit ? signals : [...signals].sort((a, b) => a.index - b.index).slice(-limit);
 
 /** Whether a date axis spans long enough that tick labels need the year. */
 export const spansYears = (rows: ReadonlyArray<{ date: string }>) =>
