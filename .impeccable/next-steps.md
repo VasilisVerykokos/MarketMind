@@ -88,7 +88,7 @@ End of batch: show the user the new EN and EL strings, apply their corrections, 
 
 ## Session 5: fixes from critique #4 (decided 2026-11-08)
 
-**Status (2026-11-08): steps 1–5 done and committed; the user approved the Greek as written. Step 6 (polish + critique #5) follows.** Checks pass (tsc, eslint, `npm run check`, build) and `impeccable detect` shows 0 findings (the 7 advisories were cleared by adding the 11px glyph step and the 8px scrollbar radius to DESIGN.md). Choices made: the pooled-vs-cards explanation shows only when a pointing card's verdict differs, as a 13px footnote; Advanced panes live inside the chart card, synced to its zoom, with solid lines and one tooltip (on the price chart); PMO Method A adds no pane, and the unscaled `pmo.pmo` line is no longer drawn; `OscillatorPane.tsx` and `PMOPane.tsx` were deleted; "Show on chart" on unselected cards appears only on hover or keyboard focus; errors clear after 12s unless hovered or focused. Next: apply Greek corrections, commit, then step 6 (polish + critique #5).
+**Status (2026-11-08): done.** Steps 1–5 committed as 149014f (the user approved the Greek as written); polish committed as a627541. Critique #5 scored 28/40 (trend 16 → 27 → 29 → 29 → 28): old issues fixed, new ones found. Report: `../.impeccable/critique/2026-11-08T18-53-43Z__financial-dashboard-src-app-tsx.md`. Checks pass (tsc, eslint, `npm run check`, build) and `impeccable detect` shows 0 findings (the 7 advisories were cleared by adding the 11px glyph step and the 8px scrollbar radius to DESIGN.md). Choices made: the pooled-vs-cards explanation shows only when a pointing card's verdict differs, as a 13px footnote; Advanced panes live inside the chart card, synced to its zoom, with solid lines and one tooltip (on the price chart); PMO Method A adds no pane, and the unscaled `pmo.pmo` line is no longer drawn; `OscillatorPane.tsx` and `PMOPane.tsx` were deleted; "Show on chart" on unselected cards appears only on hover or keyboard focus; errors clear after 12s unless hovered or focused. Next: apply Greek corrections, commit, then step 6 (polish + critique #5).
 
 **Decisions by the user:** do both P1s in one session, read-card wording first, then everything else including the minor notes. New Greek text goes to the user for review before the commit. Full findings: `../.impeccable/critique/2026-11-08T17-06-14Z__financial-dashboard-src-app-tsx.md`.
 
@@ -109,6 +109,25 @@ End of batch: show the user the new EN and EL strings, apply their corrections, 
    - Optionally, document the 11px glyph size and the scrollbar radius in DESIGN.md. They are the detector's 7 advisories.
 6. Finish with **`/impeccable polish`**, then **`/impeccable critique`**.
 
+## Session 6: fixes from critique #5 (decided 2026-11-08)
+
+**Status: not started.** Full findings: `../.impeccable/critique/2026-11-08T18-53-43Z__financial-dashboard-src-app-tsx.md`.
+
+**Decisions by the user:** fix all five priority issues in one session. The headline now **leads with evidence**: the first line says how much today's indicators tell you on this stock, and the count ("5 of 6 indicators point down") becomes the second line. This replaces Batch 1's "count, then evidence", so update PRODUCT.md's headline rule too. New Greek text goes to the user for review before the commit.
+
+1. **`/impeccable clarify`** (P1): the read headline (`ReadCard.tsx:52-66`, `en.ts`/`el.ts` `read.*`).
+   - Line 1 is the evidence, in neutral ink rather than red or green, e.g. "Today's indicators don't tell you much about AAPL" for weak evidence, or "Today's indicators have some support on AAPL" when the pooled verdict is better. Line 2 is the count with its ▲/▼ glyph, in smaller type.
+   - Cut the evidence paragraph to one plain sentence. On a mixed read, drop the pooled sentence.
+   - Move the pooled numbers and the "pooled vs cards" footnote to the Signals tab.
+   - Keep the lean/mixed/quiet logic in `src/utils/read.ts` and update `scripts/check-read.ts` if any helper changes.
+   - Also: say what "worse than usual" does *not* mean (not "do the opposite"), in the track-record FAQ answer.
+2. **`/impeccable layout`** (P2): on Advanced at desktop width, order the page as toolbar → chart + feed → statistics → help (`AdvancedTab.tsx:77-80`). Group the 14 chips by family using `UI/indicatorGroups.ts`. Move the "Signals" toggle next to "Signals on chart". Fix the heading jump: Advanced goes from h1 to h3 (`AdvancedHelp.tsx:31`, `SignalPanel.tsx:40`); use h2.
+3. **`/impeccable onboard`** (P2): the empty watchlist tells sample and CSV users to "tap the star", but those stocks have no star (`App.tsx:396`). In `WatchlistSidebar.tsx:127-132`, when the current stock is not a live listing, say "Search a real stock to add it" and put a `StockSearch` inside the drawer.
+4. **`/impeccable adapt`** (P2): phone Overview draws every marker of the selected indicator (`PriceChart.tsx:54`). Below 640px, draw the latest ~20 with a "Latest 20 of 61 shown" caption, reusing `latestSignals` from `utils/chartScale.ts`.
+5. **`/impeccable harden`** (P3): search results (`twelveDataApi.ts:124-131`, `StockSearch.tsx:239`). Rank US common stock first, show `instrument_type` as a small tag (ETF, ETN), and group other exchanges below. Test with the free plan's limits in mind (about 9 seconds between live calls).
+6. **Minor notes:** strip day counts leave out neutrals (show "2▲ 3▼ 1◆" or similar); Greek API-key placeholder is cut off; Greek card records leave "σήματα" alone on a line (non-breaking space); "Δεν είναι backtest" needs a Greek explanation; the open FAQ's rotated + reads as ×; price range uses a hyphen instead of an en dash; about 150px of dead space above the desktop hero.
+7. Finish with **`/impeccable polish`**, then **`/impeccable critique`**.
+
 ## Working notes
 
 - **Never open or print `.env`.** It holds the user's Twelve Data key. Git ignores it. The app reads the key through `VITE_TWELVE_DATA_API_KEY`.
@@ -125,7 +144,7 @@ End of batch: show the user the new EN and EL strings, apply their corrections, 
 - **Checks before every commit:** `npx tsc -b`, `npx eslint src scripts`, `npm run check`, and `impeccable detect --json src index.html`. All four are clean as of commit 5af6ba8, and `npm run build` works.
 - **Commit trailer:** `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - **Commit messages:** write them to a file and use `git commit -F <file>`. PowerShell mangles quotes in inline `-m` messages.
-- **Branch:** `critique-fixes`, 6 commits ahead of `main`, not pushed. Merge or push only when the user asks.
+- **Branch:** `critique-fixes`, 20 commits ahead of `main` as of the Session 6 plan, not pushed. Merge or push only when the user asks.
 - **Leave out of commits:** `.impeccable/review/` holds untracked review screenshots from the rebuild.
 
 ## Known gotchas
