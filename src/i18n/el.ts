@@ -99,8 +99,8 @@ export const el: Dict = {
         sma: { name: 'SMA 20', full: 'Κινητός μέσος όρος 20 ημερών' },
         macd: { name: 'MACD', full: 'Σύγκλιση-απόκλιση κινητών μέσων όρων' },
         rsi: { name: 'RSI 14', full: 'Δείκτης σχετικής ισχύος' },
-        stochastic: { name: 'Stochastic', full: 'Ταλαντωτής Stochastic (14, 3)' },
-        bollinger: { name: 'Bollinger', full: 'Ζώνες Bollinger (20, 2)' },
+        stochastic: { name: 'Stochastic', full: 'Ταλαντωτής Stochastic (14, 3)' },
+        bollinger: { name: 'Bollinger', full: 'Ζώνες Bollinger (20, 2)' },
         obv: { name: 'OBV', full: 'Όγκος ισορροπίας (On-balance volume)' },
     },
     why: {

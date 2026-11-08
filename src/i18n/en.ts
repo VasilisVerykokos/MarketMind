@@ -100,8 +100,8 @@ export const en = {
         sma: { name: 'SMA 20', full: '20-day moving average' },
         macd: { name: 'MACD', full: 'Moving average convergence divergence' },
         rsi: { name: 'RSI 14', full: 'Relative strength index' },
-        stochastic: { name: 'Stochastic', full: 'Stochastic oscillator (14, 3)' },
-        bollinger: { name: 'Bollinger', full: 'Bollinger Bands (20, 2)' },
+        stochastic: { name: 'Stochastic', full: 'Stochastic oscillator (14, 3)' },
+        bollinger: { name: 'Bollinger', full: 'Bollinger Bands (20, 2)' },
         obv: { name: 'OBV', full: 'On-balance volume' },
     },
     why: {

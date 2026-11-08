@@ -103,9 +103,10 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect, onTrySampl
                             e.target.value = ''; // allow choosing the same file again after an error
                         }}
                     />
-                    <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-ink-2">
-                        <Upload size={16} aria-hidden="true" className="mr-0.5 text-ink-3" />
-                        {t.empty.csvPrompt}
+                    {/* Inline flow, not flex: the sentence wraps word by word instead of dropping whole pieces to a new line */}
+                    <p className="text-sm text-ink-2">
+                        <Upload size={16} aria-hidden="true" className="mr-1.5 inline align-[-3px] text-ink-3" />
+                        {t.empty.csvPrompt}{' '}
                         <button
                             type="button"
                             onClick={e => { e.stopPropagation(); inputRef.current?.click(); }}
@@ -113,7 +114,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect, onTrySampl
                         >
                             {t.empty.choose}
                         </button>
-                        <span className="hidden [@media(hover:hover)_and_(pointer:fine)]:inline">{t.empty.dropInline}</span>
+                        <span className="hidden [@media(hover:hover)_and_(pointer:fine)]:inline"> {t.empty.dropInline}</span>
                     </p>
                     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-3">
                         {t.empty.features.map(f => (
