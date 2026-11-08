@@ -17,6 +17,9 @@ export function niceScale(min: number, max: number, count = 6): { domain: [numbe
     return { domain: [lo, hi], ticks, digits };
 }
 
+/** Signal markers drawn on the Overview chart; past this they merge into a flood, so only the latest are drawn. */
+export const MAX_MARKERS = 40;
+
 /** Whether a date axis spans long enough that tick labels need the year. */
 export const spansYears = (rows: ReadonlyArray<{ date: string }>) =>
     rows.length > 1 && new Date(rows[rows.length - 1].date).getTime() - new Date(rows[0].date).getTime() > 300 * 24 * 60 * 60 * 1000;

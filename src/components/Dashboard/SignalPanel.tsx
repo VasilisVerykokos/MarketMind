@@ -25,6 +25,16 @@ export const SignalPanel: React.FC<SignalPanelProps> = ({
 
     return (
         <aside className="flex h-full flex-col overflow-hidden rounded-card bg-surface shadow-card" aria-labelledby="signal-feed-title">
+            {/* The feed can hold 100+ buttons; keyboard users jump past it */}
+            {recentSignals.length > 0 && (
+                <button
+                    type="button"
+                    onClick={() => document.getElementById('signal-feed-end')?.focus()}
+                    className="sr-only px-4 py-2 text-left text-sm font-semibold text-accent-ink focus:not-sr-only"
+                >
+                    {t.advanced.skipFeed}
+                </button>
+            )}
             <div className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3.5">
                 <div>
                     <h3 id="signal-feed-title" className="text-sm font-bold text-ink">{t.advanced.feedTitle}</h3>
@@ -80,6 +90,7 @@ export const SignalPanel: React.FC<SignalPanelProps> = ({
                     <p className="px-4 py-8 text-center text-sm text-ink-3">{t.advanced.feedEmpty}</p>
                 )}
             </div>
+            <p id="signal-feed-end" tabIndex={-1} className="sr-only">{t.advanced.feedEnd}</p>
         </aside>
     );
 };

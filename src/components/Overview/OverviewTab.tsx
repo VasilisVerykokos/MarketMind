@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { Star, RefreshCw } from 'lucide-react';
 import type { IndicatorData, SignalEvent } from '../../types';
 import { CORE, RECORD_HORIZON, type CoreKey, type Read, type TrackRecord } from '../../utils/read';
@@ -9,6 +9,7 @@ import { ReadCard } from './ReadCard';
 import { IndicatorCard } from './IndicatorCard';
 import { FAMILY_DOT } from '../familyStyle';
 import { describeIndicator } from './describe';
+import { MAX_MARKERS } from '../../utils/chartScale';
 import { useI18n } from '../../i18n';
 
 export interface StockIdentity {
@@ -60,6 +61,18 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     const changeTone = (v: number) => (v > 0 ? 'text-up' : v < 0 ? 'text-down' : 'text-ink-2');
     const changeGlyph = (v: number) => (v > 0 ? '▲' : v < 0 ? '▼' : '◆');
     const selectedFamily = CORE.find(c => c.key === selected)!.family;
+
+    // Below 1024px the chart sits above the cards, so a tap on a card would change something off-screen.
+    const chartRef = useRef<HTMLElement>(null);
+    const selectIndicator = (key: CoreKey) => {
+        onSelect(key);
+        const chart = chartRef.current;
+        if (!chart || window.matchMedia('(min-width: 1024px)').matches) return;
+        const { top, bottom } = chart.getBoundingClientRect();
+        if (top >= 72 && bottom <= window.innerHeight) return; // already fully in view
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        chart.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    };
 
     return (
         <div className="grid gap-4 [grid-template-areas:'price''read''chart''cards'] lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:gap-5 lg:[grid-template-areas:'price_read''chart_cards']">
@@ -142,7 +155,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             </div>
 
             {/* Sticky on desktop so the chart stays in view while the indicator cards beside it scroll */}
-            <section aria-label={t.overview.chartLabel(t.indicators[selected].name)} className="rounded-card bg-surface p-4 shadow-card [grid-area:chart] sm:p-5 lg:sticky lg:top-24 lg:self-start">
+            <section ref={chartRef} aria-label={t.overview.chartLabel(t.indicators[selected].name)} className="scroll-mt-32 rounded-card bg-surface p-4 shadow-card [grid-area:chart] sm:p-5 lg:sticky lg:top-24 lg:self-start">
                 <div className="mb-4">
                     <RangePills rows={rows} value={range} onChange={onRangeChange} />
                 </div>
@@ -151,6 +164,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                     <span className="flex items-center gap-1.5"><span aria-hidden="true" className={`h-0.5 w-4 rounded ${FAMILY_DOT[selectedFamily]}`} />{t.indicators[selected].name}</span>
                     <span className="flex items-center gap-1"><span aria-hidden="true" className="text-up">▲</span>{t.overview.signalUp}</span>
                     <span className="flex items-center gap-1"><span aria-hidden="true" className="text-down">▼</span>{t.overview.signalDown}</span>
+                    {chartSignals.length > MAX_MARKERS && <span className="text-ink-3">{t.overview.markersCapped(MAX_MARKERS, chartSignals.length)}</span>}
                 </div>
                 <PriceChart rows={visible} signals={chartSignals} selected={selected} currency={stock.currency} />
             </section>
@@ -170,7 +184,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                             why={describeIndicator(t, fmt.number, read.stances[i], last)}
                             record={records[key]}
                             selected={selected === key}
-                            onSelect={() => onSelect(key)}
+                            onSelect={() => selectIndicator(key)}
                         />
                     ))}
                 </div>

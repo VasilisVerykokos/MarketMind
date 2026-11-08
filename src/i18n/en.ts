@@ -145,6 +145,9 @@ export const en = {
         signalUp: 'Up signal',
         signalDown: 'Down signal',
         price: 'Price',
+        markersCapped: (shown: number, total: number) => `Latest ${shown} of ${total} signals shown`,
+        chartSummary: (indicator: string, from: string, to: string, start: string, end: string, change: string, low: string, high: string, ups: number, downs: number) =>
+            `Closing price from ${start} on ${from} to ${end} on ${to}, a change of ${change}. Lowest ${low}, highest ${high}. ${indicator}: ${ups} up and ${downs} down signals in this period.`,
     },
     signals: {
         stripHeading: 'The read over the last 10 trading days',
@@ -263,6 +266,9 @@ export const en = {
     },
     advanced: {
         intro: 'All 13 indicators, the signal feed and the full statistics. Built for people who already know these tools.',
+        helpTitle: 'What do these mean?',
+        helpIndicators: 'Indicators',
+        helpStats: 'Statistics',
         indicatorsLabel: 'Chart indicators',
         groups: { ma: 'Moving averages', bands: 'Bands', osc: 'Oscillators', other: 'Other' },
         legend: {
@@ -298,6 +304,8 @@ export const en = {
         zoomShare: 'of the range in view',
         feedTitle: 'Signal feed',
         feedHint: 'Select a signal to mark it on the chart',
+        skipFeed: 'Skip the signal list',
+        feedEnd: 'End of the signal list',
         feedCount: (n: number) => `${n} ${n === 1 ? 'signal' : 'signals'}`,
         feedEmpty: 'No signals from the indicators you have on in this range. Turn on another indicator, or widen the date range.',
         buy: 'Up signal',

@@ -9,6 +9,8 @@ interface ExportButtonProps {
     /** Signals from the indicators currently on; written to the CSV's Signals column. */
     signals: SignalEvent[];
     onError: (message: string) => void;
+    /** Listing or file the data came from; leads the file names so downloads from different stocks don't collide. */
+    name: string;
 }
 
 // Quote a CSV cell when it contains a delimiter, quote or line break
@@ -28,9 +30,11 @@ const download = (href: string, filename: string) => {
     document.body.removeChild(link);
 };
 
-export const ExportButton: React.FC<ExportButtonProps> = ({ data, signals, onError }) => {
+export const ExportButton: React.FC<ExportButtonProps> = ({ data, signals, onError, name }) => {
     const { t } = useI18n();
     const [isOpen, setIsOpen] = useState(false);
+    // Letters and digits only, so ":" in "SAP:XETR" or spaces in a file name can't break the download name
+    const base = name.replace(/[^\p{L}\p{N}.-]+/gu, '_').replace(/^_+|_+$/g, '') || 'stock';
 
     const signalsByIndex = useMemo(() => {
         const map = new Map<number, string[]>();
@@ -81,7 +85,7 @@ export const ExportButton: React.FC<ExportButtonProps> = ({ data, signals, onErr
 
         const csvContent = [headers, ...rows].map(row => row.map(csvCell).join(',')).join('\n');
         const url = URL.createObjectURL(new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }));
-        download(url, `stock_analysis_${today()}.csv`);
+        download(url, `${base}_analysis_${today()}.csv`);
         URL.revokeObjectURL(url);
     };
 
@@ -99,7 +103,7 @@ export const ExportButton: React.FC<ExportButtonProps> = ({ data, signals, onErr
                 backgroundColor: getComputedStyle(document.body).backgroundColor,
                 scale: 2,
             });
-            download(canvas.toDataURL('image/png'), `chart_${today()}.png`);
+            download(canvas.toDataURL('image/png'), `${base}_chart_${today()}.png`);
         } catch (error) {
             console.error('Failed to export PNG:', error);
             onError(t.errors.exportFailed);
@@ -140,7 +144,7 @@ export const ExportButton: React.FC<ExportButtonProps> = ({ data, signals, onErr
                         transition={{ duration: 0.15 }}
                     >
                         <button type="button" autoFocus className={item} onClick={exportToCSV}>
-                            <FileSpreadsheet size={18} className="text-up" aria-hidden="true" />
+                            <FileSpreadsheet size={18} className="text-ink-2" aria-hidden="true" />
                             <span>
                                 <span className="block font-semibold">{t.export.csv}</span>
                                 <span className="block text-xs text-ink-3">{t.export.csvHint}</span>

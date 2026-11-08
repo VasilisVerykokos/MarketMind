@@ -34,6 +34,8 @@ End of batch: show the user the new EN and EL strings, apply their corrections, 
 
 ## Batch 2: mechanics (steps 3, 5, 6)
 
+**Status: done.** Committed on `critique-fixes`. The new Greek strings are listed in the Batch 2 hand-over for the user's review.
+
 3. **`/impeccable adapt`**
    - On screens narrower than 1024px, scroll the chart into view when an indicator card is selected.
    - Greek on phone: the tab list overflows (367px of content in 358px) and "Μεταβλητότητα" runs into the badge.

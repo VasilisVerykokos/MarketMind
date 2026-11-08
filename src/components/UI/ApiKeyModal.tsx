@@ -40,7 +40,8 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onSav
         try {
             await validateApiKey(trimmed);
             setApiKey(trimmed);
-            localStorage.setItem(STORAGE_KEY, trimmed);
+            // Blocked storage (private mode) must not turn a valid key into an error: it just lasts until the tab closes
+            try { localStorage.setItem(STORAGE_KEY, trimmed); } catch { /* not persisted */ }
             onSave(trimmed);
             onClose();
         } catch (err) {

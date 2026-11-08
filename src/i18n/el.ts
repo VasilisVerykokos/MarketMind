@@ -144,6 +144,9 @@ export const el: Dict = {
         signalUp: 'Ανοδικό σήμα',
         signalDown: 'Καθοδικό σήμα',
         price: 'Τιμή',
+        markersCapped: (shown: number, total: number) => `Εμφανίζονται τα ${shown} πιο πρόσφατα από ${total} σήματα`,
+        chartSummary: (indicator: string, from: string, to: string, start: string, end: string, change: string, low: string, high: string, ups: number, downs: number) =>
+            `Τιμή κλεισίματος από ${start} στις ${from} έως ${end} στις ${to}, μεταβολή ${change}. Χαμηλότερη ${low}, υψηλότερη ${high}. ${indicator}: ${ups} ανοδικά και ${downs} καθοδικά σήματα σε αυτό το διάστημα.`,
     },
     signals: {
         stripHeading: 'Η εικόνα τις τελευταίες 10 ημέρες συναλλαγών',
@@ -262,6 +265,9 @@ export const el: Dict = {
     },
     advanced: {
         intro: 'Και οι 13 δείκτες, η ροή σημάτων και όλα τα στατιστικά. Για όσους γνωρίζουν ήδη αυτά τα εργαλεία.',
+        helpTitle: 'Τι σημαίνουν αυτά;',
+        helpIndicators: 'Δείκτες',
+        helpStats: 'Στατιστικά',
         indicatorsLabel: 'Δείκτες γραφήματος',
         groups: { ma: 'Κινητοί μέσοι όροι', bands: 'Ζώνες', osc: 'Ταλαντωτές', other: 'Άλλα' },
         legend: {
@@ -297,6 +303,8 @@ export const el: Dict = {
         zoomShare: 'του διαστήματος σε προβολή',
         feedTitle: 'Ροή σημάτων',
         feedHint: 'Επιλέξτε ένα σήμα για να σημειωθεί στο γράφημα',
+        skipFeed: 'Παράλειψη της λίστας σημάτων',
+        feedEnd: 'Τέλος της λίστας σημάτων',
         feedCount: (n: number) => `${n} ${n === 1 ? 'σήμα' : 'σήματα'}`,
         feedEmpty: 'Κανένα σήμα από τους ενεργούς δείκτες σε αυτό το διάστημα. Ενεργοποιήστε άλλον δείκτη ή μεγαλώστε το διάστημα.',
         buy: 'Ανοδικό σήμα',

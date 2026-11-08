@@ -156,7 +156,7 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                 {item.q}
                                 <Plus size={18} aria-hidden="true" className="shrink-0 text-ink-3 transition-transform group-open:rotate-45" />
                             </summary>
-                            <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-ink-2">{item.a}</p>
+                            <p className="mt-2 max-w-[70ch] text-[15px] leading-relaxed text-ink-2">{item.a}</p>
                         </details>
                     ))}
                 </div>

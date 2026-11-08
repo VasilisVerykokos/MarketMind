@@ -28,11 +28,11 @@ export const TabBar: React.FC<{ value: TabKey; onChange: (key: TabKey) => void }
                         type="button"
                         role="tab"
                         aria-selected={active}
-                        aria-controls={panelId(key)}
+                        aria-controls={active ? panelId(key) : undefined} // only the open tab's panel is rendered
                         tabIndex={active ? 0 : -1}
                         onClick={() => onChange(key)}
                         onKeyDown={e => handleKeyDown(e, i)}
-                        className={`flex-1 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors sm:flex-none sm:px-5 ${active ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink'
+                        className={`min-w-0 flex-auto rounded-full px-3 py-2 text-sm font-semibold leading-tight transition-colors sm:flex-none sm:whitespace-nowrap sm:px-5 ${active ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink'
                             }`}
                     >
                         {t.tabs[key]}

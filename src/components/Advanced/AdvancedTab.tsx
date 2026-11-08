@@ -10,6 +10,7 @@ import { ChartLegend } from '../UI/ChartLegend';
 import { ChartModeToggle } from '../UI/ChartModeToggle';
 import { ExportButton } from '../UI/ExportButton';
 import { RangePills } from '../UI/RangePills';
+import { AdvancedHelp } from './AdvancedHelp';
 import { useI18n } from '../../i18n';
 
 interface AdvancedTabProps {
@@ -33,6 +34,7 @@ interface AdvancedTabProps {
     hoveredSignalIndex: number | null;
     onHoverSignal: (i: number | null) => void;
     onError: (message: string) => void;
+    exportName: string;
 }
 
 const pill = (on: boolean) =>
@@ -64,11 +66,13 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
                         <GitCompare size={15} aria-hidden="true" className={p.comparisonSymbol ? 'text-compare' : undefined} />
                         {p.comparisonSymbol ? `${t.compare.active} ${p.comparisonSymbol}` : t.compare.button}
                     </button>
-                    <ExportButton data={p.data} signals={p.signals} onError={p.onError} />
+                    <ExportButton data={p.data} signals={p.signals} onError={p.onError} name={p.exportName} />
                 </div>
             </div>
 
             <ChartLegend visibility={p.visibility} onToggle={p.onToggle} />
+
+            <AdvancedHelp />
 
             <StatisticsPanel data={p.data} signals={p.signals} currency={p.currency} />
 

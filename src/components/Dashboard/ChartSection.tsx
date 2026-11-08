@@ -214,6 +214,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                     <XAxis dataKey="date" tickFormatter={d => fmt.axisDate(d, longAxis)} tick={axisTick} axisLine={false} tickLine={false} minTickGap={56} />
                     <YAxis
                         yAxisId="price"
+                        orientation="right"
                         domain={priceScale.domain}
                         ticks={priceScale.ticks}
                         tick={axisTick}
@@ -224,7 +225,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                     />
                     <YAxis
                         yAxisId="osc"
-                        orientation="right"
+                        orientation="left"
                         domain={[-100, 100]}
                         ticks={[-100, 0, 100]}
                         tick={axisTick}

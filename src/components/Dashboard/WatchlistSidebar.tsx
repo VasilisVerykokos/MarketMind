@@ -179,9 +179,9 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
                                                     onClick={() => handleRemove(key)}
                                                     aria-label={t.watchlist.remove(symbol)}
                                                     title={t.watchlist.remove(symbol)}
-                                                    className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full p-2 text-ink-3 opacity-0 transition-opacity hover:bg-down/10 hover:text-down focus:opacity-100 group-hover:opacity-100"
+                                                    className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-ink-3 opacity-0 transition-opacity hover:bg-down/10 hover:text-down focus:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                                                 >
-                                                    <Trash2 size={16} />
+                                                    <Trash2 size={16} aria-hidden="true" />
                                                 </button>
                                             </motion.li>
                                         );

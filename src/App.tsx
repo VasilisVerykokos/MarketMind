@@ -3,7 +3,7 @@ import { MotionConfig } from 'framer-motion';
 import { AlertTriangle, X } from 'lucide-react';
 import { Header } from './components/Layout/Header';
 import { TabBar } from './components/Layout/TabBar';
-import { tabId, panelId, type TabKey } from './components/Layout/tabs';
+import { tabId, panelId, TABS, type TabKey } from './components/Layout/tabs';
 import { EmptyState } from './components/UI/EmptyState';
 import { WatchlistSidebar } from './components/Dashboard/WatchlistSidebar';
 import { ApiKeyModal } from './components/UI/ApiKeyModal';
@@ -14,8 +14,8 @@ import { AdvancedTab } from './components/Advanced/AdvancedTab';
 import { parseCSV } from './utils/csvParser';
 import { analyze } from './utils/analysis';
 import { CORE, readAt, trackRecord, type CoreKey, type TrackRecord } from './utils/read';
-import { sliceByRange, rangeAvailable, type RangeKey } from './utils/dateRange';
-import { getTimeSeries, convertToStockData, getApiKey, setApiKey, ApiError, listingKey } from './services/twelveDataApi';
+import { sliceByRange, rangeAvailable, RANGE_KEYS, type RangeKey } from './utils/dateRange';
+import { getTimeSeries, convertToStockData, getApiKey, setApiKey, ApiError, listingKey, parseListing } from './services/twelveDataApi';
 import { useI18n } from './i18n';
 import type { Dict } from './i18n/en';
 import type { StockData, SignalEvent, ChartVisibility } from './types';
@@ -40,6 +40,20 @@ interface Source {
 }
 const EMPTY_SOURCE: Source = { data: [], name: null, symbol: null, mic: null, currency: null, fileName: null, isSample: false };
 
+// Tab, symbol, range and indicator live in the address bar, so a reload or a shared link returns to the same view.
+// Everything is validated: the address is user-editable.
+const readUrl = () => {
+  const q = new URLSearchParams(window.location.search);
+  const symbol = q.get('symbol');
+  return {
+    tab: TABS.find(k => k === q.get('tab')) ?? 'overview',
+    range: RANGE_KEYS.find(k => k === q.get('range')) ?? null,
+    indicator: CORE.find(c => c.key === q.get('ind'))?.key ?? 'sma',
+    symbol: symbol && /^[\w.\-/^]{1,24}(:\w{1,8})?$/.test(symbol) ? symbol : null,
+  };
+};
+const initialUrl = readUrl();
+
 function App() {
   const { t } = useI18n();
 
@@ -59,15 +73,15 @@ function App() {
   const [showCompareModal, setShowCompareModal] = useState(false);
 
   // View
-  const [tab, setTab] = useState<TabKey>('overview');
-  const [range, setRange] = useState<RangeKey>('all');
-  const [selectedCore, setSelectedCore] = useState<CoreKey>('sma');
+  const [tab, setTab] = useState<TabKey>(initialUrl.tab);
+  const [range, setRange] = useState<RangeKey>(initialUrl.range ?? 'all');
+  const [selectedCore, setSelectedCore] = useState<CoreKey>(initialUrl.indicator);
   const [selectedSignal, setSelectedSignal] = useState<SignalEvent | null>(null);
   const [hoveredSignalIndex, setHoveredSignalIndex] = useState<number | null>(null);
   const [chartMode, setChartMode] = useState<'line' | 'candlestick'>('line');
   const [pmoMethod, setPmoMethod] = useState<'A' | 'B'>('A');
   const [visibility, setVisibility] = useState<ChartVisibility>({
-    sma: true, wma: false, ema: false, bollinger: true, envelopes: true,
+    sma: true, wma: false, ema: false, bollinger: true, envelopes: false,
     rsi: false, macd: false, pmo: false, ppo: false, roc: false, williamsR: false, stochastic: false, obv: false,
     volume: true, signals: true,
   });
@@ -121,8 +135,12 @@ function App() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // A year is the readable default; ten years of markers is noise. Shorter files show everything.
+  // The first load after opening a link keeps the range the link asked for
+  const urlRange = useRef(initialUrl.range);
   const resetView = (data: StockData[]) => {
-    setRange(rangeAvailable(data, '1Y') ? '1Y' : 'all');
+    const wanted = urlRange.current;
+    urlRange.current = null;
+    setRange(wanted && rangeAvailable(data, wanted) ? wanted : rangeAvailable(data, '1Y') ? '1Y' : 'all');
     setSelectedSignal(null);
     setComparisonSymbol(null);
     setRawCompareData([]);
@@ -175,6 +193,16 @@ function App() {
       setIsLoading(false);
     }
   }, [showError]);
+
+  // Opened with ?symbol=…: load that listing once (the ref keeps StrictMode's second effect run from fetching twice)
+  const bootSymbol = useRef(initialUrl.symbol);
+  useEffect(() => {
+    const key = bootSymbol.current;
+    bootSymbol.current = null;
+    if (!key) return;
+    const { symbol, mic } = parseListing(key);
+    fetchStockData(symbol, undefined, mic);
+  }, [fetchStockData]);
 
   const handleFileSelect = useCallback(async (file: File) => {
     if (!file.name.toLowerCase().endsWith('.csv')) {
@@ -251,6 +279,18 @@ function App() {
     }),
     [advanced.signals, visibility, pmoMethod]
   );
+
+  // replaceState, not pushState: Back leaves the app instead of stepping through tabs (shortcut: upgrade if users ask for it).
+  // Imported files and the sample have no symbol, so a reload returns to the start screen.
+  useEffect(() => {
+    if (!hasData) return;
+    const q = new URLSearchParams();
+    if (currentKey) q.set('symbol', currentKey);
+    if (tab !== 'overview') q.set('tab', tab);
+    q.set('range', range);
+    if (selectedCore !== 'sma') q.set('ind', selectedCore);
+    window.history.replaceState(null, '', `${window.location.pathname}?${q}`);
+  }, [hasData, currentKey, tab, range, selectedCore]);
 
   // "How this works" lives on the Signals tab; scroll there after the tab renders
   const pendingSection = useRef<'top' | 'how' | null>(null);
@@ -333,7 +373,8 @@ function App() {
 
         <main className="mx-auto max-w-[1320px] px-4 pb-16 sm:px-6">
           {error && (
-            <div role="alert" className="mt-4 flex items-start gap-3 rounded-2xl bg-down/10 px-4 py-3 text-sm text-ink">
+            // Fixed to the bottom so it is seen wherever the page is scrolled, and within thumb reach on a phone
+            <div role="alert" className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-2xl items-start gap-3 rounded-2xl bg-surface px-4 py-3 text-sm text-ink shadow-pop ring-1 ring-down/30">
               <AlertTriangle size={18} className="mt-px shrink-0 text-down" aria-hidden="true" />
               <p className="flex-1">{error(t)}</p>
               <button type="button" onClick={() => showError(null)} aria-label={t.common.dismiss} className="-m-1 rounded-full p-1 text-ink-2 transition-colors hover:text-ink">
@@ -399,6 +440,7 @@ function App() {
                     hoveredSignalIndex={hoveredSignalIndex}
                     onHoverSignal={setHoveredSignalIndex}
                     onError={message => showError(() => message)}
+                    exportName={currentKey ?? (isSample ? 'sample' : displayName)}
                   />
                 )}
               </div>
