@@ -60,7 +60,29 @@ End of batch: show the user the new EN and EL strings, apply their corrections, 
 
 ## Session 3: finish (step 7)
 
-7. **`/impeccable polish`**, then **`/impeccable critique`** to re-score. The trend so far is 16 → 27.
+**Status: done.** Polish committed as f91e90c. Critique #3 scored 29/40 (trend 16 → 27 → 29); full report in `../.impeccable/critique/2026-11-08T16-13-25Z__financial-dashboard-src-app-tsx.md`.
+
+7. **`/impeccable polish`**, then **`/impeccable critique`** to re-score.
+
+## Session 4: fixes from critique #3 (decided 2026-11-08)
+
+**Decisions by the user:** fix all five priority issues and the minor notes in one batch. The verdict band now scales with sample size (replaces the fixed ±3 points chosen in Batch 1). New Greek text goes to the user for review before the commit.
+
+1. **`/impeccable clarify`**
+   - Verdict: band = ±1.96·√(p(1−p)/n) around the stock's normal odds (`verdictFor`, `src/utils/read.ts:91-99`); apply the same rule in `evidenceFor`. Update `scripts/check-read.ts` and PRODUCT.md's track-record line.
+   - Show the full indicator name as the card's quiet second line (now sr-only, `IndicatorCard.tsx:46`); the family dot already carries the family.
+   - Text labels on the header's watchlist and API-key buttons from `sm` up (`Header.tsx:47-72`).
+   - API-key dialog: say when a key is already in use.
+   - Label why the Advanced hit rate (range and shown chips) differs from Overview's.
+2. **`/impeccable onboard`**: empty state leads with a large search field and "Try with sample data" side by side; CSV import becomes a text link above the drop zone (`EmptyState.tsx:66-108`).
+3. **`/impeccable distill`**: move "Signals on chart" off Overview (keep on Advanced), or replace it there with a Recent / All toggle; stop cards repeating record and verdict.
+4. **`/impeccable harden`**
+   - Ten-day strip: `sr-only` text inside each `li` instead of `aria-label` on it (`SignalsTab.tsx:74-86`); key glyphs ≥11px (`SignalsTab.tsx:52-65`).
+   - Make the "Latest N of M shown" caption a polite live region.
+   - Keep Advanced chip choices in the URL.
+   - Line length on Signals: ~104 chars at `SignalsTab.tsx:94`, ~95 at `:162` (70ch is too wide in Manrope; aim ≤ 75 characters, about 60ch).
+5. **Minor notes:** ◆ glyph sits above the headline's first line; "▼ -1.25%" double-signals (drop the minus or the glyph); legend misses %D and the MACD signal line; Greek "Ιστορικό επιδόσεων στη μετοχή Δείγμα μετοχής" reads awkwardly; 1M chart clips its leftmost marker; phone Advanced puts the chart ~1,100px down.
+6. Finish with **`/impeccable polish`**, then **`/impeccable critique`**.
 
 ## Working notes
 
