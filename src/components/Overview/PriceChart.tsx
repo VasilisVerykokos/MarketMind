@@ -7,7 +7,7 @@ import type { IndicatorData, SignalEvent } from '../../types';
 import type { CoreKey } from '../../utils/read';
 import { useI18n } from '../../i18n';
 import { useThemeColors } from '../../theme/useThemeColors';
-import { niceScale, spansYears, latestSignals, monthTicks } from '../../utils/chartScale';
+import { niceScale, spansYears, monthTicks } from '../../utils/chartScale';
 
 interface PriceChartProps {
     rows: IndicatorData[];
@@ -15,8 +15,6 @@ interface PriceChartProps {
     signals: SignalEvent[];
     selected: CoreKey;
     currency: string | null;
-    /** Latest signals to draw; null draws all. */
-    markerLimit: number | null;
 }
 
 interface ChartRow {
@@ -53,7 +51,8 @@ const Marker = ({ cx, cy, fill, stroke, up }: { cx?: number; cy?: number; fill: 
     return <path d={d} fill={fill} stroke={stroke} strokeWidth={1.5} strokeLinejoin="round" />;
 };
 
-export const PriceChart: React.FC<PriceChartProps> = ({ rows, signals, selected, currency, markerLimit }) => {
+// One indicator's markers in one Scatter layer stay readable and fast, so Overview draws them all (the limit lives on Advanced)
+export const PriceChart: React.FC<PriceChartProps> = ({ rows, signals, selected, currency }) => {
     const { t, fmt } = useI18n();
     const c = useThemeColors();
     const summaryId = useId();
@@ -71,7 +70,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows, signals, selected,
         }
         const pad = (max - min || max || 1) * 0.035;
         const byIndex = new Map<number, SignalEvent['type'][]>();
-        for (const s of latestSignals(signals, markerLimit)) byIndex.set(s.index, [...(byIndex.get(s.index) ?? []), s.type]);
+        for (const s of signals) byIndex.set(s.index, [...(byIndex.get(s.index) ?? []), s.type]);
 
         const data: ChartRow[] = rows.map((r, i) => {
             const types = byIndex.get(i) ?? [];
@@ -97,7 +96,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows, signals, selected,
             };
         });
         return { data, scale: niceScale(min - pad, max + pad) };
-    }, [rows, signals, selected, markerLimit]);
+    }, [rows, signals, selected]);
     const domain = scale.domain;
     const longAxis = spansYears(rows);
 
@@ -157,6 +156,8 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows, signals, selected,
             minTickGap={longAxis ? 16 : 56}
             hide={!show}
             height={show ? 28 : 0}
+            // Half a marker's width each side, so a signal on the first or last bar isn't cut in half
+            padding={{ left: 8, right: 8 }}
         />
     );
 

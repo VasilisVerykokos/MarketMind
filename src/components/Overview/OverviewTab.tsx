@@ -9,7 +9,7 @@ import { ReadCard } from './ReadCard';
 import { IndicatorCard } from './IndicatorCard';
 import { FAMILY_DOT } from '../familyStyle';
 import { describeIndicator } from './describe';
-import { MarkerLimit } from '../UI/MarkerLimit';
+import { Change } from '../UI/Change';
 import { useI18n } from '../../i18n';
 
 export interface StockIdentity {
@@ -34,12 +34,10 @@ interface OverviewTabProps {
     selected: CoreKey;
     onSelect: (key: CoreKey) => void;
     onOpenSignals: (section: 'top' | 'how') => void;
-    markerLimit: number | null;
-    onMarkerLimit: (value: number | null) => void;
 }
 
 export const OverviewTab: React.FC<OverviewTabProps> = ({
-    rows, signals, read, records, stock, range, onRangeChange, selected, onSelect, onOpenSignals, markerLimit, onMarkerLimit,
+    rows, signals, read, records, stock, range, onRangeChange, selected, onSelect, onOpenSignals,
 }) => {
     const { t, fmt } = useI18n();
     const last = rows[rows.length - 1];
@@ -60,9 +58,9 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     const staleDays = staleFor(last.date);
     const dayChange = prev ? ((last.price - prev.price) / prev.price) * 100 : 0;
     const rangeChange = ((last.price - visible[0].price) / visible[0].price) * 100;
-    const changeTone = (v: number) => (v > 0 ? 'text-up' : v < 0 ? 'text-down' : 'text-ink-2');
-    const changeGlyph = (v: number) => (v > 0 ? '▲' : v < 0 ? '▼' : '◆');
     const selectedFamily = CORE.find(c => c.key === selected)!.family;
+    // The grey companion line PriceChart draws under these two
+    const secondLine = selected === 'stochastic' ? 'stochD' : selected === 'macd' ? 'macdSignal' : null;
 
     // Below 1024px the chart sits above the cards, so a tap on a card would change something off-screen.
     const chartRef = useRef<HTMLElement>(null);
@@ -116,15 +114,9 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                 <div className="mt-4 grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
                 <div className="min-w-0">
                 <p className="text-[40px] font-extrabold leading-none tracking-tight text-ink">{fmt.price(last.price, stock.currency)}</p>
-                <p className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-[15px] font-semibold">
-                    <span className={changeTone(dayChange)}>
-                        <span aria-hidden="true">{changeGlyph(dayChange)} </span>{fmt.change(dayChange)}{' '}
-                        <span className="font-normal text-ink-3">{t.price.sincePrevious}</span>
-                    </span>
-                    <span className={changeTone(rangeChange)}>
-                        <span aria-hidden="true">{changeGlyph(rangeChange)} </span>{fmt.change(rangeChange)}{' '}
-                        <span className="font-normal text-ink-3">{t.price.overRange}</span>
-                    </span>
+                <p className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
+                    <span><Change value={dayChange} /> <span className="text-ink-3">{t.price.sincePrevious}</span></span>
+                    <span><Change value={rangeChange} /> <span className="text-ink-3">{t.price.overRange}</span></span>
                 </p>
                 <p className="mt-1 text-[13px] text-ink-3">
                     {t.price.asOf(fmt.date(last.date))}
@@ -159,18 +151,19 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
 
             {/* Sticky on desktop so the chart stays in view while the indicator cards beside it scroll */}
             <section ref={chartRef} aria-label={t.overview.chartLabel(t.indicators[selected].name)} className="scroll-mt-32 rounded-card bg-surface p-4 shadow-card [grid-area:chart] sm:p-5 lg:sticky lg:top-24 lg:self-start">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <div className="mb-4">
                     <RangePills rows={rows} value={range} onChange={onRangeChange} />
-                    <MarkerLimit value={markerLimit} onChange={onMarkerLimit} />
                 </div>
                 <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-2">
                     <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-4 rounded bg-ink" />{t.overview.price}</span>
                     <span className="flex items-center gap-1.5"><span aria-hidden="true" className={`h-0.5 w-4 rounded ${FAMILY_DOT[selectedFamily]}`} />{t.indicators[selected].name}</span>
+                    {secondLine && (
+                        <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-4 rounded bg-ink-3" />{t.overview.legend[secondLine]}</span>
+                    )}
                     <span className="flex items-center gap-1"><span aria-hidden="true" className="text-up">▲</span>{t.overview.signalUp}</span>
                     <span className="flex items-center gap-1"><span aria-hidden="true" className="text-down">▼</span>{t.overview.signalDown}</span>
-                    {markerLimit !== null && chartSignals.length > markerLimit && <span className="text-ink-3">{t.markers.capped(markerLimit, chartSignals.length)}</span>}
                 </div>
-                <PriceChart rows={visible} signals={chartSignals} selected={selected} currency={stock.currency} markerLimit={markerLimit} />
+                <PriceChart rows={visible} signals={chartSignals} selected={selected} currency={stock.currency} />
             </section>
 
             <section aria-labelledby="indicators-heading" className="[grid-area:cards]">

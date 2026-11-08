@@ -44,12 +44,26 @@ interface Source {
 }
 const EMPTY_SOURCE: Source = { data: [], name: null, symbol: null, mic: null, currency: null, fileName: null, isSample: false };
 
-// Source (symbol, sample or imported file), tab, range and indicator live in the address bar, so a reload or a shared link returns to the same view.
+// Advanced's chips; volume has no chip and stays on
+const CHIPS = ['sma', 'wma', 'ema', 'bollinger', 'envelopes', 'rsi', 'macd', 'pmo', 'ppo', 'roc', 'williamsR', 'stochastic', 'obv', 'signals'] as const;
+const DEFAULT_VISIBILITY: ChartVisibility = {
+  sma: true, wma: false, ema: false, bollinger: true, envelopes: false,
+  rsi: false, macd: false, pmo: false, ppo: false, roc: false, williamsR: false, stochastic: false, obv: false,
+  volume: true, signals: true,
+};
+const chipsParam = (v: ChartVisibility) => CHIPS.filter(k => v[k]).join('.');
+const DEFAULT_CHIPS = chipsParam(DEFAULT_VISIBILITY);
+
+// Source (symbol, sample or imported file), tab, range, indicator and Advanced chips live in the address bar, so a reload or a shared link returns to the same view.
 // Everything is validated: the address is user-editable.
 const readUrl = () => {
   const q = new URLSearchParams(window.location.search);
   const symbol = q.get('symbol');
+  const on = q.get('on');
   return {
+    // Unknown names are ignored; an empty list means every chip off
+    visibility: on === null ? DEFAULT_VISIBILITY
+      : { ...DEFAULT_VISIBILITY, ...Object.fromEntries(CHIPS.map(k => [k, on.split('.').includes(k)])) },
     tab: TABS.find(k => k === q.get('tab')) ?? 'overview',
     range: RANGE_KEYS.find(k => k === q.get('range')) ?? null,
     indicator: CORE.find(c => c.key === q.get('ind'))?.key ?? 'sma',
@@ -100,11 +114,7 @@ function App() {
   }, [markerLimit]);
   const [chartMode, setChartMode] = useState<'line' | 'candlestick'>('line');
   const [pmoMethod, setPmoMethod] = useState<'A' | 'B'>('A');
-  const [visibility, setVisibility] = useState<ChartVisibility>({
-    sma: true, wma: false, ema: false, bollinger: true, envelopes: false,
-    rsi: false, macd: false, pmo: false, ppo: false, roc: false, williamsR: false, stochastic: false, obv: false,
-    volume: true, signals: true,
-  });
+  const [visibility, setVisibility] = useState<ChartVisibility>(initialUrl.visibility);
 
   // Watchlist
   const [watchlist, setWatchlist] = useState<string[]>(() => {
@@ -320,11 +330,13 @@ function App() {
     if (tab !== 'overview') q.set('tab', tab);
     q.set('range', range);
     if (selectedCore !== 'sma') q.set('ind', selectedCore);
+    const chips = chipsParam(visibility);
+    if (chips !== DEFAULT_CHIPS) q.set('on', chips);
     const url = `${window.location.pathname}?${q}`;
     const tabChanged = tab !== lastTab.current;
     lastTab.current = tab;
     window.history[tabChanged ? 'pushState' : 'replaceState'](null, '', url);
-  }, [hasData, currentKey, view.isSample, tab, range, selectedCore]);
+  }, [hasData, currentKey, view.isSample, tab, range, selectedCore, visibility]);
 
   useEffect(() => {
     const onPop = () => {
@@ -333,6 +345,7 @@ function App() {
       setTab(u.tab);
       if (u.range) setRange(u.range);
       setSelectedCore(u.indicator);
+      setVisibility(u.visibility);
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -430,7 +443,7 @@ function App() {
           )}
 
           {!hasData ? (
-            <EmptyState onFileSelect={handleFileSelect} onTrySample={loadSample} isLoading={isLoading} />
+            <EmptyState onFileSelect={handleFileSelect} onTrySample={loadSample} onSelectSymbol={(symbol, name, mic) => fetchStockData(symbol, name, mic)} isLoading={isLoading} />
           ) : (
             <>
               <div className="py-5">
@@ -449,8 +462,6 @@ function App() {
                     selected={selectedCore}
                     onSelect={setSelectedCore}
                     onOpenSignals={openSignals}
-                    markerLimit={markerLimit}
-                    onMarkerLimit={setMarkerLimit}
                   />
                 )}
                 {tab === 'signals' && (

@@ -88,14 +88,17 @@ export function trackRecord(rows: ReadonlyArray<{ price: number }>, signals: rea
     return { ...score, enough: score.scored >= MIN_RECORD_SIGNALS };
 }
 
-/** Records within this many percentage points of their normal odds read as "about the same". */
-export const VERDICT_BAND = 3;
 export type Verdict = 'better' | 'same' | 'worse';
 
-/** Compares whole percents, so the verdict always agrees with the rounded numbers shown beside it. */
-export function verdictFor(hitShare: number, baseline: number): Verdict {
+/**
+ * "About the same" unless the record sits outside what chance alone would give `n` signals:
+ * a 95% band of ±1.96·√(p(1−p)/n) points around the normal odds p.
+ * Compares whole percents, so the verdict always agrees with the rounded numbers shown beside it.
+ */
+export function verdictFor(hitShare: number, baseline: number, n: number): Verdict {
+    const band = 1.96 * Math.sqrt((baseline * (1 - baseline)) / n) * 100;
     const diff = Math.round(hitShare * 100) - Math.round(baseline * 100);
-    return diff > VERDICT_BAND ? 'better' : diff < -VERDICT_BAND ? 'worse' : 'same';
+    return diff > band ? 'better' : diff < -band ? 'worse' : 'same';
 }
 
 export type Evidence = { verdict: Verdict; hit: number; baseline: number } | { verdict: 'tooFew' } | null;
@@ -112,7 +115,7 @@ export function evidenceFor(read: Read, records: Record<CoreKey, TrackRecord>): 
         expected += r.baseline * r.scored;
     }
     if (scored === 0) return { verdict: 'tooFew' };
-    return { verdict: verdictFor(hits / scored, expected / scored), hit: hits / scored, baseline: expected / scored };
+    return { verdict: verdictFor(hits / scored, expected / scored, scored), hit: hits / scored, baseline: expected / scored };
 }
 
 /** Scores signals RECORD_HORIZON days later, next to the stock's own odds of moving each signal's way. */

@@ -49,20 +49,20 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                 <ul aria-label={t.signals.key.label} className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-ink-2">
                     <li className="flex items-center gap-2">
                         <span aria-hidden="true" className="flex gap-0.5">
-                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-up text-[9px] text-surface">▲</span>
-                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-down text-[9px] text-surface">▼</span>
+                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-up text-[11px] text-surface">▲</span>
+                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-down text-[11px] text-surface">▼</span>
                         </span>
                         {t.signals.key.strong}
                     </li>
                     <li className="flex items-center gap-2">
                         <span aria-hidden="true" className="flex gap-0.5">
-                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-up/15 text-[9px] text-up">▲</span>
-                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-down/15 text-[9px] text-down">▼</span>
+                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-up/15 text-[11px] text-up">▲</span>
+                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-down/15 text-[11px] text-down">▼</span>
                         </span>
                         {t.signals.key.lean}
                     </li>
                     <li className="flex items-center gap-2">
-                        <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-surface-2 text-[9px] text-ink-2">◆</span>
+                        <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-surface-2 text-[11px] text-ink-2">◆</span>
                         {t.signals.key.mixed}
                     </li>
                 </ul>
@@ -71,11 +71,11 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                         const isLatest = i === strip.length - 1;
                         const { glyph, tone } = TILE[r.label];
                         return (
-                            <li
-                                key={date}
-                                aria-label={`${isLatest ? `${t.signals.latest}, ` : ''}${fmt.date(date)}: ${t.read.headline(r.label, r.up, r.down)}, ${t.read.tallyLabel(r.up, r.down, r.neutral)}`}
-                                className={`flex flex-col items-center gap-1.5 rounded-2xl px-1 py-3 ${isLatest ? 'ring-2 ring-accent' : ''}`}
-                            >
+                            // Text inside the item, not aria-label: screen readers ignore labels on plain list items
+                            <li key={date} className={`flex flex-col items-center gap-1.5 rounded-2xl px-1 py-3 ${isLatest ? 'ring-2 ring-accent' : ''}`}>
+                                <span className="sr-only">
+                                    {`${isLatest ? `${t.signals.latest}, ` : ''}${fmt.date(date)}: ${t.read.headline(r.label, r.up, r.down)}, ${t.read.tallyLabel(r.up, r.down, r.neutral)}`}
+                                </span>
                                 <span aria-hidden="true" className={`text-xs font-semibold ${isLatest ? 'text-accent-ink' : 'text-ink-3'}`}>
                                     {fmt.shortDate(date)}
                                 </span>
@@ -91,7 +91,7 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
 
             <section aria-labelledby="records-heading" className="rounded-card bg-surface p-5 shadow-card sm:p-6">
                 <h2 id="records-heading" className="text-lg font-bold text-ink">{t.signals.recordsHeading(stockName)}</h2>
-                <p className="mt-1 max-w-2xl text-sm text-ink-3">
+                <p className="mt-1 max-w-[60ch] text-sm text-ink-3">
                     {t.record.explain}
                     {rows.length > RECORD_HORIZON && <> {t.record.period(fmt.date(rows[0].date), fmt.date(rows[rows.length - 1 - RECORD_HORIZON].date))}</>}
                 </p>
@@ -134,7 +134,7 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                                     <div className="h-2 rounded-full bg-accent" style={{ width: `${hit * 100}%` }} />
                                                     <div className="absolute -top-1 h-4 w-0.5 rounded bg-ink" style={{ left: `calc(${rec.baseline * 100}% - 1px)` }} />
                                                 </div>
-                                                <div className="mt-1.5 text-[13px] font-semibold text-ink-2">{t.record.verdict[verdictFor(hit, rec.baseline)]}</div>
+                                                <div className="mt-1.5 text-[13px] font-semibold text-ink-2">{t.record.verdict[verdictFor(hit, rec.baseline, rec.scored)]}</div>
                                             </div>
                                         ) : (
                                             <span className="text-sm text-ink-3">{t.record.tooFew(rec.scored)}</span>
@@ -159,7 +159,8 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                 {item.q}
                                 <Plus size={18} aria-hidden="true" className="shrink-0 text-ink-3 transition-transform group-open:rotate-45" />
                             </summary>
-                            <p className="mt-2 max-w-[70ch] text-[15px] leading-relaxed text-ink-2">{item.a}</p>
+                            {/* 60ch, not 70: Manrope's wide figures make 70ch run past 90 characters */}
+                            <p className="mt-2 max-w-[60ch] text-[15px] leading-relaxed text-ink-2">{item.a}</p>
                         </details>
                     ))}
                 </div>

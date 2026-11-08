@@ -197,9 +197,10 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                 <span className="ml-1.5 text-xs font-semibold text-ink-3">{zoomPercent}%<span className="sr-only"> {t.advanced.zoomShare}</span></span>
             </div>
 
-            {visibleSignals.length < inView && (
-                <p className="absolute right-3 top-3 z-20 max-w-[calc(100%-11rem)] text-right text-xs font-semibold text-ink-3">{t.markers.capped(visibleSignals.length, inView)}</p>
-            )}
+            {/* Always rendered, so screen readers hear the caption change as zoom, range or chips hide markers */}
+            <p role="status" className="absolute right-3 top-3 z-20 max-w-[calc(100%-11rem)] text-right text-xs font-semibold text-ink-3">
+                {visibleSignals.length < inView ? t.markers.capped(visibleSignals.length, inView) : ''}
+            </p>
 
             {selectedSignal && (
                 <div className="absolute bottom-10 left-2 z-20 max-w-[280px] rounded-xl bg-surface px-3 py-2 text-sm shadow-pop" role="status">

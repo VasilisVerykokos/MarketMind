@@ -79,7 +79,7 @@ Charting tools like TradingView, Yahoo Finance and broker apps are built for peo
   - "mixed" on a tie
 
   It is framed as a description of what the indicators show today, never as a forecast.
-- **Track record:** for each indicator on each stock, the share of past signals where the close 5 trading days later moved the signalled way, always shown next to that stock's baseline odds. Below 5 signals it reads as too few to judge.
+- **Track record:** for each indicator on each stock, the share of past signals where the close 5 trading days later moved the signalled way, always shown next to that stock's baseline odds. Below 5 signals it reads as too few to judge. The verdict ("a bit better", "about the same", "worse than usual") reads "about the same" unless the record falls outside a 95% chance band of ±1.96·√(p(1−p)/n) around the normal odds p for its n signals (decided November 2026, replacing a fixed ±3 points that called noise "worse"). The read card's pooled evidence sentence uses the same rule.
 - **Date ranges:** 1M, 3M, 6M and 1Y count calendar dates back from the latest data point, as other investing apps do.
 - **Theme:** light and dark, following the device setting.
 

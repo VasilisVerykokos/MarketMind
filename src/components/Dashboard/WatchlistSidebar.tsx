@@ -4,6 +4,7 @@ import { X, Trash2, Star, Loader2, ChevronRight } from 'lucide-react';
 import { getQuote, parseListing, type StockQuote } from '../../services/twelveDataApi';
 import { useDialog } from '../../hooks/useDialog';
 import { useI18n } from '../../i18n';
+import { Change } from '../UI/Change';
 
 interface WatchlistSidebarProps {
     isOpen: boolean;
@@ -163,9 +164,7 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
                                                         {quote ? (
                                                             <>
                                                                 <span className="block font-semibold text-ink">{fmt.number(quote.close)}</span>
-                                                                <span className={`block text-[13px] font-semibold ${change > 0 ? 'text-up' : change < 0 ? 'text-down' : 'text-ink-2'}`}>
-                                                                    <span aria-hidden="true">{change > 0 ? '▲ ' : change < 0 ? '▼ ' : ''}</span>{fmt.change(change)}
-                                                                </span>
+                                                                <span className="block text-[13px]"><Change value={change} /></span>
                                                             </>
                                                         ) : isLoading ? (
                                                             <Loader2 size={14} className="animate-spin text-ink-3" aria-label={t.watchlist.loadingQuote} />

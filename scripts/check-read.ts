@@ -42,18 +42,23 @@ assert.equal(rec.enough, false);
 assert.equal(trackRecord(rows, [], 'sma').baseline, null);
 assert.equal(scoreSignals(rows, [sig(0, 'Buy', 'sma'), sig(1, 'Buy', 'rsi')]).scored, 2, 'scoreSignals scores every indicator');
 
-// Verdict: ±3 points around normal odds reads as "about the same"
-assert.equal(verdictFor(0.56, 0.50), 'better');
-assert.equal(verdictFor(0.52, 0.50), 'same');
-assert.equal(verdictFor(0.47, 0.50), 'same', 'exactly 3 points below is still the same');
-assert.equal(verdictFor(0.44, 0.50), 'worse');
+// Verdict: the "about the same" band shrinks as signals add up (±1.96·√(p(1−p)/n))
+assert.equal(verdictFor(0.42, 0.49, 45), 'same', 'the critique case: 7 points under on 45 signals is within chance (band ≈ 14.6)');
+assert.equal(verdictFor(0.56, 0.50, 100), 'same', 'band 9.8 at n = 100');
+assert.equal(verdictFor(0.60, 0.50, 100), 'better');
+assert.equal(verdictFor(0.40, 0.50, 100), 'worse');
+assert.equal(verdictFor(0.53, 0.50, 2000), 'better', 'band 2.2 at n = 2000');
+assert.equal(verdictFor(0.52, 0.50, 2000), 'same');
+assert.equal(verdictFor(0.9, 1, 10), 'worse', 'a 100% baseline has no band');
 
 // Evidence pools only the indicators pointing today that have enough signals
 const mkRec = (hits: number, scored: number, baseline: number) => ({ hits, scored, baseline, enough: scored >= 5 });
 const records = { sma: mkRec(6, 10, 0.5), macd: mkRec(2, 10, 0.5), rsi: mkRec(1, 3, 0.5), stochastic: mkRec(9, 10, 0.5), bollinger: mkRec(0, 0, 0.5), obv: mkRec(5, 10, 0.5) };
 const pointing = readAt([sig(1, 'Buy', 'sma'), sig(1, 'Sell', 'macd'), sig(1, 'Buy', 'rsi')], 2);
 const ev = evidenceFor(pointing, records);
-assert.ok(ev && ev.verdict === 'worse' && Math.abs(ev.hit - 0.4) < 1e-9, 'sma 6/10 + macd 2/10 pooled = 40%; rsi has too few');
+assert.ok(ev && ev.verdict === 'same' && Math.abs(ev.hit - 0.4) < 1e-9, 'sma 6/10 + macd 2/10 pooled = 40%, within ±21.9 on 20 signals; rsi has too few');
+const many = { ...records, sma: mkRec(40, 100, 0.5), macd: mkRec(40, 100, 0.5) };
+assert.equal(evidenceFor(pointing, many)?.verdict, 'worse', 'the same 40% pooled over 200 signals is outside ±6.9');
 assert.deepEqual(evidenceFor(readAt([sig(1, 'Buy', 'rsi')], 2), records), { verdict: 'tooFew' });
 assert.equal(evidenceFor(readAt([], 2), records), null, 'nothing pointing, nothing to judge');
 

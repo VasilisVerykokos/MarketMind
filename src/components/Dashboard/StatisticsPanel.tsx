@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { IndicatorData, SignalEvent } from '../../types';
 import { useI18n } from '../../i18n';
 import { scoreSignals, RECORD_HORIZON } from '../../utils/read';
+import { Change } from '../UI/Change';
 
 interface StatisticsPanelProps {
     data: IndicatorData[];
@@ -9,19 +10,13 @@ interface StatisticsPanelProps {
     currency?: string | null;
 }
 
-// Green/red only for a change, always with its ▲/▼
-const Stat: React.FC<{ label: string; value: string; sub?: string; subChange?: number; note?: string; help?: string }> = ({ label, value, sub, subChange, note, help }) => (
+const Stat: React.FC<{ label: string; value: string; sub?: React.ReactNode; notes?: string[]; help?: string }> = ({ label, value, sub, notes, help }) => (
     <div className="min-w-0 rounded-2xl bg-surface p-3.5 shadow-card" title={help}>
         <dl>
             <dt className="text-xs font-semibold text-ink-3">{label}</dt>
             <dd className="mt-1 text-base font-bold text-ink">{value}</dd>
-            {sub && (
-                <dd className={`text-xs ${subChange === undefined || subChange === 0 ? 'text-ink-3' : subChange > 0 ? 'font-semibold text-up' : 'font-semibold text-down'}`}>
-                    {subChange !== undefined && subChange !== 0 && <span aria-hidden="true">{subChange > 0 ? '▲ ' : '▼ '}</span>}
-                    {sub}
-                </dd>
-            )}
-            {note && <dd className="mt-0.5 text-xs font-semibold text-ink-2">{note}</dd>}
+            {sub && <dd className="text-xs text-ink-3">{sub}</dd>}
+            {notes?.map(n => <dd key={n} className="mt-0.5 text-xs font-semibold text-ink-2">{n}</dd>)}
             {help && <dd className="sr-only">{help}</dd>}
         </dl>
     </div>
@@ -71,7 +66,7 @@ export const StatisticsPanel: React.FC<StatisticsPanelProps> = ({ data, signals,
 
     return (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Stat label={s.current} value={fmt.price(stats.currentPrice, currency)} sub={fmt.change(stats.totalReturn)} subChange={stats.totalReturn} />
+            <Stat label={s.current} value={fmt.price(stats.currentPrice, currency)} sub={<Change value={stats.totalReturn} />} />
             <Stat label={s.range} value={`${fmt.number(stats.lowPrice)} – ${fmt.number(stats.highPrice)}`} sub={s.avg(fmt.number(stats.avgPrice))} help={s.rangeHelp} />
             <Stat label={s.volatility} value={`${fmt.number(stats.annualizedVolatility)}%`} sub={s.annualized} help={s.volatilityHelp} />
             <Stat label={s.drawdown} value={`${fmt.number(stats.maxDrawdown)}%`} sub={s.peakToTrough} />
@@ -79,7 +74,7 @@ export const StatisticsPanel: React.FC<StatisticsPanelProps> = ({ data, signals,
                 label={s.hitRate(RECORD_HORIZON)}
                 value={stats.hitRate === null ? '—' : fmt.share(stats.hitRate)}
                 sub={stats.baseline !== null ? `${s.hitOf(stats.hits, stats.scoredSignals)} · ${s.hitNormal(fmt.share(stats.baseline))}` : s.notEnough}
-                note={s.notBacktest}
+                notes={[s.hitScope, s.notBacktest]}
                 help={s.hitHelp(RECORD_HORIZON)}
             />
             <Stat label={s.buys} value={String(stats.buySignals)} sub={s.fromOn} />

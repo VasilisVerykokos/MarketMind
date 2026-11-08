@@ -29,35 +29,37 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
             onClick={onSelect}
             aria-pressed={selected}
             aria-labelledby={`${nameId} ${stanceId}`}
-            aria-describedby={`${fullId} ${whyId} ${hasRecord ? `${recordId} ` : ''}${verdictId}`}
+            aria-describedby={`${fullId} ${whyId} ${verdictId}${hasRecord ? ` ${recordId}` : ''}`}
             className={`w-full rounded-2xl p-4 text-left transition-colors ${selected ? 'bg-surface shadow-card ring-2 ring-accent' : 'bg-surface shadow-card hover:bg-surface-2/60'
                 }`}
         >
             <span className="flex items-start justify-between gap-3">
                 <span className="min-w-0">
-                    {/* Wraps so a long Greek family name drops to its own line instead of running into the badge */}
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <span className="flex items-center gap-2 whitespace-nowrap">
-                            <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${FAMILY_DOT[family]}`} />
-                            <span id={nameId} className="font-bold text-ink">{names.name}</span>
-                        </span>
-                        <span className="text-[13px] text-ink-3">{t.families[family]}</span>
+                    <span className="flex items-center gap-2">
+                        <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${FAMILY_DOT[family]}`} />
+                        <span id={nameId} className="font-bold text-ink">{names.name}</span>
                     </span>
-                    <span id={fullId} className="sr-only">{names.full}</span>
+                    {/* The full name teaches the abbreviation; the dot already shows the family, so screen readers get it in words */}
+                    <span id={fullId} className="mt-0.5 block text-[13px] text-ink-3">
+                        {names.full}<span className="sr-only">, {t.families[family]}</span>
+                    </span>
                 </span>
                 <span id={stanceId} className="shrink-0"><StanceBadge stance={stance.stance} /></span>
             </span>
             <span id={whyId} className="mt-2 block text-[15px] leading-snug text-ink-2">{why}</span>
-            {hasRecord && (
-                <span id={recordId} className="mt-2 block text-[13px] text-ink-3">
-                    {t.record.right(fmt.share(record.hits / record.scored))} · {t.record.baseline(fmt.share(baseline))} · {t.record.signals(record.scored)}
-                </span>
-            )}
-            <span className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px] text-ink-3">
-                <span id={verdictId} className={hasRecord ? 'font-semibold text-ink-2' : ''}>
-                    {hasRecord
-                        ? t.record.verdict[verdictFor(record.hits / record.scored, baseline)]
-                        : t.record.tooFew(record.scored)}
+            {/* One line: the verdict, then the numbers behind it */}
+            <span className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[13px] text-ink-3">
+                <span>
+                    <span id={verdictId} className={hasRecord ? 'font-semibold text-ink-2' : ''}>
+                        {hasRecord
+                            ? t.record.verdict[verdictFor(record.hits / record.scored, baseline, record.scored)]
+                            : t.record.tooFew(record.scored)}
+                    </span>
+                    {hasRecord && (
+                        <span id={recordId}>
+                            {' · '}{t.record.right(fmt.share(record.hits / record.scored))} · {t.record.baseline(fmt.share(baseline))} · {t.record.signals(record.scored)}
+                        </span>
+                    )}
                 </span>
                 <span className={`font-semibold ${selected ? 'text-accent-ink' : ''}`}>
                     {selected ? t.overview.shownOnChart : t.overview.showOnChart}

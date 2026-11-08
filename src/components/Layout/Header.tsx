@@ -39,36 +39,40 @@ export const Header: React.FC<HeaderProps> = ({
                     <span className="hidden text-lg font-extrabold tracking-tight text-ink min-[420px]:inline">MarketMind</span>
                 </a>
 
-                <div className="order-last w-full sm:order-none sm:w-auto sm:flex-1 sm:max-w-sm">
-                    <StockSearch onSelectSymbol={onSelectSymbol} isLoading={isLoading} focusShortcut />
-                </div>
+                {/* The start screen has its own large search, so the header only carries one once a stock is loaded */}
+                {hasData && (
+                    <div className="order-last w-full sm:order-none sm:w-auto sm:flex-1 sm:max-w-sm">
+                        <StockSearch onSelectSymbol={onSelectSymbol} isLoading={isLoading} focusShortcut />
+                    </div>
+                )}
 
+                {/* Words from 1024px, where the row has room beside the search; icons with names below that */}
                 <div className="ml-auto flex items-center gap-1.5">
                     <button
                         type="button"
                         onClick={onOpenWatchlist}
-                        aria-label={t.header.openWatchlist}
                         title={t.header.openWatchlist}
-                        className={`${iconButton} w-10 px-0 text-ink-2 hover:bg-surface-2 hover:text-ink`}
+                        className={`${iconButton} min-w-10 px-2.5 text-ink-2 hover:bg-surface-2 hover:text-ink`}
                     >
                         <List size={20} aria-hidden="true" />
+                        <span className="sr-only whitespace-nowrap lg:not-sr-only">{t.header.watchlistButton}</span>
                     </button>
 
-                    {/* Labelled on the empty screen, where first-time users need it; icon-only once data is loaded */}
                     <button
                         type="button"
                         onClick={onApiKeyClick}
                         aria-label={hasApiKey ? t.header.apiKeySaved : undefined}
                         title={hasApiKey ? t.header.apiKeySavedTitle : t.header.apiKeyMissingTitle}
-                        className={`${iconButton} ${hasApiKey
-                            ? 'w-10 px-0 text-ink-2 hover:bg-surface-2 hover:text-ink'
-                            : `bg-accent/10 text-accent-ink hover:bg-accent/15 ${hasData ? 'w-10 px-0' : ''}`
+                        className={`${iconButton} min-w-10 px-2.5 ${hasApiKey
+                            ? 'text-ink-2 hover:bg-surface-2 hover:text-ink'
+                            : 'bg-accent/10 text-accent-ink hover:bg-accent/15'
                             }`}
                     >
                         <Key size={18} aria-hidden="true" />
-                        {!hasApiKey && (
-                            <span className={hasData ? 'sr-only' : 'sr-only whitespace-nowrap sm:not-sr-only'}>{t.header.addApiKey}</span>
-                        )}
+                        {/* A missing key is named from 640px on the start screen, where first-time users need it */}
+                        <span className={`sr-only whitespace-nowrap lg:not-sr-only ${!hasApiKey && !hasData ? 'sm:not-sr-only' : ''}`}>
+                            {hasApiKey ? t.header.apiKeyButton : t.header.addApiKey}
+                        </span>
                     </button>
 
                     <div role="group" aria-label={t.header.language} className="flex rounded-full bg-surface-2 p-0.5">

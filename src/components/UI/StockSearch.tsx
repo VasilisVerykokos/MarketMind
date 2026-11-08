@@ -13,12 +13,14 @@ interface StockSearchProps {
     autoFocus?: boolean;
     /** Let "/" focus this input from anywhere on the page. */
     focusShortcut?: boolean;
+    /** The start screen's hero field: taller, on a card instead of a track. */
+    large?: boolean;
 }
 
 const isTypingTarget = (el: Element | null) =>
     el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el as HTMLElement | null)?.isContentEditable;
 
-export const StockSearch: React.FC<StockSearchProps> = ({ onSelectSymbol, isLoading, autoFocus, focusShortcut }) => {
+export const StockSearch: React.FC<StockSearchProps> = ({ onSelectSymbol, isLoading, autoFocus, focusShortcut, large }) => {
     const { t } = useI18n();
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<SymbolSearchResult[]>([]);
@@ -179,7 +181,9 @@ export const StockSearch: React.FC<StockSearchProps> = ({ onSelectSymbol, isLoad
                     onFocus={() => query && setIsOpen(true)}
                     onKeyDown={handleKeyDown}
                     placeholder={t.header.searchPlaceholder}
-                    className="h-10 w-full rounded-full border border-transparent bg-surface-2 pl-10 pr-10 text-[15px] text-ink placeholder:text-ink-3 transition-colors focus:border-accent focus:bg-surface"
+                    className={`w-full rounded-full border pl-10 pr-10 text-ink placeholder:text-ink-3 transition-colors focus:border-accent focus:bg-surface ${large
+                        ? 'h-14 border-line bg-surface text-base shadow-card'
+                        : 'h-10 border-transparent bg-surface-2 text-[15px]'}`}
                 />
 
                 {query ? (

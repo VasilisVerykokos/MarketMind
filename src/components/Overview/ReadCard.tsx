@@ -48,12 +48,13 @@ export const ReadCard: React.FC<ReadCardProps> = ({ read, records, headingId, si
     return (
         <section aria-labelledby={headingId} className="rounded-card bg-surface p-5 shadow-card sm:p-6">
             {/* The read sentence is the heading; no label above it */}
-            <h2 id={headingId} className={`flex items-start gap-2.5 font-extrabold leading-tight tracking-tight text-ink ${size === 'large' ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-[28px]'}`}>
-                <span aria-hidden="true" className={`${tone} ${size === 'large' ? 'text-2xl sm:text-3xl' : 'text-xl'} leading-[1.3]`}>{glyph}</span>
+            {/* Baseline, not top: a smaller glyph aligned to the top of the line box floats above the first line */}
+            <h2 id={headingId} className={`flex items-baseline gap-2.5 font-extrabold leading-tight tracking-tight text-ink ${size === 'large' ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-[28px]'}`}>
+                <span aria-hidden="true" className={`${tone} ${size === 'large' ? 'text-2xl sm:text-3xl' : 'text-xl'}`}>{glyph}</span>
                 <span>{t.read.headline(read.label, read.up, read.down)}</span>
             </h2>
             {evidence && (
-                <p className="mt-2 max-w-2xl text-[15px] leading-snug text-ink-2">
+                <p className="mt-2 max-w-[60ch] text-[15px] leading-snug text-ink-2">
                     {evidence.verdict === 'tooFew'
                         ? t.read.evidence.tooFew
                         : t.read.evidence[evidence.verdict](fmt.share(evidence.hit), fmt.share(evidence.baseline))}
@@ -65,7 +66,7 @@ export const ReadCard: React.FC<ReadCardProps> = ({ read, records, headingId, si
                 <p className="mt-2 text-[13px] text-ink-3">{t.read.counts(read.up, read.down, read.neutral)}</p>
             </div>
 
-            <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink-2">
+            <p className="mt-4 max-w-[60ch] text-[15px] leading-relaxed text-ink-2">
                 {t.read.caution} {t.common.notAdvice}
             </p>
 

@@ -76,9 +76,10 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
 
             <ChartLegend visibility={p.visibility} onToggle={p.onToggle} />
 
-            <AdvancedHelp />
+            {/* Below 1024px these follow the chart, so a phone reaches the chart right after the chips */}
+            <div className="order-last lg:order-none"><AdvancedHelp /></div>
 
-            <StatisticsPanel data={p.data} signals={p.signals} currency={p.currency} />
+            <div className="order-last lg:order-none"><StatisticsPanel data={p.data} signals={p.signals} currency={p.currency} /></div>
 
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
                 <div className="h-[460px] rounded-card bg-surface p-3 shadow-card sm:h-[540px]">

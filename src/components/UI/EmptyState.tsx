@@ -2,11 +2,13 @@ import { useRef, useState } from 'react';
 import { Upload, Check, ArrowRight } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import { Tally } from '../Overview/ReadCard';
+import { StockSearch } from './StockSearch';
 
 interface EmptyStateProps {
     /** Receives any dropped or chosen file; the caller validates the type. */
     onFileSelect: (file: File) => void;
     onTrySample: () => void;
+    onSelectSymbol: (symbol: string, name: string, mic?: string) => void;
     isLoading: boolean;
 }
 
@@ -45,7 +47,7 @@ const Preview: React.FC = () => {
     );
 };
 
-export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect, onTrySample, isLoading }) => {
+export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect, onTrySample, onSelectSymbol, isLoading }) => {
     const { t } = useI18n();
     const inputRef = useRef<HTMLInputElement>(null);
     const [isDragOver, setIsDragOver] = useState(false);
@@ -63,22 +65,33 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect, onTrySampl
                 <h1 className="max-w-[16ch] text-4xl font-extrabold leading-[1.05] tracking-tight text-ink sm:text-5xl">{t.empty.title}</h1>
                 <p className="mt-4 max-w-[52ch] text-lg leading-relaxed text-ink-2">{t.empty.body}</p>
 
-                <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+                {/* The two quickest ways in, side by side: a real stock, or no setup at all */}
+                <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <div className="min-w-0 sm:flex-1">
+                        <StockSearch onSelectSymbol={onSelectSymbol} isLoading={isLoading} focusShortcut large />
+                    </div>
                     <button
                         type="button"
                         onClick={onTrySample}
                         disabled={isLoading}
-                        className="inline-flex h-12 items-center gap-2 rounded-full bg-surface-2 px-6 font-semibold text-ink transition-colors hover:bg-line disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-6 font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         {t.empty.sample}
                         <ArrowRight size={18} aria-hidden="true" />
                     </button>
-                    <p className="max-w-[32ch] text-sm text-ink-3">{t.empty.sampleHint}</p>
                 </div>
+                <p className="mt-3 max-w-[60ch] text-sm text-ink-3">{t.empty.searchHint} {t.empty.sampleHint}</p>
 
-                {/* The whole zone accepts drops and clicks; the button inside is the keyboard path */}
+                {/* CSV is the path for people who already have a file, so it is a link, not a button */}
+                <p className="mt-8 text-sm text-ink-2">
+                    {t.empty.csvPrompt}{' '}
+                    <button type="button" onClick={() => inputRef.current?.click()} className="font-semibold text-accent-ink underline-offset-2 hover:underline">
+                        {t.empty.choose}
+                    </button>
+                </p>
+                {/* Drop target for a mouse; on touch it is just another way to open the picker, so it is not in the tab order */}
                 <div
-                    className={`upload-zone mt-8 cursor-pointer p-6 ${isDragOver ? 'drag-over' : ''}`}
+                    className={`upload-zone mt-3 flex cursor-pointer flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4 ${isDragOver ? 'drag-over' : ''}`}
                     onClick={() => inputRef.current?.click()}
                     onDragOver={e => { e.preventDefault(); setIsDragOver(true); }}
                     onDragLeave={() => setIsDragOver(false)}
@@ -97,19 +110,15 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect, onTrySampl
                             e.target.value = ''; // allow choosing the same file again after an error
                         }}
                     />
-                    {/* Click bubbles to the zone, which opens the file picker */}
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                        <button type="button" className="inline-flex h-12 items-center gap-2 rounded-full bg-accent px-6 font-semibold text-on-accent transition-opacity hover:opacity-90">
-                            <Upload size={18} aria-hidden="true" />
-                            {t.empty.choose}
-                        </button>
-                        {/* Only devices with a mouse can drag a file in; phones just choose */}
-                        <span className="hidden text-sm text-ink-3 [@media(hover:hover)_and_(pointer:fine)]:inline">{t.empty.dropHint}</span>
-                    </div>
-                    <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-2">
+                    <span className="flex items-center gap-2 text-sm font-semibold text-ink-2">
+                        <Upload size={16} aria-hidden="true" className="text-ink-3" />
+                        <span className="hidden [@media(hover:hover)_and_(pointer:fine)]:inline">{t.empty.dropHint}</span>
+                        <span className="[@media(hover:hover)_and_(pointer:fine)]:hidden">{t.empty.tapHint}</span>
+                    </span>
+                    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-3">
                         {t.empty.features.map(f => (
                             <li key={f} className="flex items-center gap-1.5">
-                                <Check size={16} className="text-accent-ink" aria-hidden="true" />{f}
+                                <Check size={14} className="text-accent-ink" aria-hidden="true" />{f}
                             </li>
                         ))}
                     </ul>

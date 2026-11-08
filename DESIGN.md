@@ -231,7 +231,7 @@ A restrained neutral palette with one blue accent, a directional green/red pair,
 - **Display** (800, 40px, line-height 1, tight tracking): the stock price on Overview. On the empty screen the hero heading uses the same weight at 36px / 48px with 1.05 line-height and a 16ch measure.
 - **Headline** (800, 24px phone / 28px desktop, 1.25, tight tracking): the read sentence. The Signals tab uses the large variant (30px / 36px).
 - **Title** (700, 18px): section headings ("Last 10 trading days", records, "How this works") and dialog titles; the stock name is 20px / 700.
-- **Body** (400, 15px, snug to relaxed): the read counts, indicator "why" lines, explanations; long copy capped at 42rem to 48rem (`max-w-2xl` / `max-w-3xl`), 70ch for the answers under "How this works", 52ch on the empty screen. 14px for secondary prose.
+- **Body** (400, 15px, snug to relaxed): the read counts, indicator "why" lines, explanations; long copy capped at 42rem to 48rem (`max-w-2xl` / `max-w-3xl`); 60ch for the read card's sentences, the track-record intro and the answers under "How this works" (Manrope's wide figures make 70ch run past 90 characters); 52ch on the empty screen. 14px for secondary prose.
 - **Label** (600, 13px): pills, chips, stance badges, legends, record lines, captions under the price.
 - **Caption** (600, 12px): stat labels, tooltip dates, strip dates; 12px regular for axis ticks.
 
@@ -307,10 +307,10 @@ A pill with a glyph and a word: `up` or `down` text on a 10% tint of itself, or 
 - **Internal Padding:** 20px, 24px from 640px.
 
 ### Indicator Card
-The whole card is a toggle button (`aria-pressed`) that drives the chart. Top row: family dot, indicator name (700, `ink`), family name (13px `ink-3`), stance badge at the right. Then a 15px `ink-2` why-line, then a 13px `ink-3` record line ("Right 7 of 12 · baseline 54%") with "Show on chart" at the right. Selected: 2px `accent` ring and the action text in `accent-ink`. Hover: `surface-2` at 60%.
+The whole card is a toggle button (`aria-pressed`) that drives the chart. Top row: family dot, indicator name (700, `ink`), stance badge at the right; under the name, the full indicator name (13px `ink-3`; the family is spoken to screen readers, the dot shows it on screen). Then a 15px `ink-2` why-line, then one 13px line: the verdict (600, `ink-2`) followed by the numbers in `ink-3` ("About the same as usual · Right 42% · normal odds 49% · 45 signals"), with "Show on chart" at the right. Selected: 2px `accent` ring and the action text in `accent-ink`. Hover: `surface-2` at 60%.
 
 ### Read Card and Tally
-The read sentence is an h2 at headline scale, led by its direction glyph in `up`, `down` or `ink-3`. Under it the evidence sentence (15px `ink-2`: how often these signals were right on this stock against normal odds), then the six-cell tally: 28px cells with 6px corners and 4px gaps, ups on the left as `up` glyphs on a 10% tint, neutrals in `surface-2`, downs on the right as `down` glyphs on a 10% tint, then the counts line (13px `ink-3`). Then the caution line (15px `ink-2`) and the text links. The empty screen's example card reuses the same tally.
+The read sentence is an h2 at headline scale, led by its direction glyph in `up`, `down` or `ink-3`, baseline-aligned to the first line. Under it the evidence sentence (15px `ink-2`: how often these signals were right on this stock against normal odds), then the six-cell tally: 28px cells with 6px corners and 4px gaps, ups on the left as `up` glyphs on a 10% tint, neutrals in `surface-2`, downs on the right as `down` glyphs on a 10% tint, then the counts line (13px `ink-3`). Then the caution line (15px `ink-2`) and the text links. The empty screen's example card reuses the same tally.
 
 ### Ten-Day Read Strip
 Signals' signature row: one column per trading day, a 44px glyph disc whose fill encodes strength (solid `up`/`down` for clear, 15% tint for lean, `surface-2` for mixed or quiet), the date above (12px `ink-3`) and the up/down counts below. The latest day keeps its real date, in `accent-ink`, ringed in `accent`. A key above the strip shows the three disc treatments.
@@ -324,12 +324,12 @@ Signals' signature row: one column per trading day, a 44px glyph disc whose fill
 Bottom sheets on phones (28px top corners only, anchored to the bottom), centred 28px cards from 640px; `surface` with the pop shadow over a 40% black scrim. Header: a 44px tinted icon disc, title and subtitle, close icon button. Entry: fade plus 24px rise over 200ms on `cubic-bezier(0.16, 1, 0.3, 1)`. The watchlist is a 360px right-hand drawer with the same scrim and shadow.
 
 ### Navigation
-A sticky header, `surface` at 95% (85% where backdrop blur is supported) with a hairline bottom border: logo and 800-weight wordmark, search, then icon buttons, the language switch and the ink Import button. The tab bar below is a segmented control.
+A sticky header, `surface` at 95% (85% where backdrop blur is supported) with a hairline bottom border: logo and 800-weight wordmark, search, then the watchlist and API-key buttons (icon plus word from 1024px, icon with an accessible name below), the language switch and the ink Import button. On the start screen the header has no search: a 56px hero search field sits in the page beside the primary "Try with sample data" button, with CSV import as a text link above a quiet dashed drop zone. The tab bar below is a segmented control.
 
 ### Charts
 - **Price:** `ink` line at 2px over a vertical ink gradient (12% to 0); the active dot is a 4px ink circle ringed in `surface`.
 - **Indicator overlays:** the selected indicator's family hue at 2px; Bollinger's middle band at 1px dashed `4 4`.
-- **Markers:** ▲ / ▼ triangles in `up` / `down` with a 1.5px `surface` stroke, anchored just below the bar's low (up) or above its high (down), drawn as one scatter layer. Both charts draw the latest 40 by default; a "Signals on chart" box (a number, or All) sets it and a caption says when markers are hidden.
+- **Markers:** ▲ / ▼ triangles in `up` / `down` with a 1.5px `surface` stroke, anchored just below the bar's low (up) or above its high (down), drawn as one scatter layer. Overview draws every marker of its one selected indicator. Advanced draws the latest 40 by default; its "Signals on chart" box (a number, or All) sets it and a polite live caption says when markers are hidden. The Overview time axis is padded 8px each side so a marker on the first or last bar is not clipped.
 - **Sub-pane:** oscillators (RSI, Stochastic, MACD, OBV) get their own synced pane at real scale with dashed `ink-3` reference lines (30/70, 20/80, zero); MACD's histogram is `trend` at 25%.
 - **Axes:** price axis on the right, 60px wide, round-number ticks from a 1 / 2 / 2.5 / 5 × 10ⁿ ladder; dates gain the year once the range spans more than about 300 days, and then tick on month starts every 1, 2, 3, 6 or 12 months (`monthTicks`) so a label sits where its month begins; 12px `ink-3` ticks, no axis or tick lines, horizontal `line` grid only.
 - **Heights:** fixed panes, 280/400px alone or 220/290px with a 130/150px sub-pane (phone/desktop).

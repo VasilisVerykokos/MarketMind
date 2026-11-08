@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Key, X, ExternalLink, Loader2, AlertTriangle } from 'lucide-react';
-import { setApiKey, validateApiKey, ApiError } from '../../services/twelveDataApi';
+import { Key, X, ExternalLink, Loader2, AlertTriangle, CircleCheck } from 'lucide-react';
+import { setApiKey, getApiKey, validateApiKey, ApiError } from '../../services/twelveDataApi';
 import { useDialog } from '../../hooks/useDialog';
 import { useI18n } from '../../i18n';
 
@@ -29,6 +29,11 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onSav
     };
 
     const dialogRef = useDialog<HTMLDivElement>(isOpen, handleClose);
+
+    // Which key, if any, is loading prices right now; the key itself is never shown
+    let saved = false;
+    try { saved = !!localStorage.getItem(STORAGE_KEY); } catch { /* storage blocked */ }
+    const inUse = saved ? t.apiKey.inUseSaved : getApiKey() ? t.apiKey.inUseBuilt : null;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -87,6 +92,13 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onSav
                                 <X size={20} />
                             </button>
                         </div>
+
+                        {inUse && (
+                            <p className="mb-4 flex items-start gap-2 rounded-2xl bg-surface-2 px-4 py-3 text-sm text-ink-2">
+                                <CircleCheck size={16} className="mt-0.5 shrink-0 text-accent-ink" aria-hidden="true" />
+                                {inUse}
+                            </p>
+                        )}
 
                         <form className="space-y-4" onSubmit={handleSubmit} noValidate>
                             <div>

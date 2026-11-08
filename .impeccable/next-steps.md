@@ -66,6 +66,8 @@ End of batch: show the user the new EN and EL strings, apply their corrections, 
 
 ## Session 4: fixes from critique #3 (decided 2026-11-08)
 
+**Status: done.** Committed on `critique-fixes`; the user approved the Greek as written. Choices made: Overview drops the marker box and draws all of the selected indicator's markers (the box stays on Advanced); the header search hides on the start screen, where a 56px hero search replaces it; header labels show from 1024px, because at 640px they squeeze out the search. Critique #4 scored 29/40 (trend 16 → 27 → 29 → 29): the old issues are fixed, and new ones were found. Report: `../.impeccable/critique/2026-11-08T17-06-14Z__financial-dashboard-src-app-tsx.md`.
+
 **Decisions by the user:** fix all five priority issues and the minor notes in one batch. The verdict band now scales with sample size (replaces the fixed ±3 points chosen in Batch 1). New Greek text goes to the user for review before the commit.
 
 1. **`/impeccable clarify`**
@@ -82,6 +84,27 @@ End of batch: show the user the new EN and EL strings, apply their corrections, 
    - Keep Advanced chip choices in the URL.
    - Line length on Signals: ~104 chars at `SignalsTab.tsx:94`, ~95 at `:162` (70ch is too wide in Manrope; aim ≤ 75 characters, about 60ch).
 5. **Minor notes:** ◆ glyph sits above the headline's first line; "▼ -1.25%" double-signals (drop the minus or the glyph); legend misses %D and the MACD signal line; Greek "Ιστορικό επιδόσεων στη μετοχή Δείγμα μετοχής" reads awkwardly; 1M chart clips its leftmost marker; phone Advanced puts the chart ~1,100px down.
+6. Finish with **`/impeccable polish`**, then **`/impeccable critique`**.
+
+## Session 5: fixes from critique #4 (decided 2026-11-08)
+
+**Decisions by the user:** do both P1s in one session, read-card wording first, then everything else including the minor notes. New Greek text goes to the user for review before the commit. Full findings: `../.impeccable/critique/2026-11-08T17-06-14Z__financial-dashboard-src-app-tsx.md`.
+
+1. **`/impeccable clarify`**
+   - Read card evidence sentence (`ReadCard.tsx:55-61`, `en.ts`/`el.ts` `read.evidence`): name the set ("the 4 indicators pointing now"), use the cards' verdict words, and add a plain consequence ("so today's read is weak evidence on this stock"). Explain why the pooled verdict can differ from single cards (more signals → narrower band) without jargon.
+   - Define "normal odds" on Overview: one line under "The six indicators" (`OverviewTab.tsx`), and open the track-record answer by default (`SignalsTab.tsx`, `open={i < 2}`).
+2. **`/impeccable layout`**: on Advanced, give each oscillator that is switched on its own synced pane at its real scale, as `PriceChart.tsx`'s sub-pane does. Remove the stretched −100…100 "osc" axis (`ChartSection.tsx:320-334`).
+3. **`/impeccable polish`**: the selected indicator card must look different from keyboard focus (both are blue outlines today, `IndicatorCard.tsx:33` vs `index.css:87-89`). For example, use a tint fill and a "Shown on chart" chip for selected, and keep the outline for focus only. Show "Show on chart" only where it helps.
+4. **`/impeccable quieter`**: make the header's Import CSV button an icon button like Watchlist and API key (it is a white pill in dark mode). On the start screen, merge the CSV link and the drop zone into one.
+5. **Minor notes:**
+   - Signals read card: 1224px wide with 60ch text and tally cells about 200px wide.
+   - Overview at 1024: the two-column layout is cramped. Consider starting it at 1280.
+   - Greek orphan "2 / προς άνοδο": use a non-breaking space.
+   - API-key dialog on a phone: the Save button wraps.
+   - The phone error bar covers the read-card links and has no timeout.
+   - The tab title never names the stock.
+   - Signals and Advanced have no h1.
+   - Optionally, document the 11px glyph size and the scrollbar radius in DESIGN.md. They are the detector's 7 advisories.
 6. Finish with **`/impeccable polish`**, then **`/impeccable critique`**.
 
 ## Working notes
