@@ -429,6 +429,7 @@ function App() {
           watchlist={watchlist}
           onRemoveFromWatchlist={removeFromWatchlist}
           onRestoreToWatchlist={restoreToWatchlist}
+          current={currentKey ? 'live' : hasData ? 'local' : 'none'}
         />
         <CompareModal isOpen={showCompareModal} onClose={() => setShowCompareModal(false)} onSelectSymbol={(symbol, _name, mic) => fetchComparisonData(symbol, mic)} />
 

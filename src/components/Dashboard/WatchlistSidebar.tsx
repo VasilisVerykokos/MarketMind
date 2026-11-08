@@ -5,6 +5,7 @@ import { getQuote, parseListing, type StockQuote } from '../../services/twelveDa
 import { useDialog } from '../../hooks/useDialog';
 import { useI18n } from '../../i18n';
 import { Change } from '../UI/Change';
+import { StockSearch } from '../UI/StockSearch';
 
 interface WatchlistSidebarProps {
     isOpen: boolean;
@@ -14,6 +15,8 @@ interface WatchlistSidebarProps {
     watchlist: string[];
     onRemoveFromWatchlist: (symbol: string) => void;
     onRestoreToWatchlist: (symbol: string, index: number) => void;
+    /** The stock on screen: a live listing (has a star), a sample or CSV (no star), or none. */
+    current: 'live' | 'local' | 'none';
 }
 
 // Every quote costs one API call per symbol; the free plan allows 800 a day.
@@ -25,7 +28,8 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
     onSelectSymbol,
     watchlist,
     onRemoveFromWatchlist,
-    onRestoreToWatchlist
+    onRestoreToWatchlist,
+    current
 }) => {
     const { t, fmt } = useI18n();
     const [quotes, setQuotes] = useState<Record<string, StockQuote | null>>({});
@@ -128,7 +132,18 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
                                 <div className="px-4 py-12 text-center">
                                     <Star className="mx-auto mb-3 text-ink-3" size={28} aria-hidden="true" />
                                     <p className="font-semibold text-ink">{t.watchlist.emptyTitle}</p>
-                                    <p className="mt-1 text-sm text-ink-3">{t.watchlist.emptyBody}</p>
+                                    {/* Sample and CSV stocks have no star, so point to a stock that does */}
+                                    <p className="mt-1 text-sm text-ink-3">{current === 'local' ? t.watchlist.emptyLocal : t.watchlist.emptyBody}</p>
+                                    {current !== 'live' && (
+                                        <div className="mt-5 text-left">
+                                            <StockSearch
+                                                onSelectSymbol={(symbol, name, mic) => {
+                                                    onSelectSymbol(symbol, name, mic);
+                                                    handleClose();
+                                                }}
+                                            />
+                                        </div>
+                                    )}
                                 </div>
                             ) : (
                                 <ul className="divide-y divide-line">

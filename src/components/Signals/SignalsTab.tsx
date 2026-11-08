@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { Plus } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import type { IndicatorData, SignalEvent } from '../../types';
-import { CORE, readAt, verdictFor, RECORD_HORIZON, STANCE_WINDOW, type CoreKey, type Read, type ReadLabel, type TrackRecord } from '../../utils/read';
+import { CORE, readAt, verdictFor, evidenceFor, RECORD_HORIZON, STANCE_WINDOW, type CoreKey, type Read, type ReadLabel, type TrackRecord } from '../../utils/read';
 import { staleFor } from '../../utils/dateRange';
 import { ReadCard } from '../Overview/ReadCard';
 import { FAMILY_DOT } from '../familyStyle';
@@ -35,6 +35,8 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
         return rows.slice(from).map((row, i) => ({ date: row.date, read: readAt(signals, from + i) }));
     }, [rows, signals]);
     const staleDays = staleFor(rows[rows.length - 1].date);
+    const evidence = read.label === 'mixed' ? null : evidenceFor(read, records);
+    const pooled = evidence && evidence.verdict !== 'tooFew' ? evidence : null;
 
     return (
         <div className="grid gap-4 lg:gap-5">
@@ -74,14 +76,15 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                             // Text inside the item, not aria-label: screen readers ignore labels on plain list items
                             <li key={date} className={`flex flex-col items-center gap-1.5 rounded-2xl px-1 py-3 ${isLatest ? 'ring-2 ring-accent' : ''}`}>
                                 <span className="sr-only">
-                                    {`${isLatest ? `${t.signals.latest}, ` : ''}${fmt.date(date)}: ${t.read.headline(r.label, r.up, r.down)}, ${t.read.tallyLabel(r.up, r.down, r.neutral)}`}
+                                    {`${isLatest ? `${t.signals.latest}, ` : ''}${fmt.date(date)}: ${t.read.count(r.label, r.up, r.down)}, ${t.read.tallyLabel(r.up, r.down, r.neutral)}`}
                                 </span>
                                 <span aria-hidden="true" className={`text-xs font-semibold ${isLatest ? 'text-accent-ink' : 'text-ink-3'}`}>
                                     {fmt.shortDate(date)}
                                 </span>
                                 <span aria-hidden="true" className={`flex h-11 w-11 items-center justify-center rounded-full text-base font-bold ${tone}`}>{glyph}</span>
-                                <span aria-hidden="true" className="text-xs font-semibold text-ink-2">
-                                    <span className="text-up">{r.up}▲</span> <span className="text-down">{r.down}▼</span>
+                                {/* All three, so each day visibly adds up to six; gaps instead of spaces keep it on one line in a phone tile */}
+                                <span aria-hidden="true" className="flex gap-0.5 whitespace-nowrap text-[11px] font-semibold text-ink-2 sm:gap-1 sm:text-xs">
+                                    <span className="text-up">{r.up}▲</span><span className="text-down">{r.down}▼</span><span className="text-ink-3">{r.neutral}◆</span>
                                 </span>
                             </li>
                         );
@@ -95,6 +98,16 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                     {t.record.explain}
                     {rows.length > RECORD_HORIZON && <> {t.record.period(fmt.date(rows[0].date), fmt.date(rows[rows.length - 1 - RECORD_HORIZON].date))}</>}
                 </p>
+                {/* The numbers behind the read card's headline; a split read has no direction to pool */}
+                {pooled && (
+                    <>
+                        <p className="mt-3 max-w-[60ch] text-[15px] leading-snug text-ink-2">
+                            {t.signals.pooled(pooled.verdict, pooled.pooled, pooled.pointing, fmt.share(pooled.hit), fmt.share(pooled.baseline))}
+                        </p>
+                        {/* Only when a row below says otherwise: explains the disagreement, so it reads as a footnote */}
+                        {pooled.differsFromCards && <p className="mt-1.5 max-w-[60ch] text-[13px] text-ink-3">{t.signals.pooledNote}</p>}
+                    </>
+                )}
                 <table className="mt-4 w-full border-collapse text-left">
                     <thead className="sr-only sm:not-sr-only">
                         <tr className="border-b border-line text-[13px] text-ink-3">
@@ -157,7 +170,8 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                         <details key={i} className="group py-3" open={i < 3}>
                             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-lg py-1 font-semibold text-ink [&::-webkit-details-marker]:hidden">
                                 {item.q}
-                                <Plus size={18} aria-hidden="true" className="shrink-0 text-ink-3 transition-transform group-open:rotate-45" />
+                                {/* A chevron, as in Advanced help: a + turned 45° reads as a close button */}
+                                <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-ink-3 transition-transform group-open:rotate-180" />
                             </summary>
                             {/* 60ch, not 70: Manrope's wide figures make 70ch run past 90 characters */}
                             <p className="mt-2 max-w-[60ch] text-[15px] leading-relaxed text-ink-2">{item.a}</p>

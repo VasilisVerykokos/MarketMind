@@ -1,4 +1,4 @@
-import { evidenceFor, type CoreKey, type Read, type ReadLabel, type TrackRecord } from '../../utils/read';
+import { evidenceFor, strengthFor, type CoreKey, type Read, type ReadLabel, type TrackRecord } from '../../utils/read';
 import { useI18n } from '../../i18n';
 
 const GLYPH: Record<ReadLabel, { glyph: string; tone: string }> = {
@@ -42,27 +42,26 @@ interface ReadCardProps {
 }
 
 export const ReadCard: React.FC<ReadCardProps> = ({ read, records, headingId, size = 'default', onHowItWorks, onSeeHistory }) => {
-    const { t, fmt } = useI18n();
+    const { t } = useI18n();
     const { glyph, tone } = GLYPH[read.label];
-    const evidence = evidenceFor(read, records);
+    const strength = strengthFor(read, evidenceFor(read, records));
+    const large = size === 'large';
     return (
         <section aria-labelledby={headingId} className="rounded-card bg-surface p-5 shadow-card sm:p-6">
-            {/* The read sentence is the heading; no label above it */}
-            {/* Baseline, not top: a smaller glyph aligned to the top of the line box floats above the first line */}
-            <h2 id={headingId} className={`flex items-baseline gap-2.5 font-extrabold leading-tight tracking-tight text-ink ${size === 'large' ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-[28px]'}`}>
-                <span aria-hidden="true" className={`${tone} ${size === 'large' ? 'text-2xl sm:text-3xl' : 'text-xl'}`}>{glyph}</span>
-                <span>{t.read.headline(read.label, read.up, read.down)}</span>
+            {/* The heading says how much today's read is worth, in neutral ink; the direction comes second, smaller */}
+            <h2 id={headingId} className={`max-w-[24ch] font-extrabold leading-tight tracking-tight text-ink ${large ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-[28px]'}`}>
+                {t.read.headline(strength)}
             </h2>
-            {evidence && (
-                <p className="mt-2 max-w-[60ch] text-[15px] leading-snug text-ink-2">
-                    {evidence.verdict === 'tooFew'
-                        ? t.read.tooFew(evidence.pointing)
-                        : t.read.evidence(evidence.verdict, evidence.pooled, evidence.pointing, fmt.share(evidence.hit), fmt.share(evidence.baseline))}
+            {read.label !== 'quiet' && (
+                // Baseline, not top: a smaller glyph aligned to the top of the line box floats above the text
+                <p className={`mt-2 flex items-baseline gap-2 font-bold text-ink-2 ${large ? 'text-xl' : 'text-lg'}`}>
+                    <span aria-hidden="true" className={`${tone} text-[15px]`}>{glyph}</span>
+                    <span>{t.read.count(read.label, read.up, read.down)}</span>
                 </p>
             )}
-            {/* Only when a card below says otherwise: explains the disagreement, so it reads as a footnote */}
-            {evidence && evidence.verdict !== 'tooFew' && evidence.differsFromCards && (
-                <p className="mt-1.5 max-w-[60ch] text-[13px] text-ink-3">{t.read.pooledNote}</p>
+            {/* One plain reason; a split read has no direction to back, and "too few" already says why */}
+            {(strength === 'some' || (strength === 'little' && read.label !== 'mixed')) && (
+                <p className="mt-2 max-w-[60ch] text-[15px] leading-snug text-ink-2">{t.read.because(strength === 'some')}</p>
             )}
 
             {/* Capped so the cells stay tally-sized on the full-width Signals card */}

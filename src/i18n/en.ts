@@ -1,5 +1,5 @@
 // English interface text. el.ts must provide the same keys (enforced by the Dict type).
-import type { ReadLabel, Verdict } from '../utils/read';
+import type { ReadLabel, Strength, Verdict } from '../utils/read';
 
 const ago = (sessions: number) =>
     sessions === 0 ? 'today' : sessions === 1 ? '1 trading day ago' : `${sessions} trading days ago`;
@@ -46,6 +46,7 @@ export const en = {
         noMatch: (q: string) => `No stocks match "${q}". Try the ticker symbol, e.g. AAPL.`,
         failed: 'Search failed. Try again.',
         clear: 'Clear search',
+        otherExchanges: 'Other exchanges: usually need a paid Twelve Data plan',
     },
     range: {
         label: 'Date range',
@@ -66,27 +67,22 @@ export const en = {
     },
     read: {
         heading: 'What the indicators show',
-        // Count first; the lean/mixed/quiet label only picks the wording
-        headline: (label: ReadLabel, up: number, down: number) =>
+        // Evidence first: how much today's read is worth on this stock. The count comes second.
+        headline: (strength: Strength) => ({
+            quiet: 'None of the 6 indicators has a recent signal',
+            tooFew: "Too few past signals to judge today's indicators on this stock",
+            little: "Today's indicators don't tell you much about this stock",
+            some: "Today's indicators have done a bit better than chance on this stock",
+        })[strength],
+        count: (label: ReadLabel, up: number, down: number) =>
             label === 'quiet' ? 'None of the 6 indicators has a recent signal'
                 : label === 'mixed' ? `The indicators are split: ${up} up, ${down} down`
                     : up > down ? `${up} of 6 indicators ${up === 1 ? 'points' : 'point'} up`
                         : `${down} of 6 indicators ${down === 1 ? 'points' : 'point'} down`,
-        // Names the set, reuses the cards' verdict words, then says what that means for today's read
-        evidence: (verdict: Verdict, pooled: number, pointing: number, hit: string, base: string) => {
-            const set = pooled === pointing
-                ? (pointing === 1 ? 'the one indicator pointing now' : `the ${pointing} indicators pointing now`)
-                : `${pooled} of the ${pointing} indicators pointing now (the others have too few)`;
-            const words = { better: 'a bit better than usual', same: 'about the same as usual', worse: 'worse than usual' }[verdict];
-            const so = verdict === 'better'
-                ? "So today's read has a little support on this stock, though it is still not a forecast."
-                : "So today's read is weak evidence on this stock.";
-            return `Past signals from ${set} were right ${hit} of the time on this stock, against normal odds of ${base}: ${words}. ${so}`;
-        },
-        pooledNote: 'Together they have more past signals than any one indicator, so a smaller gap from normal odds is enough to count.',
-        tooFew: (pointing: number) => pointing === 1
-            ? 'The indicator pointing now has too few past signals on this stock to judge how it has done.'
-            : `The ${pointing} indicators pointing now have too few past signals on this stock to judge how they have done.`,
+        // "No more often" holds for both "about the same" and "worse", so it never contradicts a card
+        because: (better: boolean): string => better
+            ? 'Their past signals on this stock were right a bit more often than normal odds, though that is no forecast.'
+            : 'Their past signals on this stock were right no more often than normal odds.',
         counts: (up: number, down: number, none: number) =>
             `${up} up · ${down} down · ${none} with no recent signal`,
         caution: 'Indicators describe what the price has done. No tool can predict prices.',
@@ -184,6 +180,15 @@ export const en = {
         colRecord: 'Right after 5 trading days',
         colBaseline: 'Normal odds',
         bar: (hit: string, base: string) => `Signals right ${hit}, normal odds ${base}`,
+        // The pooled record behind today's read; moved here from the read card
+        pooled: (verdict: Verdict, pooled: number, pointing: number, hit: string, base: string) => {
+            const set = pooled === pointing
+                ? (pointing === 1 ? 'the one indicator pointing now' : `the ${pointing} indicators pointing now`)
+                : `${pooled} of the ${pointing} indicators pointing now (the others have too few)`;
+            const words = { better: 'a bit better than usual', same: 'about the same as usual', worse: 'worse than usual' }[verdict];
+            return `Taken together, past signals from ${set} were right ${hit} of the time, against normal odds of ${base}: ${words}.`;
+        },
+        pooledNote: 'Together they have more past signals than any one indicator, so a smaller gap from normal odds is enough to count.',
     },
     how: {
         heading: 'How this works',
@@ -198,7 +203,7 @@ export const en = {
             },
             {
                 q: 'What does the track record show?',
-                a: 'For each indicator, how often the price 5 trading days after a signal moved the way the signal pointed, on this stock. Next to it are the normal odds: how often the price moved that way on any day. A record close to its normal odds means the signals have not added much on this stock.',
+                a: 'For each indicator, how often the price 5 trading days after a signal moved the way the signal pointed, on this stock. Next to it are the normal odds: how often the price moved that way on any day. A record close to its normal odds means the signals have not added much on this stock. A record below its normal odds does not mean you should do the opposite of the signal: the gaps are small and rarely last.',
             },
             {
                 q: 'Is this financial advice?',
@@ -271,6 +276,7 @@ export const en = {
         close: 'Close watchlist',
         emptyTitle: 'Your watchlist is empty',
         emptyBody: 'Load a stock with the search, then tap the star next to its name to add it here.',
+        emptyLocal: "Sample and imported stocks can't be watched. Search a real stock, then tap the star next to its name.",
         removed: (sym: string) => `Removed ${sym}`,
         undo: 'Undo',
         remove: (sym: string) => `Remove ${sym} from watchlist`,
@@ -292,7 +298,7 @@ export const en = {
         helpIndicators: 'Indicators',
         helpStats: 'Statistics',
         indicatorsLabel: 'Chart indicators',
-        groups: { ma: 'Moving averages', bands: 'Bands', osc: 'Oscillators', other: 'Other' },
+        groups: { ma: 'Moving averages', bands: 'Bands', osc: 'Oscillators', volume: 'Volume' },
         legend: {
             sma: 'Simple moving average of the last 20 closes',
             wma: 'Weighted moving average of 20 closes; recent closes count more',

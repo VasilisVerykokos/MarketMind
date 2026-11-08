@@ -1,8 +1,9 @@
 // Self-check for the read rules and calendar ranges. Run: npm run check
 import assert from 'node:assert/strict';
-import { stanceAt, readAt, labelFor, trackRecord, scoreSignals, verdictFor, evidenceFor, STANCE_WINDOW } from '../src/utils/read.ts';
+import { stanceAt, readAt, labelFor, trackRecord, scoreSignals, verdictFor, evidenceFor, strengthFor, STANCE_WINDOW } from '../src/utils/read.ts';
 import { rangeStart, sliceByRange, rangeAvailable, staleFor } from '../src/utils/dateRange.ts';
 import { niceScale, monthTicks } from '../src/utils/chartScale.ts';
+import { rankListings } from '../src/utils/listings.ts';
 import type { SignalEvent } from '../src/types/index.ts';
 
 const sig = (index: number, type: 'Buy' | 'Sell', indicator: SignalEvent['indicator'], price = 100): SignalEvent =>
@@ -66,6 +67,17 @@ assert.ok(evNear && evNear.verdict === 'worse' && evNear.differsFromCards, '42% 
 assert.deepEqual(evidenceFor(readAt([sig(1, 'Buy', 'rsi')], 2), records), { verdict: 'tooFew', pointing: 1 });
 assert.equal(evidenceFor(readAt([], 2), records), null, 'nothing pointing, nothing to judge');
 
+// Strength: the headline's first line
+assert.equal(strengthFor(readAt([], 2), null), 'quiet');
+assert.equal(strengthFor(pointing, ev), 'little', '"same" pooled says little');
+assert.equal(strengthFor(pointing, evidenceFor(pointing, many)), 'little', '"worse" says little too, not "do the opposite"');
+const strong = { ...records, sma: mkRec(70, 100, 0.5), macd: mkRec(70, 100, 0.5) };
+assert.equal(strengthFor(pointing, evidenceFor(pointing, strong)), 'some');
+const onlyRsi = readAt([sig(1, 'Buy', 'rsi')], 2);
+assert.equal(strengthFor(onlyRsi, evidenceFor(onlyRsi, records)), 'tooFew');
+const split = readAt([sig(1, 'Buy', 'sma'), sig(1, 'Sell', 'macd')], 2);
+assert.equal(strengthFor(split, evidenceFor(split, strong)), 'little', 'a split read says little even on good records');
+
 // Calendar ranges: month arithmetic clamps to month end
 const d = (s: string) => new Date(s + 'T00:00:00');
 assert.equal(rangeStart(d('2024-03-31'), '1M')!.toDateString(), d('2024-02-29').toDateString());
@@ -103,5 +115,14 @@ assert.ok(mt.length <= 6 && mt.length >= 5, `month ticks: ${mt.length}`);
 assert.ok(mt.every(d => d.getDate() === 1 && d.getMonth() % 2 === 0), 'ticks on month starts, every 2 months');
 // A month start right after the first bar is dropped so its label is not cut off at the edge
 assert.equal(monthTicks(days.slice(45)).some(d => new Date(d).getMonth() === 0 && new Date(d).getFullYear() === 2026), false);
+
+// Search ranking: US common stock, then other US listings, then other exchanges; order kept within each
+const listing = (symbol: string, country: string, instrument_type: string) =>
+    ({ symbol, country, instrument_type, instrument_name: '', exchange: '', mic_code: '', exchange_timezone: '', currency: '' });
+const ranked = rankListings([
+    listing('AAPL', 'Mexico', 'Common Stock'), listing('AAPD', 'United States', 'ETF'),
+    listing('AAPL', 'United States', 'Common Stock'), listing('APC', 'Germany', 'Common Stock'), listing('AAPB', 'United States', 'ETF'),
+]);
+assert.deepEqual(ranked.map(r => `${r.symbol}/${r.country[0]}`), ['AAPL/U', 'AAPD/U', 'AAPB/U', 'AAPL/M', 'APC/G']);
 
 console.log('check-read: all assertions passed');

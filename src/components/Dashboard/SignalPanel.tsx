@@ -37,7 +37,7 @@ export const SignalPanel: React.FC<SignalPanelProps> = ({
             )}
             <div className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3.5">
                 <div>
-                    <h3 id="signal-feed-title" className="text-sm font-bold text-ink">{t.advanced.feedTitle}</h3>
+                    <h2 id="signal-feed-title" className="text-sm font-bold text-ink">{t.advanced.feedTitle}</h2>
                     <p className="mt-0.5 text-xs text-ink-3">{t.advanced.feedHint}</p>
                 </div>
                 <span className="shrink-0 text-xs font-semibold text-ink-2" aria-live="polite">{t.advanced.feedCount(signals.length)}</span>

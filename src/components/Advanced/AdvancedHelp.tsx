@@ -28,7 +28,7 @@ export const AdvancedHelp: React.FC = () => {
             <div className="grid gap-x-8 gap-y-5 px-4 pb-4 md:grid-cols-2">
                 {([[a.helpIndicators, indicators], [a.helpStats, stats]] as const).map(([heading, items]) => (
                     <div key={heading}>
-                        <h3 className="text-sm font-bold text-ink">{heading}</h3>
+                        <h2 className="text-sm font-bold text-ink">{heading}</h2>
                         <dl className="mt-2 grid gap-2.5">
                             {items.map(([term, text]) => (
                                 <div key={term}>

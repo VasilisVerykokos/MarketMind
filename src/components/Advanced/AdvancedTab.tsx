@@ -50,7 +50,20 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
             <div className="flex flex-wrap items-center gap-2">
                 <RangePills rows={p.allRows} value={p.range} onChange={p.onRangeChange} />
                 <ChartModeToggle mode={p.chartMode} onModeChange={p.onChartMode} />
-                <MarkerLimit value={p.markerLimit} onChange={p.onMarkerLimit} />
+                {/* The on/off switch sits with the count it governs */}
+                <div className="flex items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={() => p.onToggle('signals')}
+                        aria-pressed={p.visibility.signals}
+                        title={t.advanced.legend.signals}
+                        className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors ${p.visibility.signals ? 'bg-ink text-bg' : 'bg-surface-2 text-ink-2 hover:text-ink'}`}
+                    >
+                        <span aria-hidden="true" className="text-up">▲</span><span aria-hidden="true" className="-ml-1 text-down">▼</span>
+                        {t.advanced.signalsToggle}
+                    </button>
+                    <MarkerLimit value={p.markerLimit} onChange={p.onMarkerLimit} />
+                </div>
                 {p.visibility.pmo && (
                     <div className="inline-flex items-center gap-1 rounded-full bg-surface-2 p-1" role="group" aria-labelledby="pmo-method-label">
                         <span id="pmo-method-label" className="px-2 text-[13px] font-semibold text-ink-3">{t.advanced.pmoMethod}</span>
@@ -74,11 +87,7 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
 
             <ChartLegend visibility={p.visibility} onToggle={p.onToggle} />
 
-            {/* Below 1024px these follow the chart, so a phone reaches the chart right after the chips */}
-            <div className="order-last lg:order-none"><AdvancedHelp /></div>
-
-            <div className="order-last lg:order-none"><StatisticsPanel data={p.data} signals={p.signals} currency={p.currency} /></div>
-
+            {/* Chart first; statistics and help follow it at every width */}
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
                 <div className="self-start rounded-card bg-surface p-3 shadow-card">
                     <ChartSection
@@ -107,6 +116,9 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
                     />
                 </div>
             </div>
+
+            <StatisticsPanel data={p.data} signals={p.signals} currency={p.currency} />
+            <AdvancedHelp />
         </div>
     );
 };

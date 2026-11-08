@@ -26,7 +26,7 @@ const Preview: React.FC = () => {
         <div aria-hidden="true" className="pointer-events-none relative select-none rounded-[24px] bg-surface p-5 shadow-card">
             <span className="absolute right-4 top-4 rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-ink-3">{t.empty.example}</span>
             <p className="flex items-center gap-2 pr-20 text-xl font-extrabold tracking-tight text-ink">
-                <span className="text-up">▲</span>{t.read.headline('leanBullish', 3, 1)}
+                <span className="text-up">▲</span>{t.read.count('leanBullish', 3, 1)}
             </p>
             <div className="mt-3">
                 <Tally read={{ up: 3, neutral: 2, down: 1 }} />
@@ -60,7 +60,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect, onTrySampl
     };
 
     return (
-        <div className="mx-auto grid w-full max-w-[1120px] items-center gap-8 py-10 lg:min-h-[calc(100vh-140px)] lg:grid-cols-[1.1fr_1fr] lg:gap-14">
+        <div className="mx-auto grid w-full max-w-[1120px] items-center gap-8 py-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:py-16">
             <div>
                 <h1 className="max-w-[16ch] text-4xl font-extrabold leading-[1.05] tracking-tight text-ink sm:text-5xl">{t.empty.title}</h1>
                 <p className="mt-4 max-w-[52ch] text-lg leading-relaxed text-ink-2">{t.empty.body}</p>

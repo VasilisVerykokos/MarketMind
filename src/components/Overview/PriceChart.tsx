@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react';
+import { useId, useMemo, useSyncExternalStore } from 'react';
 import {
     ComposedChart, Area, Line, Bar, Scatter, XAxis, YAxis, CartesianGrid, Tooltip,
     ResponsiveContainer, ReferenceLine,
@@ -7,7 +7,7 @@ import type { IndicatorData, SignalEvent } from '../../types';
 import type { CoreKey } from '../../utils/read';
 import { useI18n } from '../../i18n';
 import { useThemeColors } from '../../theme/useThemeColors';
-import { niceScale, spansYears, monthTicks } from '../../utils/chartScale';
+import { niceScale, spansYears, monthTicks, latestSignals } from '../../utils/chartScale';
 
 interface PriceChartProps {
     rows: IndicatorData[];
@@ -51,11 +51,22 @@ const Marker = ({ cx, cy, fill, stroke, up }: { cx?: number; cy?: number; fill: 
     return <path d={d} fill={fill} stroke={stroke} strokeWidth={1.5} strokeLinejoin="round" />;
 };
 
-// One indicator's markers in one Scatter layer stay readable and fast, so Overview draws them all (the limit lives on Advanced)
-export const PriceChart: React.FC<PriceChartProps> = ({ rows, signals, selected, currency }) => {
+// Below 640px a long range packs markers into a solid band, so phones draw only the latest ones
+const NARROW = '(max-width: 639px)';
+const PHONE_MARKERS = 20;
+const subscribeNarrow = (cb: () => void) => {
+    const q = window.matchMedia(NARROW);
+    q.addEventListener('change', cb);
+    return () => q.removeEventListener('change', cb);
+};
+
+// One indicator's markers in one Scatter layer stay readable and fast, so wider screens draw them all (the limit box lives on Advanced)
+export const PriceChart: React.FC<PriceChartProps> = ({ rows, signals: allSignals, selected, currency }) => {
     const { t, fmt } = useI18n();
     const c = useThemeColors();
     const summaryId = useId();
+    const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches);
+    const signals = useMemo(() => (narrow ? latestSignals(allSignals, PHONE_MARKERS) : allSignals), [narrow, allSignals]);
 
     const { data, scale } = useMemo(() => {
         const lows = rows.map(r => r.low).filter(Number.isFinite);
@@ -113,7 +124,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows, signals, selected,
         fmt.price(first.price, currency), fmt.price(last.price, currency),
         fmt.change(((last.price - first.price) / first.price) * 100),
         fmt.price(Math.min(...rows.map(r => r.low)), currency), fmt.price(Math.max(...rows.map(r => r.high)), currency),
-        signals.filter(s => s.type === 'Buy').length, signals.filter(s => s.type === 'Sell').length,
+        allSignals.filter(s => s.type === 'Buy').length, allSignals.filter(s => s.type === 'Sell').length,
     );
 
     const tooltip = (
@@ -165,6 +176,10 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows, signals, selected,
         // Definite pane heights: percentage heights inside flex children let the charts collapse
         <div className="w-full" data-export="main-chart">
             <p id={summaryId} className="sr-only">{summary}</p>
+            {/* Always rendered, so screen readers hear it when a rotation or range change hides markers */}
+            <p role="status" className="text-right text-xs font-semibold leading-5 text-ink-3">
+                {signals.length < allSignals.length ? t.markers.capped(signals.length, allSignals.length) : ''}
+            </p>
             <div className={`w-full ${hasSubPane ? 'h-[220px] sm:h-[290px]' : 'h-[280px] sm:h-[400px]'}`}>
                 <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={data} syncId="mm-overview" margin={{ top: 8, right: 0, bottom: 0, left: 0 }} aria-label={t.overview.chartLabel(t.indicators[selected].name)} aria-describedby={summaryId}>

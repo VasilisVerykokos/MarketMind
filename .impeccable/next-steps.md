@@ -111,7 +111,7 @@ End of batch: show the user the new EN and EL strings, apply their corrections, 
 
 ## Session 6: fixes from critique #5 (decided 2026-11-08)
 
-**Status: not started.** Full findings: `../.impeccable/critique/2026-11-08T18-53-43Z__financial-dashboard-src-app-tsx.md`.
+**Status (2026-11-09): steps 1–6 built, not committed; waiting for the user's Greek review.** Checks pass (tsc, eslint, `npm run check`, build, `impeccable detect` 0 findings) and screenshots were checked at 1440 and 390 in EN/EL. Choices made: the headline says "this stock" rather than the name (avoids "about Sample stock" and Greek case endings); line 1 comes from `strengthFor` in `read.ts` (a split read always "doesn't tell you much"); the pooled sentence sits on Signals under the track-record intro; OBV moved to its own "Volume" chip group (`groups.other` renamed `groups.volume`); the watchlist drawer's search loads the stock and the user then taps the star (adding straight from search could save a listing that fails to load); ranking lives in `utils/listings.ts`, tested in `check-read.ts`; the "hyphen in price range" note needed no change (the code already uses an en dash). Next: apply Greek corrections, commit, then step 7 (polish + critique #6). Full findings: `../.impeccable/critique/2026-11-08T18-53-43Z__financial-dashboard-src-app-tsx.md`.
 
 **Decisions by the user:** fix all five priority issues in one session. The headline now **leads with evidence**: the first line says how much today's indicators tell you on this stock, and the count ("5 of 6 indicators point down") becomes the second line. This replaces Batch 1's "count, then evidence", so update PRODUCT.md's headline rule too. New Greek text goes to the user for review before the commit.
 

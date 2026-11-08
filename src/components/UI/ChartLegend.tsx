@@ -17,9 +17,10 @@ export const ChartLegend: React.FC<ChartLegendProps> = ({ visibility, onToggle }
     const { t } = useI18n();
     const c = useThemeColors();
     return (
-        <div role="group" aria-label={t.advanced.indicatorsLabel} className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div role="group" aria-label={t.advanced.indicatorsLabel} className="flex flex-wrap items-center gap-x-6 gap-y-2">
             {indicatorGroups(t.advanced.chips).map(section => (
-                <div key={section.group} role="group" aria-label={t.advanced.groups[section.group]} className="flex flex-wrap items-center gap-1.5">
+                <div key={section.group} role="group" aria-labelledby={`chips-${section.group}`} className="flex flex-wrap items-center gap-1.5">
+                    <span id={`chips-${section.group}`} className="mr-1 text-xs font-semibold text-ink-3">{t.advanced.groups[section.group]}</span>
                     {section.items.map(({ key, label }) => (
                         <button key={key} type="button" onClick={() => onToggle(key)} aria-pressed={visibility[key]} title={t.advanced.legend[key]} className={chip(visibility[key])}>
                             <svg width="16" height="6" aria-hidden="true">
@@ -30,10 +31,6 @@ export const ChartLegend: React.FC<ChartLegendProps> = ({ visibility, onToggle }
                     ))}
                 </div>
             ))}
-            <button type="button" onClick={() => onToggle('signals')} aria-pressed={visibility.signals} title={t.advanced.legend.signals} className={chip(visibility.signals)}>
-                <span aria-hidden="true" className="text-up">▲</span><span aria-hidden="true" className="-ml-1 text-down">▼</span>
-                {t.advanced.signalsToggle}
-            </button>
         </div>
     );
 };

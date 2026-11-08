@@ -1,5 +1,6 @@
 // Twelve Data API Service
 // Get your free API key at: https://twelvedata.com/register
+import { rankListings } from '../utils/listings';
 
 const BASE_URL = 'https://api.twelvedata.com';
 
@@ -127,7 +128,7 @@ export const searchSymbol = async (query: string): Promise<SymbolSearchResult[]>
     const data = await request<{ data?: SymbolSearchResult[] }>(
         `/symbol_search?symbol=${encodeURIComponent(query)}&outputsize=10`
     );
-    return Array.isArray(data.data) ? data.data : [];
+    return Array.isArray(data.data) ? rankListings(data.data) : [];
 };
 
 // A listing is a ticker plus the exchange (MIC) it was picked on. Without the MIC, Twelve Data

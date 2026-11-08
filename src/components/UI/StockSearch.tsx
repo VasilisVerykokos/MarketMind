@@ -1,8 +1,9 @@
-import { useState, useCallback, useRef, useEffect, useId } from 'react';
+import { Fragment, useState, useCallback, useRef, useEffect, useId } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, X, Loader2 } from 'lucide-react';
 import { searchSymbol, ApiError } from '../../services/twelveDataApi';
 import type { SymbolSearchResult } from '../../services/twelveDataApi';
+import { isUS, isCommonStock } from '../../utils/listings';
 import { useI18n } from '../../i18n';
 
 interface StockSearchProps {
@@ -219,9 +220,16 @@ export const StockSearch: React.FC<StockSearchProps> = ({ onSelectSymbol, isLoad
                     >
                         {results.map((result, index) => {
                             const isActive = index === activeIndex;
+                            // Results arrive ranked (utils/listings.ts); a line marks where other exchanges begin
+                            const firstAbroad = !isUS(result) && (index === 0 || isUS(results[index - 1]));
                             return (
+                                <Fragment key={`${result.symbol}-${result.exchange}-${result.mic_code}`}>
+                                {firstAbroad && index > 0 && (
+                                    <div aria-hidden="true" className="mx-3 mb-1 mt-2 border-t border-line pt-2 text-xs font-semibold text-ink-3">
+                                        {t.search.otherExchanges}
+                                    </div>
+                                )}
                                 <div
-                                    key={`${result.symbol}-${result.exchange}`}
                                     id={optionId(index)}
                                     role="option"
                                     aria-selected={isActive}
@@ -235,12 +243,19 @@ export const StockSearch: React.FC<StockSearchProps> = ({ onSelectSymbol, isLoad
                                     </div>
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-baseline justify-between gap-2">
-                                            <span className="font-bold text-ink">{result.symbol}</span>
+                                            <span className="flex min-w-0 items-baseline gap-1.5">
+                                                <span className="font-bold text-ink">{result.symbol}</span>
+                                                {/* ETFs, ETNs and the like are not shares in one company; say so before it loads */}
+                                                {result.instrument_type && !isCommonStock(result) && (
+                                                    <span className="truncate rounded-full bg-surface-2 px-1.5 text-xs font-semibold text-ink-2">{result.instrument_type}</span>
+                                                )}
+                                            </span>
                                             <span className="shrink-0 text-xs text-ink-3">{result.exchange} · {result.country}</span>
                                         </div>
                                         <div className="truncate text-sm text-ink-2">{result.instrument_name}</div>
                                     </div>
                                 </div>
+                                </Fragment>
                             );
                         })}
                     </motion.div>

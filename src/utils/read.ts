@@ -132,6 +132,17 @@ export function evidenceFor(read: Read, records: Record<CoreKey, TrackRecord>): 
     };
 }
 
+export type Strength = 'quiet' | 'tooFew' | 'little' | 'some';
+
+/** How much today's read is worth on this stock: the headline leads with this, the count comes second. */
+export function strengthFor(read: Read, evidence: Evidence): Strength {
+    if (read.label === 'quiet') return 'quiet';
+    // A split read points nowhere, whatever the records say
+    if (read.label === 'mixed') return 'little';
+    if (!evidence || evidence.verdict === 'tooFew') return 'tooFew';
+    return evidence.verdict === 'better' ? 'some' : 'little';
+}
+
 /** Scores signals RECORD_HORIZON days later, next to the stock's own odds of moving each signal's way. */
 export function scoreSignals(rows: ReadonlyArray<{ price: number }>, signals: readonly SignalEvent[]): Omit<TrackRecord, 'enough'> {
     const H = RECORD_HORIZON;
