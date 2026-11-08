@@ -26,6 +26,8 @@ const apiReason = (t: Dict, err: unknown) => (err instanceof ApiError ? t.errors
 
 const API_KEY_STORAGE = 'twelveDataApiKey';
 const SAMPLE_FILE = 'sample-stock.csv';
+// An imported file can't be re-read after a reload, so its text is kept for this tab only (sessionStorage)
+const IMPORT_STORAGE = 'mm-imported-file';
 
 interface Source {
   data: StockData[];
@@ -40,7 +42,7 @@ interface Source {
 }
 const EMPTY_SOURCE: Source = { data: [], name: null, symbol: null, mic: null, currency: null, fileName: null, isSample: false };
 
-// Tab, symbol, range and indicator live in the address bar, so a reload or a shared link returns to the same view.
+// Source (symbol, sample or imported file), tab, range and indicator live in the address bar, so a reload or a shared link returns to the same view.
 // Everything is validated: the address is user-editable.
 const readUrl = () => {
   const q = new URLSearchParams(window.location.search);
@@ -50,6 +52,8 @@ const readUrl = () => {
     range: RANGE_KEYS.find(k => k === q.get('range')) ?? null,
     indicator: CORE.find(c => c.key === q.get('ind'))?.key ?? 'sma',
     symbol: symbol && /^[\w.\-/^]{1,24}(:\w{1,8})?$/.test(symbol) ? symbol : null,
+    sample: q.get('sample') === '1',
+    file: q.get('file') === '1',
   };
 };
 const initialUrl = readUrl();
@@ -194,16 +198,6 @@ function App() {
     }
   }, [showError]);
 
-  // Opened with ?symbol=…: load that listing once (the ref keeps StrictMode's second effect run from fetching twice)
-  const bootSymbol = useRef(initialUrl.symbol);
-  useEffect(() => {
-    const key = bootSymbol.current;
-    bootSymbol.current = null;
-    if (!key) return;
-    const { symbol, mic } = parseListing(key);
-    fetchStockData(symbol, undefined, mic);
-  }, [fetchStockData]);
-
   const handleFileSelect = useCallback(async (file: File) => {
     if (!file.name.toLowerCase().endsWith('.csv')) {
       showError(tr => tr.errors.notCsv(file.name));
@@ -220,6 +214,7 @@ function App() {
       // Investing.com CSVs don't say which currency they use
       setSource({ ...EMPTY_SOURCE, data, fileName: file.name });
       resetView(data);
+      file.text().then(text => sessionStorage.setItem(IMPORT_STORAGE, JSON.stringify({ name: file.name, text }))).catch(() => { /* too big or blocked: a reload just returns to the start screen */ });
     } catch (err) {
       console.error('Error parsing CSV:', err);
       showError(tr => tr.errors.unreadable(file.name));
@@ -246,6 +241,25 @@ function App() {
       setIsLoading(false);
     }
   }, [showError]);
+
+  // Opened with a source in the address: load it once (the ref keeps StrictMode's second effect run from loading twice)
+  const boot = useRef<typeof initialUrl | null>(initialUrl);
+  useEffect(() => {
+    const b = boot.current;
+    boot.current = null;
+    if (!b) return;
+    if (b.symbol) {
+      const { symbol, mic } = parseListing(b.symbol);
+      fetchStockData(symbol, undefined, mic);
+    } else if (b.sample) {
+      loadSample();
+    } else if (b.file) {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(IMPORT_STORAGE) ?? 'null');
+        if (typeof saved?.name === 'string' && typeof saved?.text === 'string') handleFileSelect(new File([saved.text], saved.name));
+      } catch { /* nothing saved in this tab: stay on the start screen */ }
+    }
+  }, [fetchStockData, loadSample, handleFileSelect]);
 
   const handleApiKeySave = useCallback((key: string) => {
     setHasApiKey(!!key);
@@ -280,17 +294,33 @@ function App() {
     [advanced.signals, visibility, pmoMethod]
   );
 
-  // replaceState, not pushState: Back leaves the app instead of stepping through tabs (shortcut: upgrade if users ask for it).
-  // Imported files and the sample have no symbol, so a reload returns to the start screen.
+  // A tab change adds a history entry so Back steps through the tabs; range and indicator changes just update the current one.
+  const lastTab = useRef(initialUrl.tab);
   useEffect(() => {
     if (!hasData) return;
     const q = new URLSearchParams();
     if (currentKey) q.set('symbol', currentKey);
+    else q.set(view.isSample ? 'sample' : 'file', '1');
     if (tab !== 'overview') q.set('tab', tab);
     q.set('range', range);
     if (selectedCore !== 'sma') q.set('ind', selectedCore);
-    window.history.replaceState(null, '', `${window.location.pathname}?${q}`);
-  }, [hasData, currentKey, tab, range, selectedCore]);
+    const url = `${window.location.pathname}?${q}`;
+    const tabChanged = tab !== lastTab.current;
+    lastTab.current = tab;
+    window.history[tabChanged ? 'pushState' : 'replaceState'](null, '', url);
+  }, [hasData, currentKey, view.isSample, tab, range, selectedCore]);
+
+  useEffect(() => {
+    const onPop = () => {
+      const u = readUrl();
+      lastTab.current = u.tab; // so the effect above rewrites this entry instead of pushing a new one
+      setTab(u.tab);
+      if (u.range) setRange(u.range);
+      setSelectedCore(u.indicator);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   // "How this works" lives on the Signals tab; scroll there after the tab renders
   const pendingSection = useRef<'top' | 'how' | null>(null);
