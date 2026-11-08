@@ -77,7 +77,8 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     };
 
     return (
-        <div className="grid gap-4 [grid-template-areas:'price''read''chart''cards'] lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:gap-5 lg:[grid-template-areas:'price_read''chart_cards']">
+        <div className="grid gap-4 [grid-template-areas:'price''read''chart''cards'] lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:gap-5 lg:grid-rows-[auto_auto_1fr] lg:[grid-template-areas:'price_read''chart_read''chart_cards']">
+            {/* Desktop: the chart rises beside the end of the read card, so the price card never stretches to the read card's height */}
             <section aria-labelledby="stock-heading" className="rounded-card bg-surface p-5 shadow-card [grid-area:price] sm:p-6">
                 <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">

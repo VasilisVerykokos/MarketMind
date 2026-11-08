@@ -11,7 +11,7 @@ const GLYPH: Record<ReadLabel, { glyph: string; tone: string }> = {
 };
 
 /** Six cells, up on the left and down on the right, so the balance reads at a glance. Tinted, not solid: the evidence, not the colour, should carry the weight. */
-const Tally: React.FC<{ read: Read }> = ({ read }) => {
+export const Tally: React.FC<{ read: Pick<Read, 'up' | 'neutral' | 'down'> }> = ({ read }) => {
     const cells = [
         ...Array<'up'>(read.up).fill('up'),
         ...Array<'none'>(read.neutral).fill('none'),

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { stanceAt, readAt, labelFor, trackRecord, scoreSignals, verdictFor, evidenceFor, STANCE_WINDOW } from '../src/utils/read.ts';
 import { rangeStart, sliceByRange, rangeAvailable, staleFor } from '../src/utils/dateRange.ts';
-import { niceScale } from '../src/utils/chartScale.ts';
+import { niceScale, monthTicks } from '../src/utils/chartScale.ts';
 import type { SignalEvent } from '../src/types/index.ts';
 
 const sig = (index: number, type: 'Buy' | 'Sell', indicator: SignalEvent['indicator'], price = 100): SignalEvent =>
@@ -86,5 +86,13 @@ assert.deepEqual(sc.domain, [225, 375], `domain ${sc.domain}`);
 assert.equal(sc.digits, 0);
 assert.equal(niceScale(0.12, 0.31).digits, 2);
 assert.equal(niceScale(10, 20).digits, 0);
+
+// Month ticks: first bar of each whole month, every 2 months over a year, aligned to Jan/Mar/May…
+const days = Array.from({ length: 380 }, (_, i) => ({ date: new Date(2025, 10, 10 + i).toISOString() }));
+const mt = monthTicks(days).map(d => new Date(d));
+assert.ok(mt.length <= 6 && mt.length >= 5, `month ticks: ${mt.length}`);
+assert.ok(mt.every(d => d.getDate() === 1 && d.getMonth() % 2 === 0), 'ticks on month starts, every 2 months');
+// A month start right after the first bar is dropped so its label is not cut off at the edge
+assert.equal(monthTicks(days.slice(45)).some(d => new Date(d).getMonth() === 0 && new Date(d).getFullYear() === 2026), false);
 
 console.log('check-read: all assertions passed');

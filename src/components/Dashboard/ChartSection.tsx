@@ -8,7 +8,7 @@ import type { IndicatorData, ChartVisibility, SignalEvent } from '../../types';
 import { useI18n } from '../../i18n';
 import { useThemeColors } from '../../theme/useThemeColors';
 import { SERIES_STYLE } from './seriesStyle';
-import { niceScale, spansYears, latestSignals } from '../../utils/chartScale';
+import { niceScale, spansYears, latestSignals, monthTicks } from '../../utils/chartScale';
 
 interface ChartSectionProps {
     data: IndicatorData[];
@@ -198,7 +198,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
             </div>
 
             {visibleSignals.length < inView && (
-                <p className="absolute right-3 top-3 z-20 text-xs font-semibold text-ink-3">{t.markers.capped(visibleSignals.length, inView)}</p>
+                <p className="absolute right-3 top-3 z-20 max-w-[calc(100%-11rem)] text-right text-xs font-semibold text-ink-3">{t.markers.capped(visibleSignals.length, inView)}</p>
             )}
 
             {selectedSignal && (
@@ -212,15 +212,16 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
             )}
 
             <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={chartData} margin={{ top: 48, right: 4, left: 0, bottom: 0 }}>
+                <ComposedChart data={chartData} margin={{ top: 56, right: 4, left: 0, bottom: 0 }}>
                     <defs>
                         <linearGradient id="adv-price" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stopColor={c('ink')} stopOpacity={0.12} />
                             <stop offset="100%" stopColor={c('ink')} stopOpacity={0} />
                         </linearGradient>
                     </defs>
-                    <CartesianGrid vertical={false} stroke={c('line')} />
-                    <XAxis dataKey="date" tickFormatter={d => fmt.axisDate(d, longAxis)} tick={axisTick} axisLine={false} tickLine={false} minTickGap={56} />
+                    {/* The grid must name the price axis: there is no default axis 0 here, so it drew nothing */}
+                    <CartesianGrid vertical={false} stroke={c('line')} yAxisId="price" />
+                    <XAxis dataKey="date" ticks={longAxis ? monthTicks(chartData) : undefined} interval={longAxis ? 'equidistantPreserveStart' : 'preserveEnd'}tickFormatter={d => fmt.axisDate(d, longAxis)} tick={axisTick} axisLine={false} tickLine={false} minTickGap={longAxis ? 16 : 56} />
                     <YAxis
                         yAxisId="price"
                         orientation="right"

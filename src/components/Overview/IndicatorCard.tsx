@@ -37,7 +37,7 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
                 <span className="min-w-0">
                     {/* Wraps so a long Greek family name drops to its own line instead of running into the badge */}
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <span className="flex items-center gap-2">
+                        <span className="flex items-center gap-2 whitespace-nowrap">
                             <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${FAMILY_DOT[family]}`} />
                             <span id={nameId} className="font-bold text-ink">{names.name}</span>
                         </span>

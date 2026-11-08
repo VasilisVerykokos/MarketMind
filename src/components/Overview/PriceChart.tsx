@@ -7,7 +7,7 @@ import type { IndicatorData, SignalEvent } from '../../types';
 import type { CoreKey } from '../../utils/read';
 import { useI18n } from '../../i18n';
 import { useThemeColors } from '../../theme/useThemeColors';
-import { niceScale, spansYears, latestSignals } from '../../utils/chartScale';
+import { niceScale, spansYears, latestSignals, monthTicks } from '../../utils/chartScale';
 
 interface PriceChartProps {
     rows: IndicatorData[];
@@ -148,11 +148,13 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows, signals, selected,
     const xAxis = (show: boolean) => (
         <XAxis
             dataKey="date"
+            ticks={longAxis ? monthTicks(rows) : undefined}
+            interval={longAxis ? 'equidistantPreserveStart' : 'preserveEnd'}
             tickFormatter={d => fmt.axisDate(d, longAxis)}
             tick={axisTick}
             axisLine={false}
             tickLine={false}
-            minTickGap={56}
+            minTickGap={longAxis ? 16 : 56}
             hide={!show}
             height={show ? 28 : 0}
         />

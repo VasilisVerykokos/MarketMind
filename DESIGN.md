@@ -194,7 +194,7 @@ A restrained neutral palette with one blue accent, a directional green/red pair,
 - **On-Accent White** (`on-accent`): label colour on filled accent buttons in both themes.
 
 ### Secondary
-- **Rise Green** (`up`) and **Fall Red** (`down`): direction only. Price change, stance badges (text on a 10% tint), tally cells and strip tiles (solid fill with `surface`-coloured glyph, or 15% tint for "lean"), chart markers, candles, and error text/alerts (`down`). Dark variants are brighter (`up-dark`, `down-dark`).
+- **Rise Green** (`up`) and **Fall Red** (`down`): direction only. Price change, stance badges (text on a 10% tint), tally cells (glyph on a 10% tint), strip tiles (solid fill with `surface`-coloured glyph, or 15% tint for "lean"), chart markers, candles, and error text/alerts (`down`). Dark variants are brighter (`up-dark`, `down-dark`).
 - **Neutral Grey** (`neutral`): the ◆ no-signal state; equal to `ink-3` in each theme.
 
 ### Tertiary
@@ -246,7 +246,7 @@ A restrained neutral palette with one blue accent, a directional green/red pair,
 
 A single centred column capped at 1320px with 16px gutters (24px from 640px). Cards stack with 16px gaps (20px from 1024px).
 
-Overview is a two-column grid from 1024px, roughly 60/40 (`1.55fr` / `1fr`), using named areas: price and read on the first row, chart and cards on the second. The chart card is sticky (top 96px) while the indicator cards scroll beside it. Below 1024px the areas stack in the order price, read, chart, cards; indicator cards run two-up from 640px and one-up in the desktop column.
+Overview is a two-column grid from 1024px, roughly 60/40 (`1.55fr` / `1fr`), using named areas (`price read` / `chart read` / `chart cards`): the chart starts right under the price card, beside the end of the read card, so neither left card stretches to fill space. The chart card is sticky (top 96px) while the indicator cards scroll beside it. Below 1024px the areas stack in the order price, read, chart, cards; indicator cards run two-up from 640px and one-up in the desktop column.
 
 Signals is a single column of full-width cards. The ten-day strip is five tiles per row on phones and ten from 640px; the records table collapses each row into a two-line grid on phones.
 
@@ -310,10 +310,10 @@ A pill with a glyph and a word: `up` or `down` text on a 10% tint of itself, or 
 The whole card is a toggle button (`aria-pressed`) that drives the chart. Top row: family dot, indicator name (700, `ink`), family name (13px `ink-3`), stance badge at the right. Then a 15px `ink-2` why-line, then a 13px `ink-3` record line ("Right 7 of 12 · baseline 54%") with "Show on chart" at the right. Selected: 2px `accent` ring and the action text in `accent-ink`. Hover: `surface-2` at 60%.
 
 ### Read Card and Tally
-The read sentence is an h2 at headline scale, led by its direction glyph in `up`, `down` or `ink-3`. Under it the counts line (15px `ink-2`), then the six-cell tally: 28px cells with 6px corners and 4px gaps, ups on the left in solid `up`, neutrals in `surface-2`, downs on the right in solid `down`, each carrying its glyph. Then the caution line (13px `ink-3`) and the text links.
+The read sentence is an h2 at headline scale, led by its direction glyph in `up`, `down` or `ink-3`. Under it the evidence sentence (15px `ink-2`: how often these signals were right on this stock against normal odds), then the six-cell tally: 28px cells with 6px corners and 4px gaps, ups on the left as `up` glyphs on a 10% tint, neutrals in `surface-2`, downs on the right as `down` glyphs on a 10% tint, then the counts line (13px `ink-3`). Then the caution line (15px `ink-2`) and the text links. The empty screen's example card reuses the same tally.
 
 ### Ten-Day Read Strip
-Signals' signature row: one column per trading day, a 44px glyph disc whose fill encodes strength (solid `up`/`down` for clear, 15% tint for lean, `surface-2` for mixed or quiet), the date above (12px `ink-3`) and the up/down counts below. Today is labelled "Today" in `accent-ink` and ringed in `accent`. A key above the strip shows the three disc treatments.
+Signals' signature row: one column per trading day, a 44px glyph disc whose fill encodes strength (solid `up`/`down` for clear, 15% tint for lean, `surface-2` for mixed or quiet), the date above (12px `ink-3`) and the up/down counts below. The latest day keeps its real date, in `accent-ink`, ringed in `accent`. A key above the strip shows the three disc treatments.
 
 ### Inputs / Fields
 - **Style:** 48px tall, 16px corners, 1px `line` stroke, `surface` fill, `ink-3` placeholder. Search shows a `/` key hint at the right from 640px.
@@ -331,7 +331,7 @@ A sticky header, `surface` at 95% (85% where backdrop blur is supported) with a 
 - **Indicator overlays:** the selected indicator's family hue at 2px; Bollinger's middle band at 1px dashed `4 4`.
 - **Markers:** ▲ / ▼ triangles in `up` / `down` with a 1.5px `surface` stroke, anchored just below the bar's low (up) or above its high (down), drawn as one scatter layer. Both charts draw the latest 40 by default; a "Signals on chart" box (a number, or All) sets it and a caption says when markers are hidden.
 - **Sub-pane:** oscillators (RSI, Stochastic, MACD, OBV) get their own synced pane at real scale with dashed `ink-3` reference lines (30/70, 20/80, zero); MACD's histogram is `trend` at 25%.
-- **Axes:** price axis on the right, 60px wide, round-number ticks from a 1 / 2 / 2.5 / 5 × 10ⁿ ladder; dates gain the year once the range spans more than about 300 days; 12px `ink-3` ticks, no axis or tick lines, horizontal `line` grid only.
+- **Axes:** price axis on the right, 60px wide, round-number ticks from a 1 / 2 / 2.5 / 5 × 10ⁿ ladder; dates gain the year once the range spans more than about 300 days, and then tick on month starts every 1, 2, 3, 6 or 12 months (`monthTicks`) so a label sits where its month begins; 12px `ink-3` ticks, no axis or tick lines, horizontal `line` grid only.
 - **Heights:** fixed panes, 280/400px alone or 220/290px with a 130/150px sub-pane (phone/desktop).
 - **Tooltips:** `surface` card, 12px corners, pop shadow, date caption, then label/value rows.
 - **Advanced series:** every series reads one colour and optional dash (`6 4` or `2 3`) from `seriesStyle.ts`, shared by the chart line and its legend swatch.

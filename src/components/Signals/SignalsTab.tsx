@@ -112,9 +112,12 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                 // Phones: name and badge on one line, the record full-width under them
                                 <tr key={key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-line py-3 last:border-0 sm:table-row">
                                     <th scope="row" className="py-0 pr-3 text-left font-normal sm:py-3">
-                                        <span className="flex items-center gap-2">
-                                            <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${FAMILY_DOT[family]}`} />
-                                            <span className="font-bold text-ink">{t.indicators[key].name}</span>
+                                        {/* Same wrap as the indicator cards: a long family name drops a line instead of splitting "RSI 14" */}
+                                        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                            <span className="flex items-center gap-2 whitespace-nowrap">
+                                                <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${FAMILY_DOT[family]}`} />
+                                                <span className="font-bold text-ink">{t.indicators[key].name}</span>
+                                            </span>
                                             <span className="text-[13px] text-ink-3">{t.families[family]}</span>
                                         </span>
                                     </th>

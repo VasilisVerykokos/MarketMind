@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Upload, Check, ArrowRight } from 'lucide-react';
 import { useI18n } from '../../i18n';
+import { Tally } from '../Overview/ReadCard';
 
 interface EmptyStateProps {
     /** Receives any dropped or chosen file; the caller validates the type. */
@@ -25,10 +26,8 @@ const Preview: React.FC = () => {
             <p className="flex items-center gap-2 pr-20 text-xl font-extrabold tracking-tight text-ink">
                 <span className="text-up">▲</span>{t.read.headline('leanBullish', 3, 1)}
             </p>
-            <div className="mt-3 flex gap-1">
-                {['up', 'up', 'up', 'none', 'none', 'down'].map((k, i) => (
-                    <span key={i} className={`h-2 flex-1 rounded-full ${k === 'up' ? 'bg-up' : k === 'down' ? 'bg-down' : 'bg-surface-2'}`} />
-                ))}
+            <div className="mt-3">
+                <Tally read={{ up: 3, neutral: 2, down: 1 }} />
             </div>
             <ul className="mt-4 space-y-2">
                 {rows.map(r => (

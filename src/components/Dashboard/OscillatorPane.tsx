@@ -3,7 +3,7 @@ import { Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Refere
 import type { IndicatorData } from '../../types';
 import { useI18n } from '../../i18n';
 import { useThemeColors } from '../../theme/useThemeColors';
-import { spansYears } from '../../utils/chartScale';
+import { spansYears, monthTicks } from '../../utils/chartScale';
 
 interface PaneSeries {
     key: string;
@@ -24,7 +24,7 @@ export const IndicatorPane: React.FC<{ title: string; data: Record<string, numbe
                 <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={data} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
                         <CartesianGrid vertical={false} stroke={c('line')} />
-                        <XAxis dataKey="date" tickFormatter={d => fmt.axisDate(d, longAxis)} tick={{ fontSize: 12, fill: c('ink-3') }} axisLine={false} tickLine={false} minTickGap={56} />
+                        <XAxis dataKey="date" ticks={longAxis ? monthTicks(data as { date: string }[]) : undefined} interval={longAxis ? 'equidistantPreserveStart' : 'preserveEnd'}tickFormatter={d => fmt.axisDate(d, longAxis)} tick={{ fontSize: 12, fill: c('ink-3') }} axisLine={false} tickLine={false} minTickGap={longAxis ? 16 : 56} />
                         <YAxis orientation="right" width={60} tickFormatter={v => fmt.number(v, 2)} tick={{ fontSize: 12, fill: c('ink-3') }} axisLine={false} tickLine={false} tickCount={4} />
                         <Tooltip
                             cursor={{ stroke: c('ink-3'), strokeDasharray: '3 3' }}
