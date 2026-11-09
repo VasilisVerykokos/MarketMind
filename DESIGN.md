@@ -131,7 +131,7 @@ components:
     rounded: "{rounded.pill}"
     size: "40px"
   chip-on:
-    backgroundColor: "{colors.ink}"
+    backgroundColor: "{colors.ink-2}"
     textColor: "{colors.ground}"
     typography: "{typography.label}"
     rounded: "{rounded.pill}"
@@ -195,12 +195,12 @@ The world refuses the neon trading terminal, glass panels, glow and gamified cel
 A restrained neutral palette with one blue accent, a directional green/red pair, and a five-hue chart key; every token is an "R G B" channel triple in `src/index.css`, swapped as a whole set for dark mode.
 
 ### Primary
-- **Statement Blue** (`accent`): the single action colour. Fills the primary button, the selected indicator card's 8% tint and its "Shown on chart" chip (10%), the Signals "today" ring, the hit-rate bars, text selection (22% alpha) and the drop-zone hover. In dark mode it shifts to `accent-dark`.
+- **Statement Blue** (`accent`): the single action colour. Fills the primary button, the selected indicator card's 8% tint and its "Shown on chart" chip (10%), the Signals "today" ring, the hit-rate bars, the filled star of a watched stock, text selection (22% alpha) and the drop-zone hover. In dark mode it shifts to `accent-dark`.
 - **Readable Blue** (`accent-ink`): the text-safe variant of the accent. Links, "How this works", "Shown on chart", the keyboard focus ring, and accent-tinted icon chips (`accent` at 10% behind `accent-ink` glyphs). Dark mode lifts it to `accent-ink-dark` so it stays legible on charcoal.
 - **On-Accent White** (`on-accent`): label colour on filled accent buttons in both themes.
 
 ### Secondary
-- **Rise Green** (`up`) and **Fall Red** (`down`): direction only. Price change, stance badges (text on a 10% tint), tally cells (glyph on a 10% tint), strip tiles (solid fill with `surface`-coloured glyph, or 15% tint for "lean"), chart markers, candles, and error text/alerts (`down`). Dark variants are brighter (`up-dark`, `down-dark`).
+- **Rise Green** (`up`) and **Fall Red** (`down`): direction only. Price change, stance badges (text on a 10% tint), tally cells (glyph on a 10% tint), strip tiles (glyph on a 10% tint, sized by strength), chart markers, candles, and error text/alerts (`down`). Dark variants are brighter (`up-dark`, `down-dark`).
 - **Neutral Grey** (`neutral`): the ◆ no-signal state; equal to `ink-3` in each theme.
 
 ### Tertiary
@@ -257,7 +257,7 @@ Overview is a two-column grid from 1280px (at 1024 the right column was too cram
 
 Signals is a single column of full-width cards; the read card's tally is capped at 420px so its cells stay tally-sized. The ten-day strip is five tiles per row on phones and ten from 640px; the records table collapses each row into a two-line grid on phones.
 
-Advanced runs toolbar → chart + feed → statistics → help at every width. The toolbar holds range, chart type, the Signals toggle beside its "Signals on chart" box, PMO method, Compare and Export; under it the 14 chips sit in labelled groups (Moving averages, Bands, Oscillators, Volume; 12px `ink-3` labels, on their own line above the chips on phones). The main chart card sits beside a 340px signal feed from 1024px. Each oscillator that is switched on gets its own pane inside the chart card, under the price (see Charts). Chart heights are fixed, never percentages of flexible parents.
+Advanced runs toolbar → chart + feed → statistics → help at every width. The toolbar holds range, chart type, the Signals toggle beside its "Signals on chart" box, PMO method, Compare and Export; under it the 14 chips sit in labelled groups (Moving averages, Bands, Oscillators, Volume; 12px `ink-3` labels, on their own line above the chips on phones). The main chart card sits beside a 340px signal feed from 1024px; the feed's column takes the chart card's height (`contain: size` keeps the long list from growing the row) and the feed sticks at 96px from the top, capped at the viewport height, while the panes scroll by. Below 1024px the feed follows the chart at its natural height and shows the latest 5 signals with a full-width secondary "Show all N signals" button. Each oscillator that is switched on gets its own pane inside the chart card, under the price (see Charts). Chart heights are fixed, never percentages of flexible parents.
 
 Card padding is 20px, 24px from 640px; compact cards (indicator cards, stat tiles) use 14 to 16px. The header is a single row; on phones the search drops to its own full-width row and the wordmark hides below 420px.
 
@@ -286,7 +286,7 @@ Borders are rare: the header's bottom hairline, table rules, the hairline above 
 Solid, rounded, unfussy.
 - **Shape:** full pill (9999px).
 - **Primary:** `accent` fill, `on-accent` 600 label, 48px tall, 24px horizontal padding; hover drops to 90% opacity; disabled 50% opacity.
-- **Ink:** `ink` fill with `ground` text, 40px tall; hover at 85% ink. No longer used for a header action (Import is an icon button like its neighbours); the ink fill now marks "on" chips and the watchlist's undo bar.
+- **Ink:** `ink` fill with `ground` text, 40px tall; hover at 85% ink. No longer used for a header action (Import is an icon button like its neighbours); the ink fill now marks the watchlist's undo bar.
 - **Secondary:** `surface-2` fill with `ink` text (dialog Cancel, Compare); hover fills `line`.
 - **Icon:** 40px circle, `ink-2` or `ink-3` glyph, `surface-2` hover fill; lucide line icons at 16 to 20px.
 - **Text link:** `accent-ink`, 14px / 600, underline on hover.
@@ -301,7 +301,7 @@ One pattern for every exclusive choice: the tab bar, range pills (1M 3M 6M 1Y Al
 
 ### Chips
 - **Style:** 32px pill, 13px / 600 label with a 16×6 line swatch drawn in the series' colour and dash.
-- **State:** on is `ink` fill with `ground` text; off is `surface-2` with `ink-2` text.
+- **State:** on is `ink-2` fill with `ground` text (an `ink` fill turned near-white in dark mode and out-shouted the chart); off is `surface-2` with `ink-2` text. The Signals toggle and the marker box's "All" use the same on fill. When the chips differ from the defaults, a "Reset" text link follows the last group.
 
 ### Stance Badge
 A pill with a glyph and a word: `up` or `down` text on a 10% tint of itself, or `ink-2` on `surface-2` for neutral; 13px / 600 label, 11px glyph. A compact variant keeps the glyph and moves the word to screen readers.
@@ -314,13 +314,13 @@ A pill with a glyph and a word: `up` or `down` text on a 10% tint of itself, or 
 - **Internal Padding:** 20px, 24px from 640px.
 
 ### Indicator Card
-The whole card is a toggle button (`aria-pressed`) that drives the chart. Top row: family dot, indicator name (700, `ink`), stance badge at the right; under the name, the full indicator name (13px `ink-3`; the family is spoken to screen readers, the dot shows it on screen). Then a 15px `ink-2` why-line, then one 13px line: the verdict (600, `ink-2`) followed by the numbers in `ink-3` ("About the same as usual · Right 42% · normal odds 49% · 45 signals"). Selected: an 8% `accent` tint over `surface` and a "Shown on chart" chip (`accent-ink` text and a line-chart icon on 10% `accent`); no ring, so it never looks like focus. Unselected: "Show on chart" appears in `ink-2` only on hover or keyboard focus. Hover: `surface-2` at 60%. Above the cards, under "The six indicators", one 13px `ink-2` line defines normal odds and one `ink-3` line gives the period the records cover.
+A card-shaped container whose toggle button (`aria-pressed`) drives the chart; the button's `::after` covers the whole card, so a click anywhere switches the chart and the 2px focus outline is drawn around the card. Top row: family dot, indicator name (700, `ink`), stance badge at the right; under the name, the full indicator name (13px `ink-3`; the family is spoken to screen readers, the dot shows it on screen). Then a 15px `ink-2` why-line. Then the record: the verdict (13px / 600 `ink-2`), with the tail ", so treat this signal as noise on this stock" when the card leans up or down and its verdict is "about the same" or "worse"; the Signals tab's record bar (accent fill, `ink` tick at normal odds); then one 13px `ink-3` line ("Right 42% · 45 signals · normal odds 49%") ending in a 24px ⓘ button that sits above the overlay and discloses the normal-odds definition under it. Selected: an 8% `accent` tint over `surface` and a "Shown on chart" chip (`accent-ink` text and a line-chart icon on 10% `accent`) at the right of the numbers line; no ring, so it never looks like focus. Unselected: "Show on chart" appears there in `ink-2` only on hover or keyboard focus. Hover: `surface-2` at 60%. Above the cards, "The six indicators" is a title-size heading (18px / 700 `ink`, outranking the card names) with one 14px `ink-3` line giving the period the records cover. The empty screen's example renders one real card (inert).
 
 ### Read Card and Tally
-The heading (h2, headline scale, `ink`, max 24ch) says how much today's read is worth on this stock ("Today's indicators don't tell you much about this stock"); it never takes green or red. Under it the count line (18px / 700 `ink-2`, 20px on Signals), led by its direction glyph in `up`, `down` or `ink-3`, baseline-aligned; a quiet read has no count line. Then one plain sentence (15px `ink-2`) saying why, left out on a split read and when there are too few signals. The pooled record in the cards' verdict words, and the 13px `ink-3` footnote on why it can differ from single cards, sit on Signals under the track-record intro. Then the six-cell tally: 28px cells with 6px corners and 4px gaps, ups on the left as `up` glyphs on a 10% tint, neutrals in `surface-2`, downs on the right as `down` glyphs on a 10% tint, then the counts line (13px `ink-3`). Then the caution line (15px `ink-2`) and the text links. The empty screen's example card reuses the same tally.
+The heading (h2, headline scale, `ink`, max 24ch) says how much today's read is worth on this stock ("Today's indicators don't tell you much about this stock"); it never takes green or red. Under it the count line (18px / 700 `ink-2`, 20px on Signals), led by its direction glyph in `up`, `down` or `ink-3`, baseline-aligned; a quiet read has no count line. Then one plain sentence (15px `ink-2`) saying why, left out on a split read and when there are too few signals. The pooled record in the cards' verdict words, and the 13px `ink-3` footnote on why it can differ from single cards, sit on Signals under the track-record intro. Then the six-cell tally: 28px cells with 6px corners and 4px gaps, ups on the left as `up` glyphs on a 10% tint, neutrals in `surface-2`, downs on the right as `down` glyphs on a 10% tint; the tally's counts are spoken to screen readers only, since the count line already says them on screen. Then the caution line (15px `ink-2`) and the text links. The empty screen's example mirrors the card: the neutral evidence headline (20px / 800), the count line, the same tally, then one indicator card.
 
 ### Ten-Day Read Strip
-Signals' signature row: one column per trading day, a 44px glyph disc whose fill encodes strength (solid `up`/`down` for clear, 15% tint for lean, `surface-2` for mixed or quiet), the date above (12px `ink-3`) and the up, down and neutral counts below on one line (11px on phones, 12px from 640px), so each day adds up to six. The latest day keeps its real date, in `accent-ink`, ringed in `accent`. A key above the strip shows the three disc treatments.
+Signals' signature row: one column per trading day, a 44px glyph disc on a 10% `up`/`down` tint (`surface-2` for mixed or quiet). Strength is the glyph's size, never a solid fill: 20px / 800 when 4 or more of 6 agree, 14px / 700 for a lean, so the strip never out-shouts the read card's neutral headline. One 15px `ink-2` line under the heading counts how often the read switched between up and down (mixed and quiet days are skipped; `directionChanges` in `read.ts`). The date sits above (12px `ink-3`) and the up, down and neutral counts below on one line (11px on phones, 12px from 640px), so each day adds up to six. The latest day keeps its real date, in `accent-ink`, ringed in `accent`. A key above the strip shows the three treatments on 24px discs (15px glyph for strong, 11px for lean and mixed).
 
 ### Inputs / Fields
 - **Style:** 48px tall, 16px corners, 1px `line` stroke, `surface` fill, `ink-3` placeholder. Search shows a `/` key hint at the right from 640px.
@@ -332,7 +332,7 @@ Signals' signature row: one column per trading day, a 44px glyph disc whose fill
 Bottom sheets on phones (28px top corners only, anchored to the bottom), centred 28px cards from 640px; `surface` with the pop shadow over a 40% black scrim. Header: a 44px tinted icon disc, title and subtitle, close icon button. Entry: fade plus 24px rise over 200ms on `cubic-bezier(0.16, 1, 0.3, 1)`. The watchlist is a 360px right-hand drawer with the same scrim and shadow.
 
 ### Navigation
-A sticky header, `surface` at 95% (85% where backdrop blur is supported) with a hairline bottom border: logo and 800-weight wordmark, search, then the watchlist, API-key and Import CSV icon buttons (icon plus word from 1024px, icon with an accessible name below), with the language switch between API key and Import. On the start screen the header has no search: a 56px hero search field sits in the page beside the primary "Try with sample data" button. Below them a single quiet dashed zone handles CSV: its sentence carries the "Import the CSV file" link (the way in for keyboard and touch), adds "or drop it here" on mouse devices, and the whole zone takes a drop or a click. The tab bar below is a segmented control.
+A sticky header, `surface` at 95% (85% where backdrop blur is supported) with a hairline bottom border: logo and 800-weight wordmark, search, then the watchlist, API-key and Import CSV icon buttons (icon plus word from 1024px, icon with an accessible name below), with the language switch between API key and Import. On the start screen the header has no search: a 56px hero search field sits in the page beside the primary "Try with sample data" button; the row wraps rather than squeeze the search below 18rem, so the longer Greek button drops under it. Below them a single quiet dashed zone handles CSV: its sentence carries the "Import the CSV file" link (the way in for keyboard and touch), adds "or drop it here" on mouse devices, and the whole zone takes a drop or a click. The tab bar below is a segmented control.
 
 ### Charts
 - **Price:** `ink` line at 2px over a vertical ink gradient (12% to 0); the active dot is a 4px ink circle ringed in `surface`.

@@ -103,7 +103,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                             aria-pressed={stock.watch.isWatched}
                             aria-label={t.header.watch(stock.name)}
                             title={stock.watch.isWatched ? t.header.removeFromWatchlist : t.header.addToWatchlist}
-                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-surface-2 ${stock.watch.isWatched ? 'text-volatility' : 'text-ink-3'}`}
+                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-surface-2 ${stock.watch.isWatched ? 'text-accent' : 'text-ink-3'}`}
                         >
                             <Star size={20} fill={stock.watch.isWatched ? 'currentColor' : 'none'} aria-hidden="true" />
                         </button>
@@ -167,9 +167,9 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             </section>
 
             <section aria-labelledby="indicators-heading" className="[grid-area:cards]">
-                <h2 id="indicators-heading" className="px-1 text-sm font-semibold text-ink-2">{t.overview.indicatorsHeading}</h2>
-                <p className="mt-1 max-w-[60ch] px-1 text-[13px] text-ink-2">{t.overview.normalOdds}</p>
-                <p className="mb-3 mt-1 max-w-[60ch] px-1 text-[13px] text-ink-3">
+                {/* Title size: the heading must outrank the card names under it. Normal odds is explained on each card, where the number is */}
+                <h2 id="indicators-heading" className="px-1 text-lg font-bold text-ink">{t.overview.indicatorsHeading}</h2>
+                <p className="mb-3 mt-1 max-w-[60ch] px-1 text-sm text-ink-3">
                     {rows.length > RECORD_HORIZON && t.record.period(fmt.date(rows[0].date), fmt.date(rows[rows.length - 1 - RECORD_HORIZON].date))}
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">

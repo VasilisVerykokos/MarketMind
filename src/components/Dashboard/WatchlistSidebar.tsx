@@ -98,9 +98,12 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
                         <div className="flex items-center justify-between px-5 py-4">
                             <h2 id="watchlist-title" className="flex items-center gap-2 text-lg font-bold text-ink">
                                 {t.watchlist.title}
-                                <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold text-ink-2">
-                                    {watchlist.length}<span className="sr-only"> {t.watchlist.symbols}</span>
-                                </span>
+                                {/* No "0": the empty state below already says so */}
+                                {watchlist.length > 0 && (
+                                    <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold text-ink-2">
+                                        {watchlist.length}<span className="sr-only"> {t.watchlist.symbols}</span>
+                                    </span>
+                                )}
                             </h2>
                             <button type="button" onClick={handleClose} aria-label={t.watchlist.close} className="rounded-full p-2 text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink">
                                 <X size={20} />

@@ -179,8 +179,20 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
         <XAxis dataKey="date" ticks={longAxis ? monthTicks(chartData) : undefined} interval={longAxis ? 'equidistantPreserveStart' : 'preserveEnd'} tickFormatter={d => fmt.axisDate(d, longAxis)} tick={axisTick} axisLine={false} tickLine={false} minTickGap={longAxis ? 16 : 56} hide={!show} height={show ? 30 : 0} />
     );
 
+    // The picture is not readable by assistive tech, so the facts of the visible span are given as text
+    const first = chartData[0], last = chartData[chartData.length - 1];
+    const inSpan = zoomRange ? signals.filter(s => s.index >= zoomRange.start && s.index <= zoomRange.end && visibility[s.indicator]) : [];
+    const summary = first && last && t.advanced.chartSummary(
+        fmt.date(first.date), fmt.date(last.date),
+        fmt.price(first.price, currency), fmt.price(last.price, currency),
+        fmt.change(((last.price - first.price) / first.price) * 100),
+        fmt.price(Math.min(...chartData.map(r => r.low)), currency), fmt.price(Math.max(...chartData.map(r => r.high)), currency),
+        inSpan.filter(s => s.type === 'Buy').length, inSpan.filter(s => s.type === 'Sell').length,
+    );
+
     return (
         <div className="w-full" data-export="main-chart">
+        <p id="advanced-chart-summary" className="sr-only">{summary}</p>
         <div className="relative h-[436px] w-full sm:h-[516px]">
             {comparisonSymbol && (
                 <div className="absolute left-1/2 top-2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-[13px] shadow-pop">
@@ -198,15 +210,15 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                     { label: t.advanced.zoomOut, onClick: () => zoomBy(1.25), Icon: ZoomOut },
                     { label: t.advanced.zoomReset, onClick: () => setZoomRange({ start: 0, end: data.length - 1 }), Icon: Maximize2 },
                 ].map(({ label, onClick, Icon }) => (
-                    <button key={label} type="button" onClick={onClick} aria-label={label} title={label} className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-ink-2 transition-colors hover:text-ink">
-                        <Icon size={15} aria-hidden="true" />
+                    <button key={label} type="button" onClick={onClick} aria-label={label} title={label} className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-ink-2 transition-colors hover:text-ink">
+                        <Icon size={16} aria-hidden="true" />
                     </button>
                 ))}
                 <span className="ml-1.5 text-xs font-semibold text-ink-3">{zoomPercent}%<span className="sr-only"> {t.advanced.zoomShare}</span></span>
             </div>
 
             {/* Always rendered, so screen readers hear the caption change as zoom, range or chips hide markers */}
-            <p role="status" className="absolute right-3 top-3 z-20 max-w-[calc(100%-11rem)] text-right text-xs font-semibold text-ink-3">
+            <p role="status" className="absolute right-3 top-3 z-20 max-w-[calc(100%-13rem)] text-right text-xs font-semibold text-ink-3">
                 {visibleSignals.length < inView ? t.markers.capped(visibleSignals.length, inView) : ''}
             </p>
 
@@ -221,7 +233,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
             )}
 
             <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={chartData} syncId="mm-advanced" margin={{ top: 56, right: 4, left: 0, bottom: 0 }}>
+                <ComposedChart data={chartData} syncId="mm-advanced" margin={{ top: 56, right: 4, left: 0, bottom: 0 }} aria-label={t.advanced.chartLabel} aria-describedby="advanced-chart-summary">
                     <defs>
                         <linearGradient id="adv-price" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stopColor={c('ink')} stopOpacity={0.12} />

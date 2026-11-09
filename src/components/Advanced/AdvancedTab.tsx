@@ -21,6 +21,8 @@ interface AdvancedTabProps {
     onRangeChange: (key: RangeKey) => void;
     visibility: ChartVisibility;
     onToggle: (key: keyof ChartVisibility) => void;
+    /** Present only when the chips differ from the defaults. */
+    onResetChips?: () => void;
     pmoMethod: 'A' | 'B';
     onPmoMethod: (m: 'A' | 'B') => void;
     chartMode: 'line' | 'candlestick';
@@ -57,7 +59,7 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
                         onClick={() => p.onToggle('signals')}
                         aria-pressed={p.visibility.signals}
                         title={t.advanced.legend.signals}
-                        className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors ${p.visibility.signals ? 'bg-ink text-bg' : 'bg-surface-2 text-ink-2 hover:text-ink'}`}
+                        className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors ${p.visibility.signals ? 'bg-ink-2 text-bg' :'bg-surface-2 text-ink-2 hover:text-ink'}`}
                     >
                         <span aria-hidden="true" className="text-up">▲</span><span aria-hidden="true" className="-ml-1 text-down">▼</span>
                         {t.advanced.signalsToggle}
@@ -85,7 +87,7 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
                 </div>
             </div>
 
-            <ChartLegend visibility={p.visibility} onToggle={p.onToggle} />
+            <ChartLegend visibility={p.visibility} onToggle={p.onToggle} onReset={p.onResetChips} />
 
             {/* Chart first; statistics and help follow it at every width */}
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -105,7 +107,9 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
                         markerLimit={p.markerLimit}
                     />
                 </div>
-                <div className="h-[420px] lg:h-[540px]">
+                {/* Desktop: the column takes the chart's height (contain:size keeps the long list from growing the row) and the feed stays in view while the panes scroll by */}
+                <div className="lg:[contain:size]">
+                    <div className="lg:sticky lg:top-24 lg:h-full lg:max-h-[calc(100vh-7rem)]">
                     <SignalPanel
                         signals={p.signals}
                         hoveredSignalIndex={p.hoveredSignalIndex}
@@ -114,6 +118,7 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
                         onSelectSignal={p.onSelectSignal}
                         currency={p.currency}
                     />
+                    </div>
                 </div>
             </div>
 

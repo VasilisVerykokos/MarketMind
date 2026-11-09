@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Upload, Check, ArrowRight } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import { Tally } from '../Overview/ReadCard';
+import { IndicatorCard } from '../Overview/IndicatorCard';
 import { StockSearch } from './StockSearch';
 
 interface EmptyStateProps {
@@ -12,37 +13,32 @@ interface EmptyStateProps {
     isLoading: boolean;
 }
 
-/** A sample of what MarketMind shows, so first-time visitors see the product before loading data. */
+/** A sample of what MarketMind shows, built from the real read card's parts so the first impression teaches the same reading: evidence first, count second. */
 const Preview: React.FC = () => {
     const { t } = useI18n();
-    const rows: { name: string; stance: 'buy' | 'sell' | 'neutral'; dot: string }[] = [
-        { name: 'SMA 20', stance: 'buy', dot: 'bg-trend' },
-        { name: 'RSI 14', stance: 'neutral', dot: 'bg-momentum' },
-        { name: 'Bollinger', stance: 'sell', dot: 'bg-volatility' },
-    ];
-    const glyph = { buy: '▲', sell: '▼', neutral: '◆' };
-    const tone = { buy: 'bg-up/10 text-up', sell: 'bg-down/10 text-down', neutral: 'bg-surface-2 text-ink-2' };
     return (
-        <div aria-hidden="true" className="pointer-events-none relative select-none rounded-[24px] bg-surface p-5 shadow-card">
+        // inert: a picture of the product, so its card can't be focused or clicked
+        <div inert className="relative select-none rounded-[24px] bg-surface p-5 shadow-card">
             <span className="absolute right-4 top-4 rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-ink-3">{t.empty.example}</span>
-            <p className="flex items-center gap-2 pr-20 text-xl font-extrabold tracking-tight text-ink">
-                <span className="text-up">▲</span>{t.read.count('leanBullish', 3, 1)}
+            <p className="max-w-[24ch] pr-20 text-xl font-extrabold leading-tight tracking-tight text-ink">{t.read.headline('little')}</p>
+            <p className="mt-2 flex items-baseline gap-2 font-bold text-ink-2">
+                <span className="text-[13px] text-up">▲</span>{t.read.count('leanBullish', 3, 1)}
             </p>
             <div className="mt-3">
                 <Tally read={{ up: 3, neutral: 2, down: 1 }} />
             </div>
-            <ul className="mt-4 space-y-2">
-                {rows.map(r => (
-                    <li key={r.name} className="flex items-center justify-between rounded-xl bg-bg px-3 py-2.5">
-                        <span className="flex items-center gap-2 text-sm font-bold text-ink">
-                            <span className={`h-2 w-2 rounded-full ${r.dot}`} />{r.name}
-                        </span>
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone[r.stance]}`}>
-                            {glyph[r.stance]} {t.stance[r.stance]}
-                        </span>
-                    </li>
-                ))}
-            </ul>
+            {/* The page's ground behind the card, as on Overview */}
+            <div className="mt-4 rounded-2xl bg-bg p-2">
+                <IndicatorCard
+                    indicator="sma"
+                    family="trend"
+                    stance={{ key: 'sma', stance: 'buy', signal: null, sessionsAgo: 3 }}
+                    why={t.why.sma.buy(3)}
+                    record={{ hits: 22, scored: 45, baseline: 0.53, enough: true }}
+                    selected={false}
+                    onSelect={() => { }}
+                />
+            </div>
         </div>
     );
 };
@@ -66,15 +62,16 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect, onTrySampl
                 <p className="mt-4 max-w-[52ch] text-lg leading-relaxed text-ink-2">{t.empty.body}</p>
 
                 {/* The two quickest ways in, side by side: a real stock, or no setup at all */}
-                <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <div className="min-w-0 sm:flex-1">
+                {/* Wraps instead of squeezing: the longer Greek button drops below rather than crushing the search to ~250px */}
+                <div className="mt-7 flex flex-wrap items-center gap-3">
+                    <div className="min-w-[min(100%,18rem)] flex-1">
                         <StockSearch onSelectSymbol={onSelectSymbol} isLoading={isLoading} focusShortcut large />
                     </div>
                     <button
                         type="button"
                         onClick={onTrySample}
                         disabled={isLoading}
-                        className="inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-6 font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex h-14 shrink-0 items-center max-sm:w-full justify-center gap-2 rounded-full bg-accent px-6 font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         {t.empty.sample}
                         <ArrowRight size={18} aria-hidden="true" />

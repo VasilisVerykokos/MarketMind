@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { IndicatorData, SignalEvent } from '../../types';
-import { CORE, readAt, verdictFor, evidenceFor, RECORD_HORIZON, STANCE_WINDOW, type CoreKey, type Read, type ReadLabel, type TrackRecord } from '../../utils/read';
+import { CORE, readAt, directionChanges, verdictFor, evidenceFor, RECORD_HORIZON, STANCE_WINDOW, type CoreKey, type Read, type ReadLabel, type TrackRecord } from '../../utils/read';
 import { staleFor } from '../../utils/dateRange';
 import { ReadCard } from '../Overview/ReadCard';
 import { FAMILY_DOT } from '../familyStyle';
 import { StanceBadge } from '../UI/StanceBadge';
+import { RecordBar } from '../UI/RecordBar';
 import { useI18n } from '../../i18n';
 
 interface SignalsTabProps {
@@ -17,14 +18,18 @@ interface SignalsTabProps {
     onHowItWorks: () => void;
 }
 
+// Tints only: a solid disc out-shouted the "don't tell you much" headline. Strength is the glyph's size, not the fill.
+const STRONG = 'text-xl font-extrabold';
+const LEAN = 'text-sm font-bold';
 const TILE: Record<ReadLabel, { glyph: string; tone: string }> = {
-    strongBullish: { glyph: '▲', tone: 'bg-up text-surface' },
-    leanBullish: { glyph: '▲', tone: 'bg-up/15 text-up' },
-    mixed: { glyph: '◆', tone: 'bg-surface-2 text-ink-2' },
-    quiet: { glyph: '◆', tone: 'bg-surface-2 text-ink-3' },
-    leanBearish: { glyph: '▼', tone: 'bg-down/15 text-down' },
-    strongBearish: { glyph: '▼', tone: 'bg-down text-surface' },
+    strongBullish: { glyph: '▲', tone: `bg-up/10 text-up ${STRONG}` },
+    leanBullish: { glyph: '▲', tone: `bg-up/10 text-up ${LEAN}` },
+    mixed: { glyph: '◆', tone: `bg-surface-2 text-ink-2 ${LEAN}` },
+    quiet: { glyph: '◆', tone: `bg-surface-2 text-ink-3 ${LEAN}` },
+    leanBearish: { glyph: '▼', tone: `bg-down/10 text-down ${LEAN}` },
+    strongBearish: { glyph: '▼', tone: `bg-down/10 text-down ${STRONG}` },
 };
+const KEY_DISC = 'flex h-6 w-6 items-center justify-center rounded-full font-bold';
 
 export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, records, stockName, onHowItWorks }) => {
     const { t, fmt } = useI18n();
@@ -34,6 +39,7 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
         const from = Math.max(0, rows.length - STANCE_WINDOW);
         return rows.slice(from).map((row, i) => ({ date: row.date, read: readAt(signals, from + i) }));
     }, [rows, signals]);
+    const changes = directionChanges(strip.map(s => s.read));
     const staleDays = staleFor(rows[rows.length - 1].date);
     const evidence = read.label === 'mixed' ? null : evidenceFor(read, records);
     const pooled = evidence && evidence.verdict !== 'tooFew' ? evidence : null;
@@ -44,6 +50,8 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
 
             <section aria-labelledby="strip-heading" className="rounded-card bg-surface p-5 shadow-card sm:p-6">
                 <h2 id="strip-heading" className="text-lg font-bold text-ink">{t.signals.stripHeading}</h2>
+                {/* The takeaway first: how often the read flipped says more than any single day */}
+                <p className="mt-1 text-[15px] text-ink-2">{t.signals.changes(changes, strip.length)}</p>
                 <p className="mt-1 text-sm text-ink-3">{t.signals.stripHint}</p>
                 {staleDays !== null && (
                     <p className="mt-1 text-sm font-semibold text-ink-2">{t.signals.stale(fmt.date(rows[rows.length - 1].date), staleDays)}</p>
@@ -51,20 +59,20 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                 <ul aria-label={t.signals.key.label} className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-ink-2">
                     <li className="flex items-center gap-2">
                         <span aria-hidden="true" className="flex gap-0.5">
-                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-up text-[11px] text-surface">▲</span>
-                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-down text-[11px] text-surface">▼</span>
+                            <span className={`${KEY_DISC} bg-up/10 text-[15px] text-up`}>▲</span>
+                            <span className={`${KEY_DISC} bg-down/10 text-[15px] text-down`}>▼</span>
                         </span>
                         {t.signals.key.strong}
                     </li>
                     <li className="flex items-center gap-2">
                         <span aria-hidden="true" className="flex gap-0.5">
-                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-up/15 text-[11px] text-up">▲</span>
-                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-down/15 text-[11px] text-down">▼</span>
+                            <span className={`${KEY_DISC} bg-up/10 text-[11px] text-up`}>▲</span>
+                            <span className={`${KEY_DISC} bg-down/10 text-[11px] text-down`}>▼</span>
                         </span>
                         {t.signals.key.lean}
                     </li>
                     <li className="flex items-center gap-2">
-                        <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-surface-2 text-[11px] text-ink-2">◆</span>
+                        <span aria-hidden="true" className={`${KEY_DISC} bg-surface-2 text-[11px] text-ink-2`}>◆</span>
                         {t.signals.key.mixed}
                     </li>
                 </ul>
@@ -81,7 +89,7 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                 <span aria-hidden="true" className={`text-xs font-semibold ${isLatest ? 'text-accent-ink' : 'text-ink-3'}`}>
                                     {fmt.shortDate(date)}
                                 </span>
-                                <span aria-hidden="true" className={`flex h-11 w-11 items-center justify-center rounded-full text-base font-bold ${tone}`}>{glyph}</span>
+                                <span aria-hidden="true" className={`flex h-11 w-11 items-center justify-center rounded-full ${tone}`}>{glyph}</span>
                                 {/* All three, so each day visibly adds up to six; gaps instead of spaces keep it on one line in a phone tile */}
                                 <span aria-hidden="true" className="flex gap-0.5 whitespace-nowrap text-[11px] font-semibold text-ink-2 sm:gap-1 sm:text-xs">
                                     <span className="text-up">{r.up}▲</span><span className="text-down">{r.down}▼</span><span className="text-ink-3">{r.neutral}◆</span>
@@ -143,9 +151,8 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                                     <span className="font-normal text-ink-3"> · {t.record.signals(rec.scored)}</span>
                                                     <span className="font-normal text-ink-3 sm:hidden"> · {t.record.baseline(fmt.share(rec.baseline))}</span>
                                                 </div>
-                                                <div className="relative mt-1.5 h-2 rounded-full bg-surface-2" role="img" aria-label={t.signals.bar(fmt.share(hit), fmt.share(rec.baseline))}>
-                                                    <div className="h-2 rounded-full bg-accent" style={{ width: `${hit * 100}%` }} />
-                                                    <div className="absolute -top-1 h-4 w-0.5 rounded bg-ink" style={{ left: `calc(${rec.baseline * 100}% - 1px)` }} />
+                                                <div className="mt-1.5">
+                                                    <RecordBar hit={hit} baseline={rec.baseline} label={t.signals.bar(fmt.share(hit), fmt.share(rec.baseline))} />
                                                 </div>
                                                 <div className="mt-1.5 text-[13px] font-semibold text-ink-2">{t.record.verdict[verdictFor(hit, rec.baseline, rec.scored)]}</div>
                                             </div>
@@ -167,7 +174,7 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                 <h2 id="how-heading" tabIndex={-1} className="text-lg font-bold text-ink focus:outline-none">{t.how.heading}</h2>
                 <div className="mt-3 divide-y divide-line">
                     {t.how.items.map((item, i) => (
-                        <details key={i} className="group py-3" open={i < 3}>
+                        <details key={i} className="group py-3" open>
                             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-lg py-1 font-semibold text-ink [&::-webkit-details-marker]:hidden">
                                 {item.q}
                                 {/* A chevron, as in Advanced help: a + turned 45° reads as a close button */}

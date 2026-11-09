@@ -37,7 +37,7 @@ export const MarkerLimit: React.FC<MarkerLimitProps> = ({ value, onChange }) => 
                 type="button"
                 aria-pressed={value === null}
                 onClick={() => { setDraft(''); onChange(null); }}
-                className={`h-9 rounded-full px-3 transition-colors ${value === null ? 'bg-ink text-bg' : 'bg-surface-2 hover:text-ink'}`}
+                className={`h-9 rounded-full px-3 transition-colors ${value === null ? 'bg-ink-2 text-bg' : 'bg-surface-2 hover:text-ink'}`}
             >
                 {t.markers.all}
             </button>

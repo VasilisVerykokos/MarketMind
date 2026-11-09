@@ -510,6 +510,7 @@ function App() {
                     onRangeChange={setRange}
                     visibility={visibility}
                     onToggle={key => setVisibility(prev => ({ ...prev, [key]: !prev[key] }))}
+                    onResetChips={chipsParam(visibility) !== DEFAULT_CHIPS ? () => setVisibility(DEFAULT_VISIBILITY) : undefined}
                     pmoMethod={pmoMethod}
                     onPmoMethod={setPmoMethod}
                     chartMode={chartMode}

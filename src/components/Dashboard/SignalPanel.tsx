@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import type { SignalEvent } from '../../types';
 import { useI18n } from '../../i18n';
@@ -11,6 +12,9 @@ interface SignalPanelProps {
     currency?: string | null;
 }
 
+// Below lg the feed sits under a tall chart, so it opens short instead of becoming a scroll trap
+const PHONE_COUNT = 5;
+
 export const SignalPanel: React.FC<SignalPanelProps> = ({
     signals,
     hoveredSignalIndex,
@@ -20,11 +24,13 @@ export const SignalPanel: React.FC<SignalPanelProps> = ({
     currency = null,
 }) => {
     const { t, fmt, reason } = useI18n();
+    const [showAll, setShowAll] = useState(false);
     // Newest first
     const recentSignals = [...signals].reverse();
+    const extra = recentSignals.length - PHONE_COUNT;
 
     return (
-        <aside className="flex h-full flex-col overflow-hidden rounded-card bg-surface shadow-card" aria-labelledby="signal-feed-title">
+        <aside className="flex flex-col overflow-hidden rounded-card bg-surface shadow-card lg:h-full" aria-labelledby="signal-feed-title">
             {/* The feed can hold 100+ buttons; keyboard users jump past it */}
             {recentSignals.length > 0 && (
                 <button
@@ -43,10 +49,10 @@ export const SignalPanel: React.FC<SignalPanelProps> = ({
                 <span className="shrink-0 text-xs font-semibold text-ink-2" aria-live="polite">{t.advanced.feedCount(signals.length)}</span>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-2.5">
+            <div className="flex-1 p-2.5 lg:overflow-y-auto">
                 {recentSignals.length > 0 ? (
                     <ul className="space-y-1.5">
-                        {recentSignals.map(signal => {
+                        {recentSignals.map((signal, i) => {
                             const isBuy = signal.type === 'Buy';
                             const isSelected = selectedSignal?.index === signal.index && selectedSignal?.indicator === signal.indicator;
                             const date = fmt.shortDate(signal.date);
@@ -59,6 +65,7 @@ export const SignalPanel: React.FC<SignalPanelProps> = ({
                                     initial={{ opacity: 0 }}
                                     animate={{ opacity: 1 }}
                                     transition={{ duration: 0.15 }}
+                                    className={i >= PHONE_COUNT && !showAll ? 'max-lg:hidden' : undefined}
                                 >
                                     <button
                                         type="button"
@@ -86,7 +93,18 @@ export const SignalPanel: React.FC<SignalPanelProps> = ({
                             );
                         })}
                     </ul>
-                ) : (
+                ) : null}
+                {extra > 0 && (
+                    <button
+                        type="button"
+                        onClick={() => setShowAll(s => !s)}
+                        aria-expanded={showAll}
+                        className="mt-2 h-10 w-full rounded-full bg-surface-2 text-sm font-semibold text-ink transition-colors hover:bg-line lg:hidden"
+                    >
+                        {showAll ? t.advanced.feedShowLatest(PHONE_COUNT) : t.advanced.feedShowAll(recentSignals.length)}
+                    </button>
+                )}
+                {recentSignals.length === 0 && (
                     <p className="px-4 py-8 text-center text-sm text-ink-3">{t.advanced.feedEmpty}</p>
                 )}
             </div>

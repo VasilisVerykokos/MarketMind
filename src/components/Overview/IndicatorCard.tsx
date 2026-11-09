@@ -1,7 +1,8 @@
-import { useId } from 'react';
-import { LineChart } from 'lucide-react';
+import { useId, useState } from 'react';
+import { Info, LineChart } from 'lucide-react';
 import { verdictFor, type CoreKey, type Family, type IndicatorStance, type TrackRecord } from '../../utils/read';
 import { StanceBadge } from '../UI/StanceBadge';
+import { RecordBar } from '../UI/RecordBar';
 import { FAMILY_DOT } from '../familyStyle';
 import { useI18n } from '../../i18n';
 
@@ -18,62 +19,91 @@ interface IndicatorCardProps {
 /** The whole card toggles which indicator the chart shows. */
 export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family, stance, why, record, selected, onSelect }) => {
     const { t, fmt } = useI18n();
+    const [oddsOpen, setOddsOpen] = useState(false);
     const names = t.indicators[indicator];
     // Short name = indicator + stance; the explanation is announced as its description
     const uid = useId();
-    const [nameId, stanceId, fullId, whyId, recordId, verdictId] = ['name', 'stance', 'full', 'why', 'record', 'verdict'].map(k => `${uid}-${k}`);
+    const [nameId, stanceId, fullId, whyId, recordId, verdictId, oddsId] = ['name', 'stance', 'full', 'why', 'record', 'verdict', 'odds'].map(k => `${uid}-${k}`);
     const { baseline } = record;
     const hasRecord = record.enough && baseline !== null;
+    const hit = hasRecord ? record.hits / record.scored : 0;
+    const verdict = hasRecord ? verdictFor(hit, baseline, record.scored) : null;
+    // The hardest case for a beginner: the card leans one way, but its signals haven't beaten normal odds here
+    const noise = stance.stance !== 'neutral' && (verdict === 'same' || verdict === 'worse');
     return (
-        <button
-            type="button"
-            onClick={onSelect}
-            aria-pressed={selected}
-            aria-labelledby={`${nameId} ${stanceId}`}
-            aria-describedby={`${fullId} ${whyId} ${verdictId}${hasRecord ? ` ${recordId}` : ''}`}
-            // Selected is a tint and a chip; the outline is left to keyboard focus alone
-            className={`group w-full rounded-2xl bg-surface p-4 text-left shadow-card transition-colors ${selected ? '[background-image:linear-gradient(rgb(var(--accent)/0.08),rgb(var(--accent)/0.08))]' : 'hover:bg-surface-2/60'
+        // A container, not a button, so the normal-odds disclosure can sit inside; the toggle's ::after covers the card
+        <div
+            className={`group relative rounded-2xl bg-surface p-4 shadow-card transition-colors ${selected ? '[background-image:linear-gradient(rgb(var(--accent)/0.08),rgb(var(--accent)/0.08))]' : 'hover:bg-surface-2/60'
                 }`}
         >
-            <span className="flex items-start justify-between gap-3">
-                <span className="min-w-0">
-                    <span className="flex items-center gap-2">
-                        <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${FAMILY_DOT[family]}`} />
-                        <span id={nameId} className="font-bold text-ink">{names.name}</span>
+            <button
+                type="button"
+                onClick={onSelect}
+                aria-pressed={selected}
+                aria-labelledby={`${nameId} ${stanceId}`}
+                aria-describedby={`${fullId} ${whyId} ${verdictId}${hasRecord ? ` ${recordId}` : ''}`}
+                // Selected is a tint and a chip; the outline, drawn on the card-sized ::after, is left to keyboard focus alone
+                className="peer block w-full text-left after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent-ink"
+            >
+                <span className="flex items-start justify-between gap-3">
+                    <span className="min-w-0">
+                        <span className="flex items-center gap-2">
+                            <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${FAMILY_DOT[family]}`} />
+                            <span id={nameId} className="font-bold text-ink">{names.name}</span>
+                        </span>
+                        {/* The full name teaches the abbreviation; the dot already shows the family, so screen readers get it in words */}
+                        <span id={fullId} className="mt-0.5 block text-[13px] text-ink-3">
+                            {names.full}<span className="sr-only">, {t.families[family]}</span>
+                        </span>
                     </span>
-                    {/* The full name teaches the abbreviation; the dot already shows the family, so screen readers get it in words */}
-                    <span id={fullId} className="mt-0.5 block text-[13px] text-ink-3">
-                        {names.full}<span className="sr-only">, {t.families[family]}</span>
-                    </span>
+                    <span id={stanceId} className="shrink-0"><StanceBadge stance={stance.stance} /></span>
                 </span>
-                <span id={stanceId} className="shrink-0"><StanceBadge stance={stance.stance} /></span>
-            </span>
-            <span id={whyId} className="mt-2 block text-[15px] leading-snug text-ink-2">{why}</span>
-            {/* One line: the verdict, then the numbers behind it */}
-            <span className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[13px] text-ink-3">
-                <span>
-                    <span id={verdictId} className={hasRecord ? 'font-semibold text-ink-2' : ''}>
-                        {hasRecord
-                            ? t.record.verdict[verdictFor(record.hits / record.scored, baseline, record.scored)]
-                            : t.record.tooFew(record.scored)}
-                    </span>
-                    {hasRecord && (
-                        <span id={recordId}>
-                            {' · '}{t.record.right(fmt.share(record.hits / record.scored))} · {t.record.baseline(fmt.share(baseline))} · {t.record.signals(record.scored)}
+                <span id={whyId} className="mt-2 block text-[15px] leading-snug text-ink-2">{why}</span>
+            </button>
+
+            {/* The record: verdict in words, then the bar against normal odds, then the numbers */}
+            <div className="mt-3 text-[13px] text-ink-3">
+                {verdict && (
+                    <>
+                        <p id={verdictId} className="font-semibold text-ink-2">{t.record.verdict[verdict]}{noise && `, ${t.record.noise}`}</p>
+                        <div className="mt-2"><RecordBar hit={hit} baseline={baseline!} /></div>
+                    </>
+                )}
+                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    {verdict ? (
+                        <span className="flex items-center gap-x-1">
+                            <span id={recordId}>
+                                {t.record.right(fmt.share(hit))} · {t.record.signals(record.scored)} · {t.record.baseline(fmt.share(baseline!))}
+                            </span>
+                            {/* Above the toggle's overlay, so it opens the definition instead of switching the chart */}
+                            <button
+                                type="button"
+                                onClick={() => setOddsOpen(o => !o)}
+                                aria-expanded={oddsOpen}
+                                aria-controls={oddsId}
+                                aria-label={t.record.whatIsNormal}
+                                title={t.record.whatIsNormal}
+                                className="relative -my-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink"
+                            >
+                                <Info size={14} aria-hidden="true" />
+                            </button>
+                        </span>
+                    ) : (
+                        <span id={verdictId}>{t.record.tooFew(record.scored)}</span>
+                    )}
+                    {/* aria-pressed already says which card is shown; the words are for sighted users */}
+                    {selected ? (
+                        <span aria-hidden="true" className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2.5 py-0.5 font-semibold text-accent-ink">
+                            <LineChart size={13} aria-hidden="true" />{t.overview.shownOnChart}
+                        </span>
+                    ) : (
+                        <span aria-hidden="true" className="hidden py-0.5 font-semibold text-ink-2 group-hover:inline [.peer:focus-visible~*_&]:inline">
+                            {t.overview.showOnChart}
                         </span>
                     )}
-                </span>
-                {/* aria-pressed already says which card is shown; the words are for sighted users */}
-                {selected ? (
-                    <span aria-hidden="true" className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2.5 py-0.5 font-semibold text-accent-ink">
-                        <LineChart size={13} aria-hidden="true" />{t.overview.shownOnChart}
-                    </span>
-                ) : (
-                    <span aria-hidden="true" className="hidden font-semibold text-ink-2 group-hover:inline group-focus-visible:inline">
-                        {t.overview.showOnChart}
-                    </span>
-                )}
-            </span>
-        </button>
+                </div>
+                {verdict && <p id={oddsId} hidden={!oddsOpen} className="mt-1.5 max-w-[60ch] text-ink-2">{t.overview.normalOdds}</p>}
+            </div>
+        </div>
     );
 };

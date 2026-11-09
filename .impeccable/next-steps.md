@@ -130,7 +130,7 @@ End of batch: show the user the new EN and EL strings, apply their corrections, 
 
 ## Session 7: fixes from critique #6 (decided 2026-11-09)
 
-**Status: not started.** Session 6 committed as 2c1557d (the user approved the Greek as written) and its polish as ee8533e. Critique #6 scored 28/40 (trend 16 → 27 → 29 → 29 → 28 → 28): detector and browser overlay clean on every view; the findings are judgment-level. Full report: `../.impeccable/critique/2026-11-08T23-34-49Z__financial-dashboard-src-app-tsx.md`.
+**Status (2026-11-09): steps 1–6 done, not committed; waiting for the user's Greek review.** Checks pass (tsc, eslint, `npm run check`, `impeccable detect` 0 findings, build); screenshots checked at 1440 and 390, EN/EL, light/dark. Reason rewording verified on the sample: indicator values and all 1,466 signals identical except 355 renamed reasons. Choices made: the strip's flip count skips mixed and quiet days (`directionChanges` in `read.ts`, tested); the indicator card is now a container with a card-wide stretched toggle, so the ⓘ normal-odds disclosure can sit inside it; the start-screen example renders one real (inert) card; the read card's counts caption became screen-reader-only (the tally is aria-hidden); "on" chips use `ink-2`; the watched star uses `accent`. Next: apply Greek corrections, commit, then step 7 (polish + critique #7). Session 6 committed as 2c1557d (the user approved the Greek as written) and its polish as ee8533e. Critique #6 scored 28/40 (trend 16 → 27 → 29 → 29 → 28 → 28): detector and browser overlay clean on every view; the findings are judgment-level. Full report: `../.impeccable/critique/2026-11-08T23-34-49Z__financial-dashboard-src-app-tsx.md`.
 
 **Decisions by the user:** all five priority issues plus the minor notes. The strip gets pale tints and a flip count. Reword the forecast-sounding signal reasons. New Greek text goes to the user for review before the commit.
 
@@ -165,7 +165,7 @@ End of batch: show the user the new EN and EL strings, apply their corrections, 
 
 - **Don't set `initialDimension` on Recharts' `ResponsiveContainer`.** It was tried to silence a warning and made charts render at about a third of their size on first load. It was reverted.
 - **The "width(-1) and height(-1) of chart" console warning is harmless.** It is Recharts' first-render warning and was already present on `main`. Don't chase it.
-- **Signal reasons are English source strings.** `utils/analysis.ts` emits reasons such as "BB: Touched lower band (reversal)". The Greek translations in `el.ts` are keyed by those exact strings, and some code matches on them (`describe.ts` for Bollinger, the PMO filter in `App.tsx`). Change a reason string only together with both.
+- **Signal reasons are English source strings.** `utils/analysis.ts` emits reasons such as "BB: Touched lower band, closed inside". The Greek translations in `el.ts` are keyed by those exact strings, and some code matches on them (`describe.ts` for Bollinger, the PMO filter in `App.tsx`). Change a reason string only together with both.
 - **Indicator maths and signal rules must not change.** A refactor was verified by comparing CSV exports byte for byte before and after. Repeat that check if `analysis.ts` is touched.
 
 ## Optional backlog (not in the batches; ask the user first)

@@ -1,6 +1,6 @@
 // Self-check for the read rules and calendar ranges. Run: npm run check
 import assert from 'node:assert/strict';
-import { stanceAt, readAt, labelFor, trackRecord, scoreSignals, verdictFor, evidenceFor, strengthFor, STANCE_WINDOW } from '../src/utils/read.ts';
+import { stanceAt, readAt, labelFor, trackRecord, scoreSignals, verdictFor, evidenceFor, strengthFor, directionChanges, STANCE_WINDOW } from '../src/utils/read.ts';
 import { rangeStart, sliceByRange, rangeAvailable, staleFor } from '../src/utils/dateRange.ts';
 import { niceScale, monthTicks } from '../src/utils/chartScale.ts';
 import { rankListings } from '../src/utils/listings.ts';
@@ -29,6 +29,10 @@ assert.equal(labelFor(3, 1), 'leanBullish');
 assert.equal(labelFor(1, 2), 'leanBearish');
 assert.equal(labelFor(3, 3), 'mixed');
 assert.equal(labelFor(1, 1), 'mixed');
+
+const ud = (up: number, down: number) => ({ up, down });
+assert.equal(directionChanges([ud(4, 1), ud(3, 3), ud(1, 4), ud(0, 0), ud(1, 2), ud(2, 1)]), 2, 'up → (tie) → down → (quiet) → down → up');
+assert.equal(directionChanges([ud(0, 0), ud(3, 3)]), 0);
 
 const read = readAt([sig(1, 'Buy', 'sma'), sig(1, 'Buy', 'macd'), sig(2, 'Sell', 'rsi'), sig(2, 'Buy', 'wma')], 3);
 assert.deepEqual([read.up, read.down, read.neutral, read.label], [2, 1, 3, 'leanBullish'], 'non-core indicators are ignored');

@@ -135,10 +135,10 @@ export function analyze(
       const prevSignalLine = i > 0 ? macd.signalLine[i - 1] : NaN;
 
       if (detectCrossAbove(prevMacdLine, macdLine, prevSignalLine, signalLine)) {
-        signals.push({ type: 'Buy', reason: 'MACD bullish cross', value: macdLine, indicator: 'macd' });
+        signals.push({ type: 'Buy', reason: 'MACD crossed above signal line', value: macdLine, indicator: 'macd' });
       }
       if (detectCrossBelow(prevMacdLine, macdLine, prevSignalLine, signalLine)) {
-        signals.push({ type: 'Sell', reason: 'MACD bearish cross', value: macdLine, indicator: 'macd' });
+        signals.push({ type: 'Sell', reason: 'MACD crossed below signal line', value: macdLine, indicator: 'macd' });
       }
 
       // ============================================
@@ -218,25 +218,25 @@ export function analyze(
       // RULE 1: Touch lower band but don't break → BUY (reversal signal)
       if (d.low <= bollinger.lower[i] && d.price >= bollinger.lower[i]) {
         if (prevClose > prevBBLower) { // Avoid repeated triggers
-          signals.push({ type: 'Buy', reason: 'BB: Touched lower band (reversal)', value: bollinger.lower[i], indicator: 'bollinger' });
+          signals.push({ type: 'Buy', reason: 'BB: Touched lower band, closed inside', value: bollinger.lower[i], indicator: 'bollinger' });
         }
       }
 
       // RULE 2: Touch upper band but don't break → SELL (reversal signal)
       if (d.high >= bollinger.upper[i] && d.price <= bollinger.upper[i]) {
         if (prevClose < prevBBUpper) {
-          signals.push({ type: 'Sell', reason: 'BB: Touched upper band (reversal)', value: bollinger.upper[i], indicator: 'bollinger' });
+          signals.push({ type: 'Sell', reason: 'BB: Touched upper band, closed inside', value: bollinger.upper[i], indicator: 'bollinger' });
         }
       }
 
       // RULE 3: Break ABOVE upper band → BUY (trend continuation)
       if (detectCrossAbove(prevClose, d.price, prevBBUpper, bollinger.upper[i])) {
-        signals.push({ type: 'Buy', reason: 'BB: Broke above upper band (bullish trend)', value: bollinger.upper[i], indicator: 'bollinger' });
+        signals.push({ type: 'Buy', reason: 'BB: Closed above upper band', value: bollinger.upper[i], indicator: 'bollinger' });
       }
 
       // RULE 4: Break BELOW lower band → SELL (trend continuation)
       if (detectCrossBelow(prevClose, d.price, prevBBLower, bollinger.lower[i])) {
-        signals.push({ type: 'Sell', reason: 'BB: Broke below lower band (bearish trend)', value: bollinger.lower[i], indicator: 'bollinger' });
+        signals.push({ type: 'Sell', reason: 'BB: Closed below lower band', value: bollinger.lower[i], indicator: 'bollinger' });
       }
 
       // ============================================
@@ -249,25 +249,25 @@ export function analyze(
       // RULE 1: Touch lower envelope but don't break → BUY (reversal signal)
       if (d.low <= envelopes.lower[i] && d.price >= envelopes.lower[i]) {
         if (prevClose > prevEnvLower) { // Avoid repeated triggers
-          signals.push({ type: 'Buy', reason: 'Envelope: Touched lower band (reversal)', value: envelopes.lower[i], indicator: 'envelopes' });
+          signals.push({ type: 'Buy', reason: 'Envelope: Touched lower band, closed inside', value: envelopes.lower[i], indicator: 'envelopes' });
         }
       }
 
       // RULE 2: Touch upper envelope but don't break → SELL (reversal signal)
       if (d.high >= envelopes.upper[i] && d.price <= envelopes.upper[i]) {
         if (prevClose < prevEnvUpper) {
-          signals.push({ type: 'Sell', reason: 'Envelope: Touched upper band (reversal)', value: envelopes.upper[i], indicator: 'envelopes' });
+          signals.push({ type: 'Sell', reason: 'Envelope: Touched upper band, closed inside', value: envelopes.upper[i], indicator: 'envelopes' });
         }
       }
 
       // RULE 3: Break ABOVE upper envelope → BUY (trend continuation)
       if (detectCrossAbove(prevClose, d.price, prevEnvUpper, envelopes.upper[i])) {
-        signals.push({ type: 'Buy', reason: 'Envelope: Broke above upper band (bullish trend)', value: envelopes.upper[i], indicator: 'envelopes' });
+        signals.push({ type: 'Buy', reason: 'Envelope: Closed above upper band', value: envelopes.upper[i], indicator: 'envelopes' });
       }
 
       // RULE 4: Break BELOW lower envelope → SELL (trend continuation)
       if (detectCrossBelow(prevClose, d.price, prevEnvLower, envelopes.lower[i])) {
-        signals.push({ type: 'Sell', reason: 'Envelope: Broke below lower band (bearish trend)', value: envelopes.lower[i], indicator: 'envelopes' });
+        signals.push({ type: 'Sell', reason: 'Envelope: Closed below lower band', value: envelopes.lower[i], indicator: 'envelopes' });
       }
 
       // ============================================

@@ -96,8 +96,8 @@ export const en = {
         sma: { name: 'SMA 20', full: '20-day moving average' },
         macd: { name: 'MACD', full: 'Moving average convergence divergence' },
         rsi: { name: 'RSI 14', full: 'Relative strength index' },
-        stochastic: { name: 'Stochastic', full: 'Stochastic oscillator (14, 3)' },
-        bollinger: { name: 'Bollinger', full: 'Bollinger Bands (20, 2)' },
+        stochastic: { name: 'Stochastic', full: 'Stochastic oscillator (14,\u00a03)' },
+        bollinger: { name: 'Bollinger', full: 'Bollinger Bands (20,\u00a02)' },
         obv: { name: 'OBV', full: 'On-balance volume' },
     },
     why: {
@@ -141,9 +141,12 @@ export const en = {
     },
     record: {
         right: (share: string) => `Right ${share}`,
-        baseline: (p: string) => `normal odds ${p}`,
+        baseline: (p: string) => `normal odds\u00a0${p}`,
         signals: (n: number) => `${n} ${n === 1 ? 'signal' : 'signals'}`,
         verdict: { better: 'A bit better than usual', same: 'About the same as usual', worse: 'Worse than usual' },
+        // Tail on a leaning card whose record hasn't beaten normal odds
+        noise: 'so treat this signal as noise on this stock',
+        whatIsNormal: 'What are normal odds?',
         tooFew: (n: number) => `${n} past ${n === 1 ? 'signal' : 'signals'}: too few to judge`,
         period: (from: string, to: string) => `Track records count signals from ${from} to ${to}, each checked 5 trading days later.`,
         title: 'Track record',
@@ -166,6 +169,9 @@ export const en = {
     signals: {
         stripHeading: 'The read over the last 10 trading days',
         stripHint: 'Each day counts the six indicators as they stood on that day.',
+        changes: (n: number, days: number) => n === 0
+            ? `The read didn't change direction in the last ${days} trading days.`
+            : `The read changed direction ${n === 1 ? 'once' : `${n} times`} in the last ${days} trading days.`,
         key: {
             label: 'Key',
             strong: '4 or more of 6 agree',
@@ -298,6 +304,10 @@ export const en = {
         helpIndicators: 'Indicators',
         helpStats: 'Statistics',
         indicatorsLabel: 'Chart indicators',
+        resetChips: 'Reset',
+        chartLabel: 'Price chart with the indicators you have on',
+        chartSummary: (from: string, to: string, start: string, end: string, change: string, low: string, high: string, ups: number, downs: number) =>
+            `Closing price from ${start} on ${from} to ${end} on ${to}, a change of ${change}. Lowest ${low}, highest ${high}. The indicators you have on gave ${ups} up and ${downs} down signals in this span.`,
         groups: { ma: 'Moving averages', bands: 'Bands', osc: 'Oscillators', volume: 'Volume' },
         legend: {
             sma: 'Simple moving average of the last 20 closes',
@@ -335,6 +345,8 @@ export const en = {
         skipFeed: 'Skip the signal list',
         feedEnd: 'End of the signal list',
         feedCount: (n: number) => `${n} ${n === 1 ? 'signal' : 'signals'}`,
+        feedShowAll: (n: number) => `Show all ${n} signals`,
+        feedShowLatest: (n: number) => `Show only the latest ${n}`,
         feedEmpty: 'No signals from the indicators you have on in this range. Turn on another indicator, or widen the date range.',
         buy: 'Up signal',
         sell: 'Down signal',

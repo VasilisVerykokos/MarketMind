@@ -67,7 +67,8 @@ export const ReadCard: React.FC<ReadCardProps> = ({ read, records, headingId, si
             {/* Capped so the cells stay tally-sized on the full-width Signals card */}
             <div className="mt-4 max-w-[420px]">
                 <Tally read={read} />
-                <p className="mt-2 text-[13px] text-ink-3">{t.read.counts(read.up, read.down, read.neutral)}</p>
+                {/* The count line already says it on screen; the tally is aria-hidden, so its numbers stay for screen readers */}
+                <p className="sr-only">{t.read.counts(read.up, read.down, read.neutral)}</p>
             </div>
 
             <p className="mt-4 max-w-[60ch] text-[15px] leading-relaxed text-ink-2">

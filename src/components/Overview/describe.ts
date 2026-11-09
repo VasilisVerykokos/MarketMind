@@ -34,7 +34,7 @@ export function describeIndicator(t: Dict, num: (v: number, digits?: number) => 
             if (sig) {
                 const r = sig.reason;
                 if (r.includes('Touched lower')) return t.why.bollinger.touchLower(ago);
-                if (r.includes('Broke above')) return t.why.bollinger.breakUpper(ago);
+                if (r.includes('Closed above')) return t.why.bollinger.breakUpper(ago);
                 if (r.includes('Touched upper')) return t.why.bollinger.touchUpper(ago);
                 return t.why.bollinger.breakLower(ago);
             }

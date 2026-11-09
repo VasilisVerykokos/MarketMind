@@ -72,6 +72,18 @@ export function readAt(signals: readonly SignalEvent[], index: number): Read {
     return { label: labelFor(up, down), up, down, neutral: stances.length - up - down, stances };
 }
 
+/** How many times the read switched between up and down; mixed and quiet days don't break or start a run. */
+export function directionChanges(reads: ReadonlyArray<Pick<Read, 'up' | 'down'>>): number {
+    let last = 0, changes = 0;
+    for (const { up, down } of reads) {
+        const dir = Math.sign(up - down);
+        if (dir === 0) continue;
+        if (last !== 0 && dir !== last) changes++;
+        last = dir;
+    }
+    return changes;
+}
+
 export interface TrackRecord {
     /** Signals whose price RECORD_HORIZON days later moved the signalled way. */
     hits: number;
