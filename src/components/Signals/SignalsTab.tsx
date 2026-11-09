@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { IndicatorData, SignalEvent } from '../../types';
-import { CORE, readAt, directionChanges, verdictFor, evidenceFor, RECORD_HORIZON, STANCE_WINDOW, type CoreKey, type Read, type ReadLabel, type TrackRecord } from '../../utils/read';
+import { CORE, readAt, directionChanges, verdictFor, isNoise, evidenceFor, RECORD_HORIZON, STANCE_WINDOW, type CoreKey, type Read, type ReadLabel, type TrackRecord } from '../../utils/read';
 import { staleFor } from '../../utils/dateRange';
 import { ReadCard } from '../Overview/ReadCard';
 import { FAMILY_DOT } from '../familyStyle';
@@ -154,7 +154,11 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                                 <div className="mt-1.5">
                                                     <RecordBar hit={hit} baseline={rec.baseline} label={t.signals.bar(fmt.share(hit), fmt.share(rec.baseline))} />
                                                 </div>
-                                                <div className="mt-1.5 text-[13px] font-semibold text-ink-2">{t.record.verdict[verdictFor(hit, rec.baseline, rec.scored)]}</div>
+                                                {/* Same words as the Overview card, tail included */}
+                                                <div className="mt-1.5 text-[13px] font-semibold text-ink-2">
+                                                    {t.record.verdict[verdictFor(hit, rec.baseline, rec.scored)]}
+                                                    {isNoise(read.stances[i].stance, verdictFor(hit, rec.baseline, rec.scored)) && `, ${t.record.noise}`}
+                                                </div>
                                             </div>
                                         ) : (
                                             <span className="text-sm text-ink-3">{t.record.tooFew(rec.scored)}</span>

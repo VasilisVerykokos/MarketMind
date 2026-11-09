@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { Info, LineChart } from 'lucide-react';
-import { verdictFor, type CoreKey, type Family, type IndicatorStance, type TrackRecord } from '../../utils/read';
+import { verdictFor, isNoise, type CoreKey, type Family, type IndicatorStance, type TrackRecord } from '../../utils/read';
 import { StanceBadge } from '../UI/StanceBadge';
 import { RecordBar } from '../UI/RecordBar';
 import { FAMILY_DOT } from '../familyStyle';
@@ -29,7 +29,7 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
     const hit = hasRecord ? record.hits / record.scored : 0;
     const verdict = hasRecord ? verdictFor(hit, baseline, record.scored) : null;
     // The hardest case for a beginner: the card leans one way, but its signals haven't beaten normal odds here
-    const noise = stance.stance !== 'neutral' && (verdict === 'same' || verdict === 'worse');
+    const noise = isNoise(stance.stance, verdict);
     return (
         // A container, not a button, so the normal-odds disclosure can sit inside; the toggle's ::after covers the card
         <div
@@ -71,7 +71,8 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
                 )}
                 <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                     {verdict ? (
-                        <span className="flex items-center gap-x-1">
+                        // Inline, not flex: the ⓘ follows the last word instead of drifting to the far edge when the line wraps
+                        <span>
                             <span id={recordId}>
                                 {t.record.right(fmt.share(hit))} · {t.record.signals(record.scored)} · {t.record.baseline(fmt.share(baseline!))}
                             </span>
@@ -83,7 +84,7 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
                                 aria-controls={oddsId}
                                 aria-label={t.record.whatIsNormal}
                                 title={t.record.whatIsNormal}
-                                className="relative -my-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink"
+                                className="relative -my-1 ml-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full align-middle text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink"
                             >
                                 <Info size={14} aria-hidden="true" />
                             </button>

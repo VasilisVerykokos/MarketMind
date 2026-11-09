@@ -107,6 +107,9 @@ export type Verdict = 'better' | 'same' | 'worse';
  * a 95% band of ±1.96·√(p(1−p)/n) points around the normal odds p.
  * Compares whole percents, so the verdict always agrees with the rounded numbers shown beside it.
  */
+/** A leaning indicator whose signals haven't beaten normal odds on this stock: worth saying "treat it as noise". */
+export const isNoise = (stance: Stance, verdict: Verdict | null) => stance !== 'neutral' && (verdict === 'same' || verdict === 'worse');
+
 export function verdictFor(hitShare: number, baseline: number, n: number): Verdict {
     const band = 1.96 * Math.sqrt((baseline * (1 - baseline)) / n) * 100;
     const diff = Math.round(hitShare * 100) - Math.round(baseline * 100);

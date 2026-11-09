@@ -140,7 +140,7 @@ export const el: Dict = {
     },
     record: {
         right: (share: string) => `Σωστά ${share}`,
-        baseline: (p: string) => `συνήθης πιθανότητα\u00a0${p}`,
+        baseline: (p: string) => `συνήθης\u00a0πιθανότητα\u00a0${p}`,
         // Non-breaking space (char 160): "σήματα" never sits alone on a line
         signals: (n: number) => [n, n === 1 ? 'σήμα' : 'σήματα'].join(String.fromCharCode(160)),
         verdict: { better: 'Λίγο καλύτερα από το συνηθισμένο', same: 'Περίπου όσο συνήθως', worse: 'Χειρότερα από το συνηθισμένο' },
