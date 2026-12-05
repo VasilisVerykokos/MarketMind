@@ -102,7 +102,8 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
                         title={t.advanced.legend.signals}
                         className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors ${p.visibility.signals ? 'bg-ink-2 text-bg' :'bg-surface-2 text-ink-2 hover:text-ink'}`}
                     >
-                        <span aria-hidden="true" className="text-up">▲</span><span aria-hidden="true" className="-ml-1 text-down">▼</span>
+                        {/* On, the glyphs take the label's colour: green and red on the ink-2 fill fell to ~2:1 */}
+                        <span aria-hidden="true" className={p.visibility.signals ? '' : 'text-up'}>▲</span><span aria-hidden="true" className={`-ml-1 ${p.visibility.signals ? '' : 'text-down'}`}>▼</span>
                         {t.advanced.signalsToggle}
                     </button>
                     <MarkerLimit value={p.markerLimit} onChange={p.onMarkerLimit} />

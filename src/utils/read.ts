@@ -72,16 +72,30 @@ export function readAt(signals: readonly SignalEvent[], index: number): Read {
     return { label: labelFor(up, down), up, down, neutral: stances.length - up - down, stances };
 }
 
-/** How many times the read switched between up and down; mixed and quiet days don't break or start a run. */
-export function directionChanges(reads: ReadonlyArray<Pick<Read, 'up' | 'down'>>): number {
-    let last = 0, changes = 0;
-    for (const { up, down } of reads) {
+/** Positions of the days the read switched between up and down; mixed and quiet days don't break or start a run. */
+export function directionChangeDays(reads: ReadonlyArray<Pick<Read, 'up' | 'down'>>): number[] {
+    let last = 0;
+    const days: number[] = [];
+    reads.forEach(({ up, down }, i) => {
         const dir = Math.sign(up - down);
-        if (dir === 0) continue;
-        if (last !== 0 && dir !== last) changes++;
+        if (dir === 0) return;
+        if (last !== 0 && dir !== last) days.push(i);
         last = dir;
-    }
-    return changes;
+    });
+    return days;
+}
+
+export const directionChanges = (reads: ReadonlyArray<Pick<Read, 'up' | 'down'>>) => directionChangeDays(reads).length;
+
+/** How far back the read card looks for the last change of direction: about a year of trading days. */
+export const CHANGE_LOOKBACK = 250;
+
+/** Index of the latest day the read switched direction, looking back CHANGE_LOOKBACK days from `index`; null if it didn't. */
+export function lastDirectionChange(signals: readonly SignalEvent[], index: number): number | null {
+    const from = Math.max(0, index - CHANGE_LOOKBACK + 1);
+    const reads = Array.from({ length: index - from + 1 }, (_, i) => readAt(signals, from + i));
+    const days = directionChangeDays(reads);
+    return days.length ? from + days[days.length - 1] : null;
 }
 
 export interface TrackRecord {
@@ -117,6 +131,14 @@ export function verdictFor(hitShare: number, baseline: number, n: number): Verdi
     const diff = Math.round(hitShare * 100) - Math.round(baseline * 100);
     return diff > band ? 'better' : diff < -band ? 'worse' : 'same';
 }
+
+/** A record's verdict, or null below MIN_RECORD_SIGNALS. */
+export const recordVerdict = (r: TrackRecord): Verdict | null =>
+    r.enough && r.baseline !== null ? verdictFor(r.hits / r.scored, r.baseline, r.scored) : null;
+
+/** How many of today's leaning indicators haven't beaten normal odds: at 2 or more the noise point is said once, above the cards. */
+export const noiseCount = (read: Read, records: Record<CoreKey, TrackRecord>) =>
+    read.stances.filter(s => isNoise(s.stance, recordVerdict(records[s.key]))).length;
 
 export type Evidence =
     | {

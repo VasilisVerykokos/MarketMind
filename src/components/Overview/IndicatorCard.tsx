@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { Info, LineChart } from 'lucide-react';
-import { verdictFor, isNoise, type CoreKey, type Family, type IndicatorStance, type TrackRecord } from '../../utils/read';
+import { recordVerdict, isNoise, type CoreKey, type Family, type IndicatorStance, type TrackRecord } from '../../utils/read';
 import { StanceBadge } from '../UI/StanceBadge';
 import { RecordBar } from '../UI/RecordBar';
 import { FAMILY_DOT } from '../familyStyle';
@@ -14,10 +14,12 @@ interface IndicatorCardProps {
     record: TrackRecord;
     selected: boolean;
     onSelect: () => void;
+    /** False when the "noise" point is already said once above the cards. */
+    sayNoise?: boolean;
 }
 
 /** The whole card toggles which indicator the chart shows. */
-export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family, stance, why, record, selected, onSelect }) => {
+export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family, stance, why, record, selected, onSelect, sayNoise = true }) => {
     const { t, fmt } = useI18n();
     const [oddsOpen, setOddsOpen] = useState(false);
     const names = t.indicators[indicator];
@@ -25,9 +27,8 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
     const uid = useId();
     const [nameId, stanceId, fullId, whyId, recordId, baseId, verdictId, oddsId] = ['name', 'stance', 'full', 'why', 'record', 'base', 'verdict', 'odds'].map(k => `${uid}-${k}`);
     const { baseline } = record;
-    const hasRecord = record.enough && baseline !== null;
-    const hit = hasRecord ? record.hits / record.scored : 0;
-    const verdict = hasRecord ? verdictFor(hit, baseline, record.scored) : null;
+    const hit = record.scored ? record.hits / record.scored : 0;
+    const verdict = recordVerdict(record);
     // The hardest case for a beginner: the card leans one way, but its signals haven't beaten normal odds here
     const noise = isNoise(stance.stance, verdict);
     return (
@@ -41,7 +42,8 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
                 onClick={onSelect}
                 aria-pressed={selected}
                 aria-labelledby={`${nameId} ${stanceId}`}
-                aria-describedby={`${fullId} ${whyId} ${verdictId}${hasRecord ? ` ${recordId} ${baseId}` : ''}`}
+                // Why-line and verdict only: the numbers follow the button for anyone who reads on, so six cards aren't ~230 words
+                aria-describedby={`${whyId} ${verdictId}`}
                 // Selected is a tint and a chip; the outline, drawn on the card-sized ::after, is left to keyboard focus alone
                 className="peer block w-full text-left after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent-ink"
             >
@@ -66,7 +68,7 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
             <div className="mt-3 text-[13px] text-ink-3">
                 {verdict && (
                     <>
-                        <p id={verdictId} className="font-semibold text-ink-2">{t.record.verdict[verdict]}{noise && verdict !== 'better' && t.record.tail[verdict]}</p>
+                        <p id={verdictId} className="font-semibold text-ink-2">{t.record.verdict[verdict]}{noise && (verdict === 'worse' || sayNoise) && t.record.tail[verdict as 'same' | 'worse']}</p>
                         <div className="mt-1.5"><RecordBar hit={hit} baseline={baseline!} n={record.scored} /></div>
                     </>
                 )}

@@ -429,6 +429,13 @@ function App() {
         />
         <CompareModal isOpen={showCompareModal} onClose={() => setShowCompareModal(false)} onSelectSymbol={(symbol, _name, mic) => fetchComparisonData(symbol, mic)} />
 
+        {/* First tab stop: past the header and tabs (~17 stops) straight to the read */}
+        <a
+          href={hasData && tab !== 'advanced' ? `#${tab === 'signals' ? 'signals-read-heading' : 'read-heading'}` : '#main'}
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-full focus:bg-surface focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-accent-ink focus:shadow-pop"
+        >
+          {hasData && tab !== 'advanced' ? t.common.skipToRead : t.common.skipToMain}
+        </a>
         <Header
           hasData={hasData}
           onImportClick={() => fileInputRef.current?.click()}
@@ -443,7 +450,7 @@ function App() {
         <p className="sr-only" role="status">{isLoading ? t.common.loading : ''}</p>
 
         {/* Extra bottom room while an error shows, so the page can scroll out from under the bar */}
-        <main className={`mx-auto max-w-[1320px] px-4 sm:px-6 ${error ? 'pb-40' : 'pb-16'}`}>
+        <main id="main" tabIndex={-1} className={`focus:outline-none mx-auto max-w-[1320px] px-4 sm:px-6 ${error ? 'pb-40' : 'pb-16'}`}>
           {error && (
             // Fixed to the bottom so it is seen wherever the page is scrolled, and within thumb reach on a phone
             <div

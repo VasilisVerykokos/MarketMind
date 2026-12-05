@@ -20,7 +20,7 @@ const Preview: React.FC = () => {
         // inert: a picture of the product, so its card can't be focused or clicked
         <div inert className="relative select-none rounded-[24px] bg-surface p-5 shadow-card">
             <span className="absolute right-4 top-4 rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-ink-3">{t.empty.example}</span>
-            <p className="max-w-[24ch] pr-20 text-xl font-extrabold leading-tight tracking-tight text-ink">{t.read.headline('little')}</p>
+            <p className="max-w-[24ch] pr-20 text-xl font-extrabold leading-tight tracking-tight text-ink">{t.read.headline('little', false)}</p>
             <p className="mt-2 flex items-baseline gap-2 font-bold text-ink-2">
                 <span className="text-[13px] text-up">▲</span>{t.read.count('leanBullish', 3, 1)}
             </p>
@@ -33,7 +33,7 @@ const Preview: React.FC = () => {
                     indicator="sma"
                     family="trend"
                     stance={{ key: 'sma', stance: 'buy', signal: null, sessionsAgo: 3 }}
-                    why={t.why.sma.buy(3)}
+                    why={t.why.sma.buy(t.common.ago(3, false))}
                     record={{ hits: 22, scored: 45, baseline: 0.53, enough: true }}
                     selected={false}
                     onSelect={() => { }}

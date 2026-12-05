@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { IndicatorData, SignalEvent } from '../../types';
-import { CORE, readAt, directionChanges, verdictFor, isNoise, evidenceFor, RECORD_HORIZON, STANCE_WINDOW, type CoreKey, type Read, type ReadLabel, type TrackRecord } from '../../utils/read';
+import { CORE, readAt, directionChanges, recordVerdict, isNoise, noiseCount, evidenceFor, RECORD_HORIZON, STANCE_WINDOW, type CoreKey, type Read, type ReadLabel, type TrackRecord } from '../../utils/read';
 import { staleFor } from '../../utils/dateRange';
 import { ReadCard } from '../Overview/ReadCard';
 import { FAMILY_DOT } from '../familyStyle';
 import { StanceBadge } from '../UI/StanceBadge';
-import { RecordBar } from '../UI/RecordBar';
+import { RecordBar, RecordBarKey } from '../UI/RecordBar';
 import { useI18n } from '../../i18n';
 
 interface SignalsTabProps {
@@ -50,12 +50,13 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
     const staleDays = staleFor(rows[rows.length - 1].date);
     const evidence = read.label === 'mixed' ? null : evidenceFor(read, records);
     const pooled = evidence && evidence.verdict !== 'tooFew' ? evidence : null;
+    const noise = noiseCount(read, records);
 
     return (
         <div className="grid gap-4 lg:gap-5">
             {/* Side by side from 1024: today's read beside how it got here, so the read card isn't a half-empty copy of Overview's */}
             <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-5">
-            <ReadCard read={read} records={records} headingId="signals-read-heading" onHowItWorks={onHowItWorks} />
+            <ReadCard read={read} records={records} rows={rows} signals={signals} headingId="signals-read-heading" onHowItWorks={onHowItWorks} />
 
             <section aria-labelledby="strip-heading" className="rounded-card bg-surface p-5 shadow-card sm:p-6">
                 {/* Focus target for Overview's "See how the read has changed" */}
@@ -120,6 +121,9 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                     {t.record.explain}
                     {rows.length > RECORD_HORIZON && <> {t.record.period(fmt.date(rows[0].date), fmt.date(rows[rows.length - 1 - RECORD_HORIZON].date))}</>}
                 </p>
+                <RecordBarKey className="mt-3" />
+                {/* Said once here instead of on every leaning row */}
+                {noise >= 2 && <p className="mt-3 max-w-[60ch] text-sm text-ink-2">{t.record.noiseNote(noise)}</p>}
                 {/* The numbers behind the read card's headline; a split read has no direction to pool */}
                 {pooled && (
                     <>
@@ -143,8 +147,8 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                         {CORE.map(({ key, family }, i) => {
                             const rec = records[key];
                             const hit = rec.scored ? rec.hits / rec.scored : 0;
-                            const verdict = rec.enough && rec.baseline !== null ? verdictFor(hit, rec.baseline, rec.scored) : null;
-                            const noise = isNoise(read.stances[i].stance, verdict);
+                            const verdict = recordVerdict(rec);
+                            const isNoisy = isNoise(read.stances[i].stance, verdict);
                             return (
                                 // Phones: name and badge on one line, the record full-width under them
                                 <tr key={key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-line py-3 last:border-0 sm:table-row">
@@ -158,7 +162,7 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                             <span className="text-[13px] text-ink-3">{t.families[family]}</span>
                                         </span>
                                     </th>
-                                    <td className="justify-self-end py-0 sm:py-3 sm:pr-3"><StanceBadge stance={read.stances[i].stance} muted={noise} /></td>
+                                    <td className="justify-self-end py-0 sm:py-3 sm:pr-3"><StanceBadge stance={read.stances[i].stance} muted={isNoisy} /></td>
                                     <td className="col-span-2 py-0 sm:min-w-[180px] sm:py-3">
                                         {verdict && rec.baseline !== null ? (
                                             <div>
@@ -171,9 +175,9 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                                 <div className="mt-1 max-w-md">
                                                     <RecordBar hit={hit} baseline={rec.baseline} n={rec.scored} label={t.signals.bar(fmt.share(hit), fmt.share(rec.baseline))} />
                                                 </div>
-                                                {/* Same words as the Overview card, tail included */}
-                                                <div className="mt-1 text-[13px] font-semibold text-ink-2">
-                                                    {t.record.verdict[verdict]}{noise && verdict !== 'better' && t.record.tail[verdict]}
+                                                {/* Same words as the Overview card, tail included; 60ch like the rest of the page's prose */}
+                                                <div className="mt-1 max-w-[60ch] text-[13px] font-semibold text-ink-2">
+                                                    {t.record.verdict[verdict]}{isNoisy && (verdict === 'worse' || noise < 2) && t.record.tail[verdict as 'same' | 'worse']}
                                                 </div>
                                             </div>
                                         ) : (

@@ -1,4 +1,7 @@
-import { evidenceFor, strengthFor, type CoreKey, type Read, type ReadLabel, type TrackRecord } from '../../utils/read';
+import { useMemo } from 'react';
+import type { IndicatorData, SignalEvent } from '../../types';
+import { evidenceFor, strengthFor, lastDirectionChange, CHANGE_LOOKBACK, type CoreKey, type Read, type ReadLabel, type TrackRecord } from '../../utils/read';
+import { staleFor } from '../../utils/dateRange';
 import { useI18n } from '../../i18n';
 
 const GLYPH: Record<ReadLabel, { glyph: string; tone: string }> = {
@@ -35,6 +38,9 @@ export const Tally: React.FC<{ read: Pick<Read, 'up' | 'neutral' | 'down'> }> = 
 interface ReadCardProps {
     read: Read;
     records: Record<CoreKey, TrackRecord>;
+    /** The full history: for the data's age and the last change of direction. */
+    rows: IndicatorData[];
+    signals: SignalEvent[];
     headingId: string;
     onHowItWorks: () => void;
     onSeeHistory?: () => void;
@@ -42,15 +48,20 @@ interface ReadCardProps {
 
 const LINK = 'min-h-6 text-sm font-semibold text-accent-ink hover:underline';
 
-export const ReadCard: React.FC<ReadCardProps> = ({ read, records, headingId, onHowItWorks, onSeeHistory }) => {
-    const { t } = useI18n();
+export const ReadCard: React.FC<ReadCardProps> = ({ read, records, rows, signals, headingId, onHowItWorks, onSeeHistory }) => {
+    const { t, fmt } = useI18n();
+    const last = rows.length - 1;
+    const stale = staleFor(rows[last].date) !== null;
+    // The next thing to watch, as a fact: when the read last flipped. Not "closest to firing", which would read as a tip
+    const changed = useMemo(() => lastDirectionChange(signals, last), [signals, last]);
     const { glyph, tone } = GLYPH[read.label];
     const strength = strengthFor(read, evidenceFor(read, records));
     return (
         <section aria-labelledby={headingId} className="rounded-card bg-surface p-5 shadow-card sm:p-6">
             {/* The heading says how much today's read is worth, in neutral ink; the direction comes second, smaller */}
-            <h2 id={headingId} className="max-w-[24ch] text-2xl font-extrabold leading-tight tracking-tight text-ink sm:text-[28px]">
-                {t.read.headline(strength)}
+            {/* tabIndex: the target of the page's "Skip to the read" link */}
+            <h2 id={headingId} tabIndex={-1} className="scroll-mt-28 focus:outline-none max-w-[24ch] text-2xl font-extrabold leading-tight tracking-tight text-ink sm:text-[28px]">
+                {t.read.headline(strength, stale)}
             </h2>
             {read.label !== 'quiet' && (
                 // Baseline, not top: a smaller glyph aligned to the top of the line box floats above the text
@@ -70,6 +81,9 @@ export const ReadCard: React.FC<ReadCardProps> = ({ read, records, headingId, on
                 {/* The count line already says it on screen; the tally is aria-hidden, so its numbers stay for screen readers */}
                 <p className="sr-only">{t.read.counts(read.up, read.down, read.neutral)}</p>
             </div>
+            <p className="mt-3 text-sm text-ink-2">
+                {changed !== null ? t.read.lastChange(fmt.date(rows[changed].date)) : t.signals.changes(0, Math.min(rows.length, CHANGE_LOOKBACK))}
+            </p>
 
             <p className="mt-4 max-w-[60ch] text-[15px] leading-relaxed text-ink-2">
                 {t.read.caution} {t.common.notAdvice}

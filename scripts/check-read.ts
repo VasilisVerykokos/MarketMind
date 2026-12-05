@@ -1,6 +1,6 @@
 // Self-check for the read rules and calendar ranges. Run: npm run check
 import assert from 'node:assert/strict';
-import { stanceAt, readAt, labelFor, trackRecord, scoreSignals, verdictFor, chanceBand, evidenceFor, strengthFor, directionChanges, STANCE_WINDOW } from '../src/utils/read.ts';
+import { stanceAt, readAt, labelFor, trackRecord, scoreSignals, verdictFor, chanceBand, evidenceFor, strengthFor, directionChanges, directionChangeDays, lastDirectionChange, noiseCount, STANCE_WINDOW } from '../src/utils/read.ts';
 import { rangeStart, sliceByRange, rangeAvailable, staleFor } from '../src/utils/dateRange.ts';
 import { niceScale, monthTicks } from '../src/utils/chartScale.ts';
 import { rankListings } from '../src/utils/listings.ts';
@@ -33,6 +33,13 @@ assert.equal(labelFor(1, 1), 'mixed');
 const ud = (up: number, down: number) => ({ up, down });
 assert.equal(directionChanges([ud(4, 1), ud(3, 3), ud(1, 4), ud(0, 0), ud(1, 2), ud(2, 1)]), 2, 'up → (tie) → down → (quiet) → down → up');
 assert.equal(directionChanges([ud(0, 0), ud(3, 3)]), 0);
+assert.deepEqual(directionChangeDays([ud(4, 1), ud(3, 3), ud(1, 4), ud(0, 0), ud(1, 2), ud(2, 1)]), [2, 5], 'the change lands on the first day of the new direction');
+
+// Last change: sma up from day 0, then rsi + macd down from day 20 (sma's up runs out after day 9)
+const flips = [sig(0, 'Buy', 'sma'), sig(20, 'Sell', 'rsi'), sig(20, 'Sell', 'macd')];
+assert.equal(lastDirectionChange(flips, 25), 20);
+assert.equal(lastDirectionChange(flips, 15), null, 'quiet days after an up run are not a change');
+assert.equal(lastDirectionChange([sig(0, 'Buy', 'sma'), sig(300, 'Sell', 'sma')], 305), null, 'the up run is outside the lookback');
 
 const read = readAt([sig(1, 'Buy', 'sma'), sig(1, 'Buy', 'macd'), sig(2, 'Sell', 'rsi'), sig(2, 'Buy', 'wma')], 3);
 assert.deepEqual([read.up, read.down, read.neutral, read.label], [2, 1, 3, 'leanBullish'], 'non-core indicators are ignored');
@@ -71,6 +78,10 @@ const evNear = evidenceFor(pointing, near);
 assert.ok(evNear && evNear.verdict === 'worse' && evNear.differsFromCards, '42% is "same" on each card (±9.8) but "worse" pooled over 200 (±6.9)');
 assert.deepEqual(evidenceFor(readAt([sig(1, 'Buy', 'rsi')], 2), records), { verdict: 'tooFew', pointing: 1 });
 assert.equal(evidenceFor(readAt([], 2), records), null, 'nothing pointing, nothing to judge');
+// sma 6/10 and macd 2/10 are "same" and lean; rsi leans with too few signals; neutral cards never count
+assert.equal(noiseCount(pointing, records), 2);
+assert.equal(noiseCount(pointing, { ...records, sma: mkRec(10, 10, 0.5), macd: mkRec(10, 10, 0.5) }), 0, 'both beat chance');
+assert.equal(noiseCount(pointing, { ...records, sma: mkRec(10, 10, 0.5), macd: mkRec(0, 10, 0.5) }), 1, '"worse" counts as noise too');
 
 // Strength: the headline's first line
 assert.equal(strengthFor(readAt([], 2), null), 'quiet');

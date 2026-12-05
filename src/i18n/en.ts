@@ -1,12 +1,15 @@
 // English interface text. el.ts must provide the same keys (enforced by the Dict type).
 import type { ReadLabel, Strength, Verdict } from '../utils/read';
 
-const ago = (sessions: number) =>
-    sessions === 0 ? 'today' : sessions === 1 ? '1 trading day ago' : `${sessions} trading days ago`;
-
 export const en = {
     locale: 'en-US',
     common: {
+        // When a signal fired; on stale data "today" would be false, so count from the end of the data instead
+        ago: (sessions: number, stale: boolean) => stale
+            ? (sessions === 0 ? 'on the last day of data' : sessions === 1 ? '1 trading day before the data ends' : `${sessions} trading days before the data ends`)
+            : (sessions === 0 ? 'today' : sessions === 1 ? '1 trading day ago' : `${sessions} trading days ago`),
+        skipToRead: 'Skip to the read',
+        skipToMain: 'Skip to main content',
         appName: 'MarketMind',
         notAdvice: 'Not financial advice.',
         close: 'Close',
@@ -68,11 +71,12 @@ export const en = {
     read: {
         heading: 'What the indicators show',
         // Evidence first: how much today's read is worth on this stock. The count comes second.
-        headline: (strength: Strength) => ({
+        // On stale data "Today's" would contradict the data-age line, so it becomes "The latest"
+        headline: (strength: Strength, stale: boolean) => ({
             quiet: 'None of the 6 indicators has a recent signal',
-            tooFew: "Too few past signals to judge today's indicators on this stock",
-            little: "Today's indicators don't tell you much about this stock",
-            some: "Today's indicators have done a bit better than chance on this stock",
+            tooFew: `Too few past signals to judge ${stale ? 'the latest' : "today's"} indicators on this stock`,
+            little: `${stale ? 'The latest' : "Today's"} indicators don't tell you much about this stock`,
+            some: `${stale ? 'The latest' : "Today's"} indicators have done a bit better than chance on this stock`,
         })[strength],
         count: (label: ReadLabel, up: number, down: number) =>
             label === 'quiet' ? 'None of the 6 indicators has a recent signal'
@@ -85,6 +89,8 @@ export const en = {
             : 'Their past signals on this stock were right no more often than normal odds.',
         counts: (up: number, down: number, none: number) =>
             `${up} up · ${down} down · ${none} with no recent signal`,
+        // Something to watch for next time, without saying what to do
+        lastChange: (date: string) => `The read last changed direction on ${date}.`,
         caution: 'Indicators describe what the price has done. No tool can predict prices.',
         howItWorks: 'How this works',
         seeHistory: 'See how the read has changed',
@@ -103,39 +109,39 @@ export const en = {
     why: {
         notEnough: 'Not enough data yet for this indicator.',
         sma: {
-            buy: (s: number) => `Price crossed above its 20-day average ${ago(s)}.`,
-            sell: (s: number) => `Price crossed below its 20-day average ${ago(s)}.`,
+            buy: (when: string) => `Price crossed above its 20-day average ${when}.`,
+            sell: (when: string) => `Price crossed below its 20-day average ${when}.`,
             above: 'Price is above its 20-day average, with no crossing in the last 10 trading days.',
             below: 'Price is below its 20-day average, with no crossing in the last 10 trading days.',
         },
         macd: {
-            buy: (s: number) => `MACD crossed above its signal line ${ago(s)}: short-term momentum picked up.`,
-            sell: (s: number) => `MACD crossed below its signal line ${ago(s)}: short-term momentum slowed.`,
+            buy: (when: string) => `MACD crossed above its signal line ${when}: short-term momentum picked up.`,
+            sell: (when: string) => `MACD crossed below its signal line ${when}: short-term momentum slowed.`,
             above: 'MACD is above its signal line, with no crossing in the last 10 trading days.',
             below: 'MACD is below its signal line, with no crossing in the last 10 trading days.',
         },
         rsi: {
-            buy: (s: number) => `RSI rose back above 30 ${ago(s)} after an oversold stretch: selling pressure eased.`,
-            sell: (s: number) => `RSI fell back below 70 ${ago(s)} after an overbought stretch: buying pressure eased.`,
+            buy: (when: string) => `RSI rose back above 30 ${when} after an oversold stretch: selling pressure eased.`,
+            sell: (when: string) => `RSI fell back below 70 ${when} after an overbought stretch: buying pressure eased.`,
             normal: (v: string) => `RSI is ${v}, inside the usual 30–70 range.`,
             high: (v: string) => `RSI is ${v}, above 70: often called overbought.`,
             low: (v: string) => `RSI is ${v}, below 30: often called oversold.`,
         },
         stochastic: {
-            buy: (s: number) => `Stochastic rose back above 20 ${ago(s)}: price lifted off the bottom of its recent range.`,
-            sell: (s: number) => `Stochastic fell back below 80 ${ago(s)}: price slipped from the top of its recent range.`,
+            buy: (when: string) => `Stochastic rose back above 20 ${when}: price lifted off the bottom of its recent range.`,
+            sell: (when: string) => `Stochastic fell back below 80 ${when}: price slipped from the top of its recent range.`,
             position: (v: string) => `Price sits at ${v}% of its 14-day range.`,
         },
         bollinger: {
-            touchLower: (s: number) => `Price touched the lower band ${ago(s)} and held above it.`,
-            breakUpper: (s: number) => `Price broke above the upper band ${ago(s)}: an unusually strong move up.`,
-            touchUpper: (s: number) => `Price touched the upper band ${ago(s)} and pulled back.`,
-            breakLower: (s: number) => `Price broke below the lower band ${ago(s)}: an unusually strong move down.`,
+            touchLower: (when: string) => `Price touched the lower band ${when} and held above it.`,
+            breakUpper: (when: string) => `Price broke above the upper band ${when}: an unusually strong move up.`,
+            touchUpper: (when: string) => `Price touched the upper band ${when} and pulled back.`,
+            breakLower: (when: string) => `Price broke below the lower band ${when}: an unusually strong move down.`,
             inside: 'Price is moving inside its usual range.',
         },
         obv: {
-            buy: (s: number) => `Volume flow turned up ${ago(s)}: more shares traded on up days.`,
-            sell: (s: number) => `Volume flow turned down ${ago(s)}: more shares traded on down days.`,
+            buy: (when: string) => `Volume flow turned up ${when}: more shares traded on up days.`,
+            sell: (when: string) => `Volume flow turned down ${when}: more shares traded on down days.`,
             flat: 'No clear change in volume flow lately.',
         },
     },
@@ -144,11 +150,15 @@ export const en = {
         baseline: (p: string) => `normal odds\u00a0${p}`,
         signals: (n: number) => `${n} ${n === 1 ? 'signal' : 'signals'}`,
         verdict: { better: 'A bit better than usual', same: 'About the same as usual', worse: 'Worse than usual' },
-        // Tail on a leaning card whose record hasn't beaten normal odds; "worse" is a measured result, not noise
+        // Tail on a leaning card whose record hasn't beaten normal odds; "worse" is a measured result, not noise.
+        // "same" is dropped from the cards when noiseNote says it once above them.
         tail: {
-            same: ', so treat this signal as noise on this stock',
-            worse: ": right less often than chance here, but that doesn't make the opposite right",
+            same: ', so treat it as noise here',
+            worse: ": wrong more often than chance here. That isn't a signal to do the opposite.",
         },
+        noiseNote: (n: number) => `${n} indicators lean one way, but on this stock their signals haven't done better than normal odds. Treat those leans as noise.`,
+        // The record bar's key: the same three words in the ⓘ text and the track-record answer
+        barKey: { label: 'On each bar', tick: 'normal odds', band: 'what chance alone gives', dot: "this indicator's record" },
         whatIsNormal: 'What are normal odds?',
         tooFew: (n: number) => `${n} past ${n === 1 ? 'signal' : 'signals'}: too few to judge`,
         period: (from: string, to: string) => `Track records count signals from ${from} to ${to}, each checked 5 trading days later.`,
@@ -157,7 +167,7 @@ export const en = {
     },
     overview: {
         indicatorsHeading: 'The six indicators',
-        normalOdds: "Normal odds: how often this stock's price moved the signalled way over any 5 trading days, signal or not.",
+        normalOdds: "Normal odds (the tick on the bar): how often this stock's price moved the signalled way over any 5 trading days, signal or not. The shaded band is what chance alone gives this many signals, and the dot is this indicator's record. A dot inside the band means its signals added little here.",
         chartLabel: (name: string) => `Price chart with ${name}`,
         showOnChart: 'Show on chart',
         shownOnChart: 'Shown on chart',
@@ -213,7 +223,7 @@ export const en = {
             },
             {
                 q: 'What does the track record show?',
-                a: 'For each indicator, how often the price 5 trading days after a signal moved the way the signal pointed, on this stock. Next to it are the normal odds: how often the price moved that way on any day. A record close to its normal odds means the signals have not added much on this stock. A record below its normal odds does not mean you should do the opposite of the signal: the gaps are small and rarely last.',
+                a: 'For each indicator, how often the price 5 trading days after a signal moved the way the signal pointed, on this stock. Next to it are the normal odds: how often the price moved that way on any day. On the bar, the tick marks normal odds, the shaded band is what chance alone gives that many signals, and the dot is the indicator\'s record. A record close to its normal odds means the signals have not added much on this stock. A record below its normal odds does not mean you should do the opposite of the signal: the gaps are small and rarely last.',
             },
             {
                 q: 'Is this financial advice?',
@@ -375,7 +385,7 @@ export const en = {
             hitHelp: (h: number) => `Not a backtest: it ignores exits, costs and position size. Share of signals from the indicators you have on, over this date range, where the close ${h} trading days later moved the signalled way. Signals from the last ${h} days aren't scored yet. The Overview track records count all loaded data, one indicator at a time, so the two can differ.`,
             buys: 'Up signals',
             sells: 'Down signals',
-            fromOn: 'Indicators on',
+            fromOn: 'From the indicators you have on',
             avgVolume: 'Avg daily volume',
             points: (n: number) => `${n} data points`,
         },
