@@ -25,7 +25,7 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
     const names = t.indicators[indicator];
     // Short name = indicator + stance; the explanation is announced as its description
     const uid = useId();
-    const [nameId, stanceId, fullId, whyId, recordId, baseId, verdictId, oddsId] = ['name', 'stance', 'full', 'why', 'record', 'base', 'verdict', 'odds'].map(k => `${uid}-${k}`);
+    const [nameId, stanceId, whyId, verdictId, oddsId] = ['name', 'stance', 'why', 'verdict', 'odds'].map(k => `${uid}-${k}`);
     const { baseline } = record;
     const hit = record.scored ? record.hits / record.scored : 0;
     const verdict = recordVerdict(record);
@@ -54,7 +54,7 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
                             <span id={nameId} className="font-bold text-ink">{names.name}</span>
                         </span>
                         {/* The full name teaches the abbreviation; the dot already shows the family, so screen readers get it in words */}
-                        <span id={fullId} className="mt-0.5 block text-[13px] text-ink-3">
+                        <span className="mt-0.5 block text-[13px] text-ink-3">
                             {names.full}<span className="sr-only">, {t.families[family]}</span>
                         </span>
                     </span>
@@ -76,10 +76,10 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
                     {verdict ? (
                         // Inline, not flex: the ⓘ follows the last word instead of drifting to the far edge when the line wraps
                         <span>
-                            <span id={recordId}>{t.record.right(fmt.share(hit))} · {t.record.signals(record.scored)} · </span>
+                            <span>{t.record.right(fmt.share(hit))} · {t.record.signals(record.scored)} · </span>
                             {/* nowrap: the ⓘ travels with "normal odds 50%" instead of landing alone on the next line (Greek, phones) */}
                             <span className="whitespace-nowrap">
-                            <span id={baseId}>{t.record.baseline(fmt.share(baseline!))}</span>
+                            {t.record.baseline(fmt.share(baseline!))}
                             {/* Above the toggle's overlay, so it opens the definition instead of switching the chart */}
                             <button
                                 type="button"

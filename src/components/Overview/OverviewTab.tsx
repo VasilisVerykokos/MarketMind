@@ -115,7 +115,8 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                     </div>
                 </div>
 
-                <div className="mt-4 grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+                {/* 1024–1279 the card is half width, so the stats go under the price instead of squeezing the change line */}
+                <div className="mt-4 grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start lg:grid-cols-1 xl:grid-cols-[minmax(0,1fr)_auto]">
                 <div className="min-w-0">
                 <p className="text-[40px] font-extrabold leading-none tracking-tight text-ink">{fmt.price(last.price, stock.currency)}</p>
                 <p className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
@@ -127,7 +128,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                     {staleDays !== null && <span className="font-semibold text-ink-2">, {t.price.stale(staleDays)}</span>}
                 </p>
                 </div>
-                <dl className="grid grid-cols-4 gap-x-5 gap-y-3 rounded-2xl bg-surface-2/60 px-4 py-3 sm:grid-cols-2">
+                <dl className="grid grid-cols-4 gap-x-5 gap-y-3 rounded-2xl bg-surface-2/60 px-4 py-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-2">
                     {([
                         [t.price.open, fmt.price(last.open, stock.currency)],
                         [t.price.high, fmt.price(last.high, stock.currency)],
