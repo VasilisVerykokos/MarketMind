@@ -130,7 +130,7 @@ End of batch: show the user the new EN and EL strings, apply their corrections, 
 
 ## Session 7: fixes from critique #6 (decided 2026-11-09)
 
-**Status (2026-11-09): steps 1–6 committed as bbef1ab (the user approved the Greek as written). Next: step 7.** Checks pass (tsc, eslint, `npm run check`, `impeccable detect` 0 findings, build); screenshots checked at 1440 and 390, EN/EL, light/dark. Reason rewording verified on the sample: indicator values and all 1,466 signals identical except 355 renamed reasons. Choices made: the strip's flip count skips mixed and quiet days (`directionChanges` in `read.ts`, tested); the indicator card is now a container with a card-wide stretched toggle, so the ⓘ normal-odds disclosure can sit inside it; the start-screen example renders one real (inert) card; the read card's counts caption became screen-reader-only (the tally is aria-hidden); "on" chips use `ink-2`; the watched star uses `accent`. Next: apply Greek corrections, commit, then step 7 (polish + critique #7). Session 6 committed as 2c1557d (the user approved the Greek as written) and its polish as ee8533e. Critique #6 scored 28/40 (trend 16 → 27 → 29 → 29 → 28 → 28): detector and browser overlay clean on every view; the findings are judgment-level. Full report: `../.impeccable/critique/2026-11-08T23-34-49Z__financial-dashboard-src-app-tsx.md`.
+**Status: done.** Steps 1–6 committed as bbef1ab (the user approved the Greek as written), polish as f435db3; critique #7 recorded under Session 8. Checks pass (tsc, eslint, `npm run check`, `impeccable detect` 0 findings, build); screenshots checked at 1440 and 390, EN/EL, light/dark. Reason rewording verified on the sample: indicator values and all 1,466 signals identical except 355 renamed reasons. Choices made: the strip's flip count skips mixed and quiet days (`directionChanges` in `read.ts`, tested); the indicator card is now a container with a card-wide stretched toggle, so the ⓘ normal-odds disclosure can sit inside it; the start-screen example renders one real (inert) card; the read card's counts caption became screen-reader-only (the tally is aria-hidden); "on" chips use `ink-2`; the watched star uses `accent`. Next: apply Greek corrections, commit, then step 7 (polish + critique #7). Session 6 committed as 2c1557d (the user approved the Greek as written) and its polish as ee8533e. Critique #6 scored 28/40 (trend 16 → 27 → 29 → 29 → 28 → 28): detector and browser overlay clean on every view; the findings are judgment-level. Full report: `../.impeccable/critique/2026-11-08T23-34-49Z__financial-dashboard-src-app-tsx.md`.
 
 **Decisions by the user:** all five priority issues plus the minor notes. The strip gets pale tints and a flip count. Reword the forecast-sounding signal reasons. New Greek text goes to the user for review before the commit.
 
@@ -142,7 +142,23 @@ End of batch: show the user the new EN and EL strings, apply their corrections, 
 6. **Minor notes:** read card says the count three times (drop the counts caption or the count line); open the "Is this financial advice?" answer too; dark-mode "on" chips are near-white (consider `ink-2` fill); watched star uses `text-volatility` (needs its own token or `accent`); Greek start hero search squeezed to ~250px at 1440; hide the "0" badge on an empty watchlist; Advanced zoom buttons 32px → 40px; Advanced hit-rate tile gets the verdict word; Advanced chart text summary; consider a "Reset" for the chips.
 7. Finish with **`/impeccable polish`**, then **`/impeccable critique`**.
 
+## Session 8: fixes from critique #7 (decided 2026-12-05)
+
+**Status: not started.** Critique #7 scored 29/40 (trend 16 → 27 → 29 → 29 → 28 → 28 → 29). Detector 0 findings in source; browser overlay clean except one `text-occlusion` on Advanced 390 EL. Full report: `../.impeccable/critique/2026-12-05T00-16-31Z__financial-dashboard-src-app-tsx.md`.
+
+**Decisions by the user:** all five priority issues plus the minor notes, badge-vs-verdict first. "How this works" opens only the first answer and the financial-advice answer by default. New Greek text goes to the user for review before the commit.
+
+1. **`/impeccable clarify`** (P1): when `isNoise` holds, the stance badge drops its green/red tint (glyph kept, neutral styling) or the card leads with the verdict; tally/count line unchanged (the read logic stays in `read.ts`). "Worse than usual" gets its own tail instead of "noise" ("wrong more often than chance here; the opposite isn't right either"). `IndicatorCard.tsx`, `SignalsTab.tsx`, `StanceBadge.tsx`, `en.ts`/`el.ts`.
+2. **`/impeccable distill`** (P1): `RecordBar.tsx` drawn against normal odds: neutral track, the 95% chance band (same rule as `verdictFor`) shaded around the tick, the record as an `ink-2` dot, emphasised only outside the band. Keep the Signals `role="img"` label.
+3. **`/impeccable layout`** (P2): Signals read card and ten-day strip side by side from 1024px (or a one-line recap); "See how the read has changed" scrolls to `strip-heading`.
+4. **`/impeccable clarify` + `adapt`** (P2): Advanced hit-rate tile "40 right of 110", scope and "Not a backtest" into its help, "over this range" under Current price; the marker caption gets its own line on phones (it covers the "140" tick on 390 EL, `ChartSection.tsx`).
+5. **`/impeccable distill` + `adapt`** (P2): FAQ open state as decided above; on phones the 14 chips go in an "Indicators · N on" sheet so the chart isn't ~650px down.
+6. **Minor notes:** drop or move the Signals "Normal odds" column; make strip strong vs lean easier to tell apart; sample's stale line shouldn't say "Reload or import newer prices"; Advanced reasons keep "BB:"/"SMA" shorthand; phone "Reset" chip floats mid-row; start-screen example ~800px down on phones; read-card text links 20px tall (24px target); dark-mode tally/strip tints near-invisible.
+7. Finish with **`/impeccable polish`**, then **`/impeccable critique`**.
+
 ## Working notes
+
+- **Port 5173 may be another project's dev server** (LedgerPro CRM, `C:\Users\User\Desktop\temp crm`). Check the page title is "MarketMind" before testing; start MarketMind on 5174 if 5173 is taken.
 
 - **Never open or print `.env`.** It holds the user's Twelve Data key. Git ignores it. The app reads the key through `VITE_TWELVE_DATA_API_KEY`.
 - **Mask the key in test logs.** Twelve Data request URLs contain `apikey=…`, so any test that logs URLs or errors must replace that value.
