@@ -22,10 +22,11 @@ const Preview: React.FC = () => {
             <span className="absolute right-4 top-4 rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-ink-3">{t.empty.example}</span>
             <p className="max-w-[24ch] pr-20 text-xl font-extrabold leading-tight tracking-tight text-ink">{t.read.headline('little', false)}</p>
             <p className="mt-2 flex items-baseline gap-2 font-bold text-ink-2">
-                <span className="text-[13px] text-up">▲</span>{t.read.count('leanBullish', 3, 1)}
+                {/* Muted like the real card: the headline says the read tells you little */}
+                <span className="text-[13px] text-ink-3">▲</span>{t.read.count('leanBullish', 3, 1)}
             </p>
             <div className="mt-3">
-                <Tally read={{ up: 3, neutral: 2, down: 1 }} />
+                <Tally read={{ up: 3, neutral: 2, down: 1 }} muted />
             </div>
             {/* The page's ground behind the card, as on Overview */}
             <div className="mt-4 rounded-2xl bg-bg p-2">

@@ -93,8 +93,8 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                         {t.signals.key.mixed}
                     </li>
                 </ul>
-                {/* Five a row again in the narrower 1024 column, where ten 44px discs don't fit */}
-                <ol className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-10 lg:grid-cols-5 xl:grid-cols-10">
+                {/* Ten a row only where a tile is ~60px wide (768–1023, 1280+): narrower, the day counts ran into each other */}
+                <ol className="mt-4 grid grid-cols-5 gap-2 md:grid-cols-10 lg:grid-cols-5 xl:grid-cols-10">
                     {strip.map(({ date, read: r }, i) => {
                         const isLatest = i === strip.length - 1;
                         const { glyph, tone } = TILE[r.label];
@@ -108,8 +108,9 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                     {fmt.shortDate(date)}
                                 </span>
                                 <span aria-hidden="true" className={`flex h-11 w-11 items-center justify-center rounded-full ${tone}`}>{glyph}</span>
-                                {/* All three, so each day visibly adds up to six; gaps instead of spaces keep it on one line in a phone tile */}
-                                <span aria-hidden="true" className="flex gap-0.5 whitespace-nowrap text-xs font-semibold text-ink-2 sm:gap-1 lg:gap-0.5 lg:text-[11px]">
+                                {/* All three, so each day visibly adds up to six; gaps instead of spaces keep it on one line.
+                                    12px where five tiles share a row, 11px where ten do */}
+                                <span aria-hidden="true" className="flex gap-0.5 whitespace-nowrap text-xs font-semibold text-ink-2 md:text-[11px] lg:text-xs xl:text-[11px]">
                                     <span className="text-up">{r.up}▲</span><span className="text-down">{r.down}▼</span><span className="text-ink-3">{r.neutral}◆</span>
                                 </span>
                             </li>

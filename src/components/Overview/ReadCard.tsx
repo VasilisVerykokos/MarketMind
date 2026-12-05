@@ -66,6 +66,8 @@ export const ReadCard: React.FC<ReadCardProps> = ({ read, records, rows, signals
     const muted = strength === 'little';
     const { glyph } = GLYPH[read.label];
     const tone = muted ? 'text-ink-3' : GLYPH[read.label].tone;
+    // Non-breaking spaces: a date never splits across lines ("Nov / 6, 2026")
+    const day = (i: number) => fmt.date(rows[i].date).replace(/ /g, String.fromCharCode(160));
     return (
         <section aria-labelledby={headingId} className="rounded-card bg-surface p-5 shadow-card sm:p-6">
             {/* The heading says how much today's read is worth, in neutral ink; the direction comes second, smaller */}
@@ -93,7 +95,7 @@ export const ReadCard: React.FC<ReadCardProps> = ({ read, records, rows, signals
             </div>
             <p className="mt-3 max-w-[60ch] text-sm text-ink-2">
                 {changed !== null
-                    ? t.read.lastChange(changed.dir, fmt.date(rows[changed.index].date), changed.since === null ? null : { label: read.label === 'quiet' ? 'quiet' : 'mixed', since: fmt.date(rows[changed.since].date) })
+                    ? t.read.lastChange(changed.dir, day(changed.index), changed.since === null ? null : { label: read.label === 'quiet' ? 'quiet' : 'mixed', since: day(changed.since) })
                     : t.signals.changes(0, Math.min(rows.length, CHANGE_LOOKBACK))}
             </p>
 
