@@ -198,6 +198,19 @@ End of batch: show the user the new EN and EL strings, apply their corrections, 
 6. **Minor notes:** 390 last strip tile's counts touch the accent ring; Signals 1440 read card ~70px empty at the bottom; 390 EL legend "Καθοδικό σήμα" wraps alone; Advanced "Price range" lacks currency/range context; Advanced hit-rate label should say it pools only the indicators that are on.
 7. Finish with **`/impeccable polish`**, then **`/impeccable critique`**.
 
+## Session 12: fixes from critique #11 (decided 2026-12-06)
+
+**Status: not started.** Critique #11 scored 30/40 (trend 28 → 30 → 30). Full report: `.impeccable/critique/2026-12-05T22-48-00Z__src-app-tsx.md`.
+
+**Decisions by the user:** keep the strip as decided in Session 11 (grey discs, coloured glyphs; critique #11's P1 declined, so don't re-raise it). Fix all four other priority issues plus the minor notes. Merge the two phone Advanced sheets into one "Chart setup" sheet. New Greek text, including the new term for "the read", goes to the user for review before the commit.
+
+1. **`/impeccable clarify`** (P2): chart record line reads "Past SMA 20 signals: about the same as usual (right 48% of 102 signals; normal odds 50%)" and shows only below 1280px, where the selected card is out of view (`overview.chartRecord`, `OverviewTab.tsx`).
+2. **`/impeccable adapt`** (P2): phone Advanced has one "Chart setup" sheet with sections for indicators, signals on chart and Compare; Export goes last in the row; the Signals toggle gets a visible one-line caption (`t.advanced.legend.signals`) (`AdvancedTab.tsx`).
+3. **`/impeccable distill`** (P2): fewer notes above the first Overview card. Put the bar key inside the card that has a bar, or rely on its ⓘ, and merge the period line into the noise note (`OverviewTab.tsx`; Signals has the same stack).
+4. **`/impeccable clarify`** (P3): one Greek term for "the read" (now «εικόνα», which the price card also uses for "today's picture") across the read, strip and lastChange strings in `el.ts`. Propose options to the user.
+5. **Minor notes:** "Shown on chart" chip wraps under the record line on desktop (should sit to its right); Signals 1440 read card ends ~50px above the strip card; Envelopes chip shares Compare's pink; Advanced hit-rate tile could show the chance range ("chance alone gives 37–61%"); Signals toggle purpose only in `title` (screen readers).
+6. Finish with **`/impeccable polish`**, then **`/impeccable critique`**.
+
 ## Working notes
 
 - **Port 5173 may be another project's dev server** (LedgerPro CRM, `C:\Users\User\Desktop\temp crm`). Check the page title is "MarketMind" before testing; start MarketMind on 5174 if 5173 is taken.
