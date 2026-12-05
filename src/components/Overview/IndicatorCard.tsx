@@ -23,7 +23,7 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
     const names = t.indicators[indicator];
     // Short name = indicator + stance; the explanation is announced as its description
     const uid = useId();
-    const [nameId, stanceId, fullId, whyId, recordId, verdictId, oddsId] = ['name', 'stance', 'full', 'why', 'record', 'verdict', 'odds'].map(k => `${uid}-${k}`);
+    const [nameId, stanceId, fullId, whyId, recordId, baseId, verdictId, oddsId] = ['name', 'stance', 'full', 'why', 'record', 'base', 'verdict', 'odds'].map(k => `${uid}-${k}`);
     const { baseline } = record;
     const hasRecord = record.enough && baseline !== null;
     const hit = hasRecord ? record.hits / record.scored : 0;
@@ -41,7 +41,7 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
                 onClick={onSelect}
                 aria-pressed={selected}
                 aria-labelledby={`${nameId} ${stanceId}`}
-                aria-describedby={`${fullId} ${whyId} ${verdictId}${hasRecord ? ` ${recordId}` : ''}`}
+                aria-describedby={`${fullId} ${whyId} ${verdictId}${hasRecord ? ` ${recordId} ${baseId}` : ''}`}
                 // Selected is a tint and a chip; the outline, drawn on the card-sized ::after, is left to keyboard focus alone
                 className="peer block w-full text-left after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent-ink"
             >
@@ -74,9 +74,10 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
                     {verdict ? (
                         // Inline, not flex: the ⓘ follows the last word instead of drifting to the far edge when the line wraps
                         <span>
-                            <span id={recordId}>
-                                {t.record.right(fmt.share(hit))} · {t.record.signals(record.scored)} · {t.record.baseline(fmt.share(baseline!))}
-                            </span>
+                            <span id={recordId}>{t.record.right(fmt.share(hit))} · {t.record.signals(record.scored)} · </span>
+                            {/* nowrap: the ⓘ travels with "normal odds 50%" instead of landing alone on the next line (Greek, phones) */}
+                            <span className="whitespace-nowrap">
+                            <span id={baseId}>{t.record.baseline(fmt.share(baseline!))}</span>
                             {/* Above the toggle's overlay, so it opens the definition instead of switching the chart */}
                             <button
                                 type="button"
@@ -89,6 +90,7 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
                             >
                                 <Info size={14} aria-hidden="true" />
                             </button>
+                            </span>
                         </span>
                     ) : (
                         <span id={verdictId}>{t.record.tooFew(record.scored)}</span>
