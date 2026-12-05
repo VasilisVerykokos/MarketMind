@@ -133,8 +133,7 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
                         <button type="button" onClick={() => p.onPmoMethod('B')} aria-pressed={p.pmoMethod === 'B'} title={t.advanced.methodBTitle} className={pill(p.pmoMethod === 'B')}>{t.advanced.methodB}</button>
                     </div>
                 )}
-                {/* Left on phones, so the wrapped rows share one edge instead of ending ragged on the right */}
-                {/* Phones: Export shares its row with the two sheet buttons, so the chart starts three rows down, not five */}
+                {/* Phones: left-aligned, Export sharing its row with the two sheet buttons, so the chart starts three rows down */}
                 <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
                     <div className="hidden sm:contents">{compare(p.onCompare)}</div>
                     <ExportButton data={p.data} signals={p.signals} onError={p.onError} name={p.exportName} />
