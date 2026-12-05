@@ -90,12 +90,29 @@ export const directionChanges = (reads: ReadonlyArray<Pick<Read, 'up' | 'down'>>
 /** How far back the read card looks for the last change of direction: about a year of trading days. */
 export const CHANGE_LOOKBACK = 250;
 
-/** Index of the latest day the read switched direction, looking back CHANGE_LOOKBACK days from `index`; null if it didn't. */
-export function lastDirectionChange(signals: readonly SignalEvent[], index: number): number | null {
+export interface DirectionChange {
+    /** The day the read turned. */
+    index: number;
+    dir: 'up' | 'down';
+    /** When today's read is split or quiet: the first day of that run, so "turned up" isn't read as "still up". */
+    since: number | null;
+}
+
+/** The latest day the read switched direction, looking back CHANGE_LOOKBACK days from `index`; null if it didn't. */
+export function lastDirectionChange(signals: readonly SignalEvent[], index: number): DirectionChange | null {
     const from = Math.max(0, index - CHANGE_LOOKBACK + 1);
     const reads = Array.from({ length: index - from + 1 }, (_, i) => readAt(signals, from + i));
     const days = directionChangeDays(reads);
-    return days.length ? from + days[days.length - 1] : null;
+    if (!days.length) return null;
+    const turned = days[days.length - 1];
+    const today = reads[reads.length - 1];
+    let since: number | null = null;
+    if (today.up === today.down) {
+        since = reads.length - 1;
+        while (since > turned && reads[since - 1].label === today.label) since--;
+        since += from;
+    }
+    return { index: from + turned, dir: reads[turned].up > reads[turned].down ? 'up' : 'down', since };
 }
 
 export interface TrackRecord {
@@ -136,9 +153,13 @@ export function verdictFor(hitShare: number, baseline: number, n: number): Verdi
 export const recordVerdict = (r: TrackRecord): Verdict | null =>
     r.enough && r.baseline !== null ? verdictFor(r.hits / r.scored, r.baseline, r.scored) : null;
 
-/** How many of today's leaning indicators haven't beaten normal odds: at 2 or more the noise point is said once, above the cards. */
-export const noiseCount = (read: Read, records: Record<CoreKey, TrackRecord>) =>
-    read.stances.filter(s => isNoise(s.stance, recordVerdict(records[s.key]))).length;
+/** Today's leaning indicators that haven't beaten normal odds, by direction, out of all leaning: at 2 or more the noise point is said once, above the cards. */
+export function noiseLeans(read: Read, records: Record<CoreKey, TrackRecord>) {
+    const noisy = read.stances.filter(s => isNoise(s.stance, recordVerdict(records[s.key])));
+    const up = noisy.filter(s => s.stance === 'buy').length;
+    return { n: noisy.length, up, down: noisy.length - up, leaning: read.up + read.down };
+}
+export type NoiseLeans = ReturnType<typeof noiseLeans>;
 
 export type Evidence =
     | {

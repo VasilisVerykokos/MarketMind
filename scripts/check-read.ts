@@ -1,6 +1,6 @@
 // Self-check for the read rules and calendar ranges. Run: npm run check
 import assert from 'node:assert/strict';
-import { stanceAt, readAt, labelFor, trackRecord, scoreSignals, verdictFor, chanceBand, evidenceFor, strengthFor, directionChanges, directionChangeDays, lastDirectionChange, noiseCount, STANCE_WINDOW } from '../src/utils/read.ts';
+import { stanceAt, readAt, labelFor, trackRecord, scoreSignals, verdictFor, chanceBand, evidenceFor, strengthFor, directionChanges, directionChangeDays, lastDirectionChange, noiseLeans, STANCE_WINDOW } from '../src/utils/read.ts';
 import { rangeStart, sliceByRange, rangeAvailable, staleFor } from '../src/utils/dateRange.ts';
 import { niceScale, monthTicks } from '../src/utils/chartScale.ts';
 import { rankListings } from '../src/utils/listings.ts';
@@ -37,7 +37,10 @@ assert.deepEqual(directionChangeDays([ud(4, 1), ud(3, 3), ud(1, 4), ud(0, 0), ud
 
 // Last change: sma up from day 0, then rsi + macd down from day 20 (sma's up runs out after day 9)
 const flips = [sig(0, 'Buy', 'sma'), sig(20, 'Sell', 'rsi'), sig(20, 'Sell', 'macd')];
-assert.equal(lastDirectionChange(flips, 25), 20);
+assert.deepEqual(lastDirectionChange(flips, 25), { index: 20, dir: 'down', since: null }, 'still down: no "since"');
+assert.deepEqual(lastDirectionChange(flips, 31), { index: 20, dir: 'down', since: 30 }, 'the down signals run out on day 30: quiet since then');
+const splitLater = [...flips, sig(25, 'Buy', 'obv'), sig(25, 'Buy', 'stochastic')];
+assert.deepEqual(lastDirectionChange(splitLater, 27), { index: 20, dir: 'down', since: 25 }, 'turned down on 20, split since 25');
 assert.equal(lastDirectionChange(flips, 15), null, 'quiet days after an up run are not a change');
 assert.equal(lastDirectionChange([sig(0, 'Buy', 'sma'), sig(300, 'Sell', 'sma')], 305), null, 'the up run is outside the lookback');
 
@@ -79,9 +82,9 @@ assert.ok(evNear && evNear.verdict === 'worse' && evNear.differsFromCards, '42% 
 assert.deepEqual(evidenceFor(readAt([sig(1, 'Buy', 'rsi')], 2), records), { verdict: 'tooFew', pointing: 1 });
 assert.equal(evidenceFor(readAt([], 2), records), null, 'nothing pointing, nothing to judge');
 // sma 6/10 and macd 2/10 are "same" and lean; rsi leans with too few signals; neutral cards never count
-assert.equal(noiseCount(pointing, records), 2);
-assert.equal(noiseCount(pointing, { ...records, sma: mkRec(10, 10, 0.5), macd: mkRec(10, 10, 0.5) }), 0, 'both beat chance');
-assert.equal(noiseCount(pointing, { ...records, sma: mkRec(10, 10, 0.5), macd: mkRec(0, 10, 0.5) }), 1, '"worse" counts as noise too');
+assert.deepEqual(noiseLeans(pointing, records), { n: 2, up: 1, down: 1, leaning: 3 }, 'sma up and macd down: a split, not "one way"');
+assert.equal(noiseLeans(pointing, { ...records, sma: mkRec(10, 10, 0.5), macd: mkRec(10, 10, 0.5) }).n, 0, 'both beat chance');
+assert.deepEqual(noiseLeans(pointing, { ...records, sma: mkRec(10, 10, 0.5), macd: mkRec(0, 10, 0.5) }), { n: 1, up: 0, down: 1, leaning: 3 }, '"worse" counts as noise too');
 
 // Strength: the headline's first line
 assert.equal(strengthFor(readAt([], 2), null), 'quiet');

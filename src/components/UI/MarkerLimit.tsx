@@ -16,7 +16,8 @@ export const MarkerLimit: React.FC<MarkerLimitProps> = ({ value, onChange }) => 
     const [draft, setDraft] = useState(value === null ? '' : String(value));
     return (
         <div className="flex items-center gap-2 text-[13px] font-semibold text-ink-2">
-            <label htmlFor={id}>{t.markers.label}</label>
+            {/* nowrap: the Greek label broke onto two lines in the phone toolbar */}
+            <label htmlFor={id} className="whitespace-nowrap">{t.markers.label}</label>
             <input
                 id={id}
                 type="number"

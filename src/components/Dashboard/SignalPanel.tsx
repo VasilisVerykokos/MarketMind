@@ -55,7 +55,8 @@ export const SignalPanel: React.FC<SignalPanelProps> = ({
                         {recentSignals.map((signal, i) => {
                             const isBuy = signal.type === 'Buy';
                             const isSelected = selectedSignal?.index === signal.index && selectedSignal?.indicator === signal.indicator;
-                            const date = fmt.shortDate(signal.date);
+                            // With the year: "All" spans years, and "Mar 4" alone doesn't say which
+                            const date = fmt.date(signal.date);
                             const label = isBuy ? t.advanced.buy : t.advanced.sell;
                             const text = reason(signal.reason);
                             return (

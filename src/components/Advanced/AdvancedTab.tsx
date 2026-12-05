@@ -93,8 +93,8 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
             <div className="flex flex-wrap items-center gap-2">
                 <RangePills rows={p.allRows} value={p.range} onChange={p.onRangeChange} />
                 <ChartModeToggle mode={p.chartMode} onModeChange={p.onChartMode} />
-                {/* The on/off switch sits with the count it governs */}
-                <div className="flex items-center gap-2">
+                {/* The on/off switch sits with the count it governs; on a phone the count wraps under it rather than off the screen */}
+                <div className="flex flex-wrap items-center gap-2">
                     <button
                         type="button"
                         onClick={() => p.onToggle('signals')}
@@ -115,7 +115,8 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
                         <button type="button" onClick={() => p.onPmoMethod('B')} aria-pressed={p.pmoMethod === 'B'} title={t.advanced.methodBTitle} className={pill(p.pmoMethod === 'B')}>{t.advanced.methodB}</button>
                     </div>
                 )}
-                <div className="ml-auto flex items-center gap-2">
+                {/* Left on phones, so the wrapped rows share one edge instead of ending ragged on the right */}
+                <div className="flex items-center gap-2 sm:ml-auto">
                     <button
                         type="button"
                         onClick={p.onCompare}

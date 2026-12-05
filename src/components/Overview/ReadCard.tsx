@@ -13,8 +13,11 @@ const GLYPH: Record<ReadLabel, { glyph: string; tone: string }> = {
     strongBearish: { glyph: '▼', tone: 'text-down' },
 };
 
-/** Six cells, up on the left and down on the right, so the balance reads at a glance. Tinted, not solid: the evidence, not the colour, should carry the weight. */
-export const Tally: React.FC<{ read: Pick<Read, 'up' | 'neutral' | 'down'> }> = ({ read }) => {
+/**
+ * Six cells, up on the left and down on the right, so the balance reads at a glance. Tinted, not solid: the evidence, not the colour, should carry the weight.
+ * `muted`: the headline says the read tells you little, so the cells keep their glyphs but drop green and red, like the muted stance badges.
+ */
+export const Tally: React.FC<{ read: Pick<Read, 'up' | 'neutral' | 'down'>; muted?: boolean }> = ({ read, muted }) => {
     const cells = [
         ...Array<'up'>(read.up).fill('up'),
         ...Array<'none'>(read.neutral).fill('none'),
@@ -25,7 +28,9 @@ export const Tally: React.FC<{ read: Pick<Read, 'up' | 'neutral' | 'down'> }> = 
             {cells.map((kind, i) => (
                 <span
                     key={i}
-                    className={`flex h-7 flex-1 items-center justify-center rounded-md text-[11px] font-bold ${kind === 'up' ? 'bg-up/10 text-up dark:bg-up/20' : kind === 'down' ? 'bg-down/10 text-down dark:bg-down/20' : 'bg-surface-2 text-ink-3'
+                    className={`flex h-7 flex-1 items-center justify-center rounded-md text-[11px] font-bold ${kind === 'none' ? 'bg-surface-2 text-ink-3'
+                        : muted ? 'bg-surface-2 text-ink-2'
+                            : kind === 'up' ? 'bg-up/10 text-up dark:bg-up/20' : 'bg-down/10 text-down dark:bg-down/20'
                         }`}
                 >
                     {kind === 'up' ? '▲' : kind === 'down' ? '▼' : '◆'}
@@ -44,18 +49,23 @@ interface ReadCardProps {
     headingId: string;
     onHowItWorks: () => void;
     onSeeHistory?: () => void;
+    /** Off on Signals, whose "How this works" already says it with the advice answer open. */
+    caution?: boolean;
 }
 
 const LINK = 'min-h-6 text-sm font-semibold text-accent-ink hover:underline';
 
-export const ReadCard: React.FC<ReadCardProps> = ({ read, records, rows, signals, headingId, onHowItWorks, onSeeHistory }) => {
+export const ReadCard: React.FC<ReadCardProps> = ({ read, records, rows, signals, headingId, onHowItWorks, onSeeHistory, caution = true }) => {
     const { t, fmt } = useI18n();
     const last = rows.length - 1;
     const stale = staleFor(rows[last].date) !== null;
     // The next thing to watch, as a fact: when the read last flipped. Not "closest to firing", which would read as a tip
     const changed = useMemo(() => lastDirectionChange(signals, last), [signals, last]);
-    const { glyph, tone } = GLYPH[read.label];
     const strength = strengthFor(read, evidenceFor(read, records));
+    // When the headline says the read tells you little, its direction stops wearing green and red
+    const muted = strength === 'little';
+    const { glyph } = GLYPH[read.label];
+    const tone = muted ? 'text-ink-3' : GLYPH[read.label].tone;
     return (
         <section aria-labelledby={headingId} className="rounded-card bg-surface p-5 shadow-card sm:p-6">
             {/* The heading says how much today's read is worth, in neutral ink; the direction comes second, smaller */}
@@ -77,17 +87,21 @@ export const ReadCard: React.FC<ReadCardProps> = ({ read, records, rows, signals
 
             {/* Capped so the cells stay tally-sized on the full-width Signals card */}
             <div className="mt-4 max-w-[420px]">
-                <Tally read={read} />
+                <Tally read={read} muted={muted} />
                 {/* The count line already says it on screen; the tally is aria-hidden, so its numbers stay for screen readers */}
                 <p className="sr-only">{t.read.counts(read.up, read.down, read.neutral)}</p>
             </div>
-            <p className="mt-3 text-sm text-ink-2">
-                {changed !== null ? t.read.lastChange(fmt.date(rows[changed].date)) : t.signals.changes(0, Math.min(rows.length, CHANGE_LOOKBACK))}
+            <p className="mt-3 max-w-[60ch] text-sm text-ink-2">
+                {changed !== null
+                    ? t.read.lastChange(changed.dir, fmt.date(rows[changed.index].date), changed.since === null ? null : { label: read.label === 'quiet' ? 'quiet' : 'mixed', since: fmt.date(rows[changed.since].date) })
+                    : t.signals.changes(0, Math.min(rows.length, CHANGE_LOOKBACK))}
             </p>
 
-            <p className="mt-4 max-w-[60ch] text-[15px] leading-relaxed text-ink-2">
-                {t.read.caution} {t.common.notAdvice}
-            </p>
+            {caution && (
+                <p className="mt-4 max-w-[60ch] text-[15px] leading-relaxed text-ink-2">
+                    {t.read.caution} {t.common.notAdvice}
+                </p>
+            )}
 
             {/* min-h-6: text links meet the 24px target size */}
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">

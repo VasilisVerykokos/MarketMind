@@ -1,5 +1,5 @@
 // English interface text. el.ts must provide the same keys (enforced by the Dict type).
-import type { ReadLabel, Strength, Verdict } from '../utils/read';
+import type { NoiseLeans, ReadLabel, Strength, Verdict } from '../utils/read';
 
 export const en = {
     locale: 'en-US',
@@ -89,8 +89,10 @@ export const en = {
             : 'Their past signals on this stock were right no more often than normal odds.',
         counts: (up: number, down: number, none: number) =>
             `${up} up · ${down} down · ${none} with no recent signal`,
-        // Something to watch for next time, without saying what to do
-        lastChange: (date: string) => `The read last changed direction on ${date}.`,
+        // Something to watch for next time, without saying what to do. `now` says where it stands today, so "turned up" isn't read as "still up"
+        lastChange: (dir: 'up' | 'down', date: string, now: { label: 'mixed' | 'quiet'; since: string } | null) =>
+            `The read turned ${dir} on ${date}${now === null ? ` and still points ${dir}.`
+                : now.label === 'mixed' ? `; it has been split since ${now.since}.` : `; no recent signals since ${now.since}.`}`,
         caution: 'Indicators describe what the price has done. No tool can predict prices.',
         howItWorks: 'How this works',
         seeHistory: 'See how the read has changed',
@@ -156,10 +158,16 @@ export const en = {
             same: ', so treat it as noise here',
             worse: ": wrong more often than chance here. That isn't a signal to do the opposite.",
         },
-        noiseNote: (n: number) => `${n} indicators lean one way, but on this stock their signals haven't done better than normal odds. Treat those leans as noise.`,
+        // Counts by direction, so a 2 up / 2 down read isn't called "one way"; "haven't beaten" covers "same" and "worse" alike
+        noiseNote: ({ n, up, down, leaning }: NoiseLeans) => {
+            const parts = [up && `${up} up`, down && `${down} down`].filter(Boolean).join(', ');
+            return n === leaning
+                ? `${n} indicators lean ${up && down ? `(${parts})` : up ? 'up' : 'down'}, but none has beaten normal odds on this stock, so those leans tell you little.`
+                : `${n} of the ${leaning} leaning indicators (${parts}) haven't beaten normal odds on this stock, so those leans tell you little.`;
+        },
         // The record bar's key: the same three words in the ⓘ text and the track-record answer
         barKey: { label: 'On each bar', tick: 'normal odds', band: 'what chance alone gives', dot: "this indicator's record" },
-        whatIsNormal: 'What are normal odds?',
+        whatIsNormal: (name: string) => `What are normal odds for ${name}?`,
         tooFew: (n: number) => `${n} past ${n === 1 ? 'signal' : 'signals'}: too few to judge`,
         period: (from: string, to: string) => `Track records count signals from ${from} to ${to}, each checked 5 trading days later.`,
         title: 'Track record',
@@ -167,7 +175,8 @@ export const en = {
     },
     overview: {
         indicatorsHeading: 'The six indicators',
-        normalOdds: "Normal odds (the tick on the bar): how often this stock's price moved the signalled way over any 5 trading days, signal or not. The shaded band is what chance alone gives this many signals, and the dot is this indicator's record. A dot inside the band means its signals added little here.",
+        // Cards inside the band have no bar, so the definition can't lean on one
+        normalOdds: "Normal odds: how often this stock's price moved the signalled way over any 5 trading days, signal or not. A record within what chance alone gives for this many signals reads \"About the same as usual\": its signals added little here. Only records outside that range get a bar, where the tick is normal odds, the shaded band is what chance alone gives and the dot is this indicator's record.",
         chartLabel: (name: string) => `Price chart with ${name}`,
         showOnChart: 'Show on chart',
         shownOnChart: 'Shown on chart',
@@ -199,7 +208,7 @@ export const en = {
         colIndicator: 'Indicator',
         colNow: 'Now',
         colRecord: 'Right after 5 trading days',
-        bar: (hit: string, base: string) => `Signals right ${hit}, normal odds ${base}`,
+        bar: (hit: string, base: string, lo: string, hi: string) => `Signals right ${hit}, normal odds ${base}, chance alone gives ${lo}–${hi}`,
         // The pooled record behind today's read; moved here from the read card
         pooled: (verdict: Verdict, pooled: number, pointing: number, hit: string, base: string) => {
             const set = pooled === pointing

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { IndicatorData, SignalEvent } from '../../types';
-import { CORE, readAt, directionChanges, recordVerdict, isNoise, noiseCount, evidenceFor, RECORD_HORIZON, STANCE_WINDOW, type CoreKey, type Read, type ReadLabel, type TrackRecord } from '../../utils/read';
+import { CORE, readAt, directionChanges, recordVerdict, isNoise, noiseLeans, chanceBand, evidenceFor, RECORD_HORIZON, STANCE_WINDOW, type CoreKey, type Read, type ReadLabel, type TrackRecord } from '../../utils/read';
 import { staleFor } from '../../utils/dateRange';
 import { ReadCard } from '../Overview/ReadCard';
 import { FAMILY_DOT } from '../familyStyle';
@@ -20,21 +20,19 @@ interface SignalsTabProps {
     onHowItWorks: () => void;
 }
 
-// Tints only: a solid disc out-shouted the "don't tell you much" headline. Strength is a bigger glyph on a deeper tint;
-// dark mode doubles each tint, since 10% of a bright colour on charcoal all but vanishes.
-const STRONG_UP = 'bg-up/20 dark:bg-up/35 text-up';
-const STRONG_DOWN = 'bg-down/20 dark:bg-down/35 text-down';
-const LEAN_UP = 'bg-up/10 dark:bg-up/20 text-up';
-const LEAN_DOWN = 'bg-down/10 dark:bg-down/20 text-down';
+// One pale tint per direction: a deeper tint for "4 of 6 agree" graded agreement the product shows doesn't help here.
+// Strength is only the glyph's size. Dark mode doubles the tint, since 10% of a bright colour on charcoal all but vanishes.
+const UP = 'bg-up/10 dark:bg-up/20 text-up';
+const DOWN = 'bg-down/10 dark:bg-down/20 text-down';
 const STRONG = 'text-xl font-extrabold';
 const LEAN = 'text-sm font-bold';
 const TILE: Record<ReadLabel, { glyph: string; tone: string }> = {
-    strongBullish: { glyph: '▲', tone: `${STRONG_UP} ${STRONG}` },
-    leanBullish: { glyph: '▲', tone: `${LEAN_UP} ${LEAN}` },
+    strongBullish: { glyph: '▲', tone: `${UP} ${STRONG}` },
+    leanBullish: { glyph: '▲', tone: `${UP} ${LEAN}` },
     mixed: { glyph: '◆', tone: `bg-surface-2 text-ink-2 ${LEAN}` },
     quiet: { glyph: '◆', tone: `bg-surface-2 text-ink-3 ${LEAN}` },
-    leanBearish: { glyph: '▼', tone: `${LEAN_DOWN} ${LEAN}` },
-    strongBearish: { glyph: '▼', tone: `${STRONG_DOWN} ${STRONG}` },
+    leanBearish: { glyph: '▼', tone: `${DOWN} ${LEAN}` },
+    strongBearish: { glyph: '▼', tone: `${DOWN} ${STRONG}` },
 };
 const KEY_DISC = 'flex h-6 w-6 items-center justify-center rounded-full font-bold';
 
@@ -50,13 +48,19 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
     const staleDays = staleFor(rows[rows.length - 1].date);
     const evidence = read.label === 'mixed' ? null : evidenceFor(read, records);
     const pooled = evidence && evidence.verdict !== 'tooFew' ? evidence : null;
-    const noise = noiseCount(read, records);
+    const noise = noiseLeans(read, records);
+    const anyBar = CORE.some(c => (recordVerdict(records[c.key]) ?? 'same') !== 'same');
+    // The bar's spoken name carries the band too, since sighted users see it shaded
+    const barLabel = (hit: number, base: number, n: number) => {
+        const band = chanceBand(base, n);
+        return t.signals.bar(fmt.share(hit), fmt.share(base), fmt.share(Math.max(0, base - band)), fmt.share(Math.min(1, base + band)));
+    };
 
     return (
         <div className="grid gap-4 lg:gap-5">
             {/* Side by side from 1024: today's read beside how it got here, so the read card isn't a half-empty copy of Overview's */}
             <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-5">
-            <ReadCard read={read} records={records} rows={rows} signals={signals} headingId="signals-read-heading" onHowItWorks={onHowItWorks} />
+            <ReadCard read={read} records={records} rows={rows} signals={signals} headingId="signals-read-heading" onHowItWorks={onHowItWorks} caution={false} />
 
             <section aria-labelledby="strip-heading" className="rounded-card bg-surface p-5 shadow-card sm:p-6">
                 {/* Focus target for Overview's "See how the read has changed" */}
@@ -72,15 +76,15 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                 <ul aria-label={t.signals.key.label} className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-ink-2">
                     <li className="flex items-center gap-2">
                         <span aria-hidden="true" className="flex gap-0.5">
-                            <span className={`${KEY_DISC} ${STRONG_UP} text-[15px]`}>▲</span>
-                            <span className={`${KEY_DISC} ${STRONG_DOWN} text-[15px]`}>▼</span>
+                            <span className={`${KEY_DISC} ${UP} text-[15px]`}>▲</span>
+                            <span className={`${KEY_DISC} ${DOWN} text-[15px]`}>▼</span>
                         </span>
                         {t.signals.key.strong}
                     </li>
                     <li className="flex items-center gap-2">
                         <span aria-hidden="true" className="flex gap-0.5">
-                            <span className={`${KEY_DISC} ${LEAN_UP} text-[11px]`}>▲</span>
-                            <span className={`${KEY_DISC} ${LEAN_DOWN} text-[11px]`}>▼</span>
+                            <span className={`${KEY_DISC} ${UP} text-[11px]`}>▲</span>
+                            <span className={`${KEY_DISC} ${DOWN} text-[11px]`}>▼</span>
                         </span>
                         {t.signals.key.lean}
                     </li>
@@ -105,7 +109,7 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                 </span>
                                 <span aria-hidden="true" className={`flex h-11 w-11 items-center justify-center rounded-full ${tone}`}>{glyph}</span>
                                 {/* All three, so each day visibly adds up to six; gaps instead of spaces keep it on one line in a phone tile */}
-                                <span aria-hidden="true" className="flex gap-0.5 whitespace-nowrap text-[11px] font-semibold text-ink-2 sm:gap-1 sm:text-xs lg:gap-0.5 lg:text-[11px]">
+                                <span aria-hidden="true" className="flex gap-0.5 whitespace-nowrap text-xs font-semibold text-ink-2 sm:gap-1 lg:gap-0.5 lg:text-[11px]">
                                     <span className="text-up">{r.up}▲</span><span className="text-down">{r.down}▼</span><span className="text-ink-3">{r.neutral}◆</span>
                                 </span>
                             </li>
@@ -121,9 +125,9 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                     {t.record.explain}
                     {rows.length > RECORD_HORIZON && <> {t.record.period(fmt.date(rows[0].date), fmt.date(rows[rows.length - 1 - RECORD_HORIZON].date))}</>}
                 </p>
-                <RecordBarKey className="mt-3" />
+                {anyBar && <RecordBarKey className="mt-3" />}
                 {/* Said once here instead of on every leaning row */}
-                {noise >= 2 && <p className="mt-3 max-w-[60ch] text-sm text-ink-2">{t.record.noiseNote(noise)}</p>}
+                {noise.n >= 2 && <p className="mt-3 max-w-[60ch] text-sm text-ink-2">{t.record.noiseNote(noise)}</p>}
                 {/* The numbers behind the read card's headline; a split read has no direction to pool */}
                 {pooled && (
                     <>
@@ -164,20 +168,25 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                     </th>
                                     <td className="justify-self-end py-0 sm:py-3 sm:pr-3"><StanceBadge stance={read.stances[i].stance} muted={isNoisy} /></td>
                                     <td className="col-span-2 py-0 sm:min-w-[180px] sm:py-3">
-                                        {verdict && rec.baseline !== null ? (
+                                        {verdict === 'same' && rec.baseline !== null ? (
+                                            // Same rule as the cards: inside the chance band is one line, no bar
+                                            <p className="max-w-[60ch] text-[13px] text-ink-3">
+                                                <span className="font-semibold text-ink-2">{t.record.verdict.same}{isNoisy && noise.n < 2 && t.record.tail.same}</span>
+                                                {' · '}{t.record.right(fmt.share(hit))} · {t.record.baseline(fmt.share(rec.baseline))}
+                                            </p>
+                                        ) : verdict && rec.baseline !== null ? (
+                                            // Same order as the cards: verdict, bar, numbers
                                             <div>
-                                                <div className="text-sm font-semibold text-ink">
-                                                    {t.record.right(fmt.share(hit))}
-                                                    <span className="font-normal text-ink-3"> · {t.record.signals(rec.scored)}</span>
-                                                    <span className="font-normal text-ink-3"> · {t.record.baseline(fmt.share(rec.baseline))}</span>
+                                                {/* 60ch like the rest of the page's prose */}
+                                                <div className="max-w-[60ch] text-[13px] font-semibold text-ink-2">
+                                                    {t.record.verdict[verdict]}{isNoisy && t.record.tail[verdict as 'worse']}
                                                 </div>
                                                 {/* Capped: the bar is drawn around normal odds, and a 900px-wide one stretches the gaps out of proportion */}
                                                 <div className="mt-1 max-w-md">
-                                                    <RecordBar hit={hit} baseline={rec.baseline} n={rec.scored} label={t.signals.bar(fmt.share(hit), fmt.share(rec.baseline))} />
+                                                    <RecordBar hit={hit} baseline={rec.baseline} n={rec.scored} label={barLabel(hit, rec.baseline, rec.scored)} />
                                                 </div>
-                                                {/* Same words as the Overview card, tail included; 60ch like the rest of the page's prose */}
-                                                <div className="mt-1 max-w-[60ch] text-[13px] font-semibold text-ink-2">
-                                                    {t.record.verdict[verdict]}{isNoisy && (verdict === 'worse' || noise < 2) && t.record.tail[verdict as 'same' | 'worse']}
+                                                <div className="mt-1 text-[13px] text-ink-3">
+                                                    {t.record.right(fmt.share(hit))} · {t.record.signals(rec.scored)} · {t.record.baseline(fmt.share(rec.baseline))}
                                                 </div>
                                             </div>
                                         ) : (

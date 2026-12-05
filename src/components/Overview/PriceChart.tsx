@@ -182,7 +182,8 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows, signals: allSignal
             </p>
             <div className={`w-full ${hasSubPane ? 'h-[220px] sm:h-[290px]' : 'h-[280px] sm:h-[400px]'}`}>
                 <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={data} syncId="mm-overview" margin={{ top: 8, right: 0, bottom: 0, left: 0 }} aria-label={t.overview.chartLabel(t.indicators[selected].name)} aria-describedby={summaryId}>
+                    {/* No keyboard layer: its tooltip stayed on screen after focus left, and the summary above already gives the facts */}
+                    <ComposedChart data={data} syncId="mm-overview" accessibilityLayer={false} margin={{ top: 8, right: 0, bottom: 0, left: 0 }} aria-label={t.overview.chartLabel(t.indicators[selected].name)} aria-describedby={summaryId}>
                         <defs>
                             <linearGradient id="mm-price-fill" x1="0" y1="0" x2="0" y2="1">
                                 <stop offset="0%" stopColor={c('ink')} stopOpacity={0.12} />
@@ -222,7 +223,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows, signals: allSignal
             {hasSubPane && (
                 <div className="mt-2 h-[130px] w-full border-t border-line pt-2 sm:h-[150px]">
                     <ResponsiveContainer width="100%" height="100%">
-                        <ComposedChart data={data} syncId="mm-overview" margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
+                        <ComposedChart data={data} syncId="mm-overview" accessibilityLayer={false} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
                             <CartesianGrid vertical={false} stroke={c('line')} />
                             {xAxis(true)}
                             {(selected === 'rsi' || selected === 'stochastic') && (

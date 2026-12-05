@@ -64,19 +64,22 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
                 <span id={whyId} className="mt-2 block text-[15px] leading-snug text-ink-2">{why}</span>
             </button>
 
-            {/* The record: verdict in words, then the bar against normal odds, then the numbers */}
+            {/* The record: verdict in words, then the bar against normal odds, then the numbers.
+                "About the same" is one line with no bar: five near-identical bars said nothing the words didn't */}
             <div className="mt-3 text-[13px] text-ink-3">
-                {verdict && (
+                {verdict && verdict !== 'same' && (
                     <>
-                        <p id={verdictId} className="font-semibold text-ink-2">{t.record.verdict[verdict]}{noise && (verdict === 'worse' || sayNoise) && t.record.tail[verdict as 'same' | 'worse']}</p>
+                        <p id={verdictId} className="font-semibold text-ink-2">{t.record.verdict[verdict]}{noise && t.record.tail[verdict as 'worse']}</p>
                         <div className="mt-1.5"><RecordBar hit={hit} baseline={baseline!} n={record.scored} /></div>
                     </>
                 )}
-                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <div className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 ${verdict === 'same' ? '' : 'mt-1.5'}`}>
                     {verdict ? (
                         // Inline, not flex: the ⓘ follows the last word instead of drifting to the far edge when the line wraps
                         <span>
-                            <span>{t.record.right(fmt.share(hit))} · {t.record.signals(record.scored)} · </span>
+                            {verdict === 'same'
+                                ? <><span id={verdictId} className="font-semibold text-ink-2">{t.record.verdict.same}{noise && sayNoise && t.record.tail.same}</span> · {t.record.right(fmt.share(hit))} · </>
+                                : <span>{t.record.right(fmt.share(hit))} · {t.record.signals(record.scored)} · </span>}
                             {/* nowrap: the ⓘ travels with "normal odds 50%" instead of landing alone on the next line (Greek, phones) */}
                             <span className="whitespace-nowrap">
                             {t.record.baseline(fmt.share(baseline!))}
@@ -86,8 +89,8 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
                                 onClick={() => setOddsOpen(o => !o)}
                                 aria-expanded={oddsOpen}
                                 aria-controls={oddsId}
-                                aria-label={t.record.whatIsNormal}
-                                title={t.record.whatIsNormal}
+                                aria-label={t.record.whatIsNormal(names.name)}
+                                title={t.record.whatIsNormal(names.name)}
                                 className="relative -my-1 ml-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full align-middle text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink"
                             >
                                 <Info size={14} aria-hidden="true" />
