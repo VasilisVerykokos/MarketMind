@@ -33,7 +33,7 @@ interface OverviewTabProps {
     onRangeChange: (key: RangeKey) => void;
     selected: CoreKey;
     onSelect: (key: CoreKey) => void;
-    onOpenSignals: (section: 'top' | 'how') => void;
+    onOpenSignals: (section: 'strip' | 'how') => void;
 }
 
 export const OverviewTab: React.FC<OverviewTabProps> = ({
@@ -145,7 +145,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                     records={records}
                     headingId="read-heading"
                     onHowItWorks={() => onOpenSignals('how')}
-                    onSeeHistory={() => onOpenSignals('top')}
+                    onSeeHistory={() => onOpenSignals('strip')}
                 />
             </div>
 

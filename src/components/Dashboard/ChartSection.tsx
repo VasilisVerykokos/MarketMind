@@ -191,8 +191,13 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
     );
 
     return (
-        <div className="w-full" data-export="main-chart">
+        <div className="relative w-full" data-export="main-chart">
         <p id="advanced-chart-summary" className="sr-only">{summary}</p>
+        {/* Always rendered, so screen readers hear the caption change as zoom, range or chips hide markers.
+            Phones: its own line above the chart (floating, it covered the top price tick); from 640px it floats top right */}
+        <p role="status" className="px-2 pb-1 text-right text-xs font-semibold text-ink-3 empty:p-0 sm:absolute sm:right-3 sm:top-3 sm:z-20 sm:max-w-[calc(100%-13rem)] sm:p-0">
+            {visibleSignals.length < inView ? t.markers.capped(visibleSignals.length, inView) : ''}
+        </p>
         <div className="relative h-[436px] w-full sm:h-[516px]">
             {comparisonSymbol && (
                 <div className="absolute left-1/2 top-2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-[13px] shadow-pop">
@@ -216,11 +221,6 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                 ))}
                 <span className="ml-1.5 text-xs font-semibold text-ink-3">{zoomPercent}%<span className="sr-only"> {t.advanced.zoomShare}</span></span>
             </div>
-
-            {/* Always rendered, so screen readers hear the caption change as zoom, range or chips hide markers */}
-            <p role="status" className="absolute right-3 top-3 z-20 max-w-[calc(100%-13rem)] text-right text-xs font-semibold text-ink-3">
-                {visibleSignals.length < inView ? t.markers.capped(visibleSignals.length, inView) : ''}
-            </p>
 
             {selectedSignal && (
                 <div className="absolute bottom-10 left-2 z-20 max-w-[280px] rounded-xl bg-surface px-3 py-2 text-sm shadow-pop" role="status">

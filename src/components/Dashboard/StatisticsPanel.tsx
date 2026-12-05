@@ -66,7 +66,7 @@ export const StatisticsPanel: React.FC<StatisticsPanelProps> = ({ data, signals,
 
     return (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Stat label={s.current} value={fmt.price(stats.currentPrice, currency)} sub={<Change value={stats.totalReturn} />} />
+            <Stat label={s.current} value={fmt.price(stats.currentPrice, currency)} sub={<><Change value={stats.totalReturn} /> {t.price.overRange}</>} />
             <Stat label={s.range} value={`${fmt.number(stats.lowPrice)} – ${fmt.number(stats.highPrice)}`} sub={s.avg(fmt.number(stats.avgPrice))} help={s.rangeHelp} />
             <Stat label={s.volatility} value={`${fmt.number(stats.annualizedVolatility)}%`} sub={s.annualized} help={s.volatilityHelp} />
             <Stat label={s.drawdown} value={`${fmt.number(stats.maxDrawdown)}%`} sub={s.peakToTrough} />
@@ -74,12 +74,9 @@ export const StatisticsPanel: React.FC<StatisticsPanelProps> = ({ data, signals,
                 label={s.hitRate(RECORD_HORIZON)}
                 value={stats.hitRate === null ? '—' : fmt.share(stats.hitRate)}
                 sub={stats.baseline !== null ? `${s.hitOf(stats.hits, stats.scoredSignals)} · ${s.hitNormal(fmt.share(stats.baseline))}` : s.notEnough}
-                // The cards' verdict words, by the same rule, so the tile reads like the rest of the app
-                notes={[
-                    ...(stats.hitRate !== null && stats.baseline !== null && stats.scoredSignals >= MIN_RECORD_SIGNALS
-                        ? [t.record.verdict[verdictFor(stats.hitRate, stats.baseline, stats.scoredSignals)]] : []),
-                    s.hitScope, s.notBacktest,
-                ]}
+                // The cards' verdict words, by the same rule; scope and "not a backtest" lead its help text instead of stacking here
+                notes={stats.hitRate !== null && stats.baseline !== null && stats.scoredSignals >= MIN_RECORD_SIGNALS
+                    ? [t.record.verdict[verdictFor(stats.hitRate, stats.baseline, stats.scoredSignals)]] : undefined}
                 help={s.hitHelp(RECORD_HORIZON)}
             />
             <Stat label={s.buys} value={String(stats.buySignals)} sub={s.fromOn} />

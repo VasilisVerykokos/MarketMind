@@ -1,4 +1,8 @@
-import { GitCompare } from 'lucide-react';
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { GitCompare, SlidersHorizontal, X } from 'lucide-react';
+import { indicatorGroups } from '../UI/indicatorGroups';
+import { useDialog } from '../../hooks/useDialog';
 import type { IndicatorData, SignalEvent, ChartVisibility } from '../../types';
 import type { RangeKey } from '../../utils/dateRange';
 import { ChartSection } from '../Dashboard/ChartSection';
@@ -43,8 +47,45 @@ interface AdvancedTabProps {
 const pill = (on: boolean) =>
     `h-8 rounded-full px-3 text-[13px] font-semibold transition-colors ${on ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink'}`;
 
+/** Phones: the 14 chips in a bottom sheet, so they don't push the chart ~650px down the page. Same sheet pattern as Compare. */
+const IndicatorSheet: React.FC<{ isOpen: boolean; onClose: () => void; children: React.ReactNode }> = ({ isOpen, onClose, children }) => {
+    const { t } = useI18n();
+    const dialogRef = useDialog<HTMLDivElement>(isOpen, onClose);
+    return (
+        <AnimatePresence>
+            {isOpen && (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} className="fixed inset-0 z-[100] flex items-end bg-black/40">
+                    <motion.div
+                        ref={dialogRef}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="indicator-sheet-title"
+                        initial={{ opacity: 0, y: 24 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 24 }}
+                        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                        onClick={e => e.stopPropagation()}
+                        className="max-h-[85vh] w-full overflow-y-auto rounded-t-[28px] bg-surface p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-pop"
+                    >
+                        <div className="mb-4 flex items-center justify-between gap-4">
+                            <h2 id="indicator-sheet-title" className="text-lg font-bold text-ink">{t.advanced.indicatorsLabel}</h2>
+                            <button type="button" onClick={onClose} aria-label={t.common.close} className="rounded-full p-2 text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink">
+                                <X size={20} aria-hidden="true" />
+                            </button>
+                        </div>
+                        {children}
+                    </motion.div>
+                </motion.div>
+            )}
+        </AnimatePresence>
+    );
+};
+
 export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
     const { t } = useI18n();
+    const [sheetOpen, setSheetOpen] = useState(false);
+    const onCount = indicatorGroups(t.advanced.chips).flatMap(g => g.items).filter(i => p.visibility[i.key]).length;
+    const legend = <ChartLegend visibility={p.visibility} onToggle={p.onToggle} onReset={p.onResetChips} />;
     return (
         <div className="grid gap-4">
             <p className="max-w-3xl text-[15px] text-ink-2">{t.advanced.intro}</p>
@@ -87,7 +128,19 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
                 </div>
             </div>
 
-            <ChartLegend visibility={p.visibility} onToggle={p.onToggle} onReset={p.onResetChips} />
+            <div className="hidden sm:block">{legend}</div>
+            <div className="sm:hidden">
+                <button
+                    type="button"
+                    onClick={() => setSheetOpen(true)}
+                    aria-haspopup="dialog"
+                    className="inline-flex h-10 items-center gap-2 rounded-full bg-surface-2 px-4 text-sm font-semibold text-ink transition-colors hover:bg-line"
+                >
+                    <SlidersHorizontal size={16} aria-hidden="true" className="text-ink-2" />
+                    {t.advanced.indicatorsButton(onCount)}
+                </button>
+            </div>
+            <IndicatorSheet isOpen={sheetOpen} onClose={() => setSheetOpen(false)}>{legend}</IndicatorSheet>
 
             {/* Chart first; statistics and help follow it at every width */}
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">

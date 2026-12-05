@@ -1,6 +1,6 @@
 // Self-check for the read rules and calendar ranges. Run: npm run check
 import assert from 'node:assert/strict';
-import { stanceAt, readAt, labelFor, trackRecord, scoreSignals, verdictFor, evidenceFor, strengthFor, directionChanges, STANCE_WINDOW } from '../src/utils/read.ts';
+import { stanceAt, readAt, labelFor, trackRecord, scoreSignals, verdictFor, chanceBand, evidenceFor, strengthFor, directionChanges, STANCE_WINDOW } from '../src/utils/read.ts';
 import { rangeStart, sliceByRange, rangeAvailable, staleFor } from '../src/utils/dateRange.ts';
 import { niceScale, monthTicks } from '../src/utils/chartScale.ts';
 import { rankListings } from '../src/utils/listings.ts';
@@ -55,6 +55,7 @@ assert.equal(verdictFor(0.40, 0.50, 100), 'worse');
 assert.equal(verdictFor(0.53, 0.50, 2000), 'better', 'band 2.2 at n = 2000');
 assert.equal(verdictFor(0.52, 0.50, 2000), 'same');
 assert.equal(verdictFor(0.9, 1, 10), 'worse', 'a 100% baseline has no band');
+assert.ok(Math.abs(chanceBand(0.5, 100) - 0.098) < 1e-9, 'the record bar shades the same band verdictFor uses');
 
 // Evidence pools only the indicators pointing today that have enough signals
 const mkRec = (hits: number, scored: number, baseline: number) => ({ hits, scored, baseline, enough: scored >= 5 });

@@ -351,22 +351,18 @@ function App() {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  // "How this works" lives on the Signals tab; scroll there after the tab renders
-  const pendingSection = useRef<'top' | 'how' | null>(null);
-  const openSignals = useCallback((section: 'top' | 'how') => {
+  // "How this works" and the ten-day strip live on the Signals tab; scroll to the heading after the tab renders
+  const pendingSection = useRef<'strip' | 'how' | null>(null);
+  const openSignals = useCallback((section: 'strip' | 'how') => {
     pendingSection.current = section;
     setTab('signals');
   }, []);
   useEffect(() => {
     if (tab !== 'signals' || !pendingSection.current) return;
-    const target = pendingSection.current === 'how' ? document.getElementById('how-heading') : document.getElementById(tabId('signals'));
+    const target = document.getElementById(pendingSection.current === 'how' ? 'how-heading' : 'strip-heading');
     pendingSection.current = null;
-    if (target?.id === 'how-heading') {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      target.focus({ preventScroll: true });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    target?.focus({ preventScroll: true });
   }, [tab]);
 
   const { isSample } = view;
@@ -497,6 +493,7 @@ function App() {
                     read={latestRead}
                     records={records}
                     stockName={displayName}
+                    isSample={isSample}
                     onHowItWorks={() => openSignals('how')}
                   />
                 )}

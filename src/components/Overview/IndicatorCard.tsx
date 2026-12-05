@@ -56,7 +56,8 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
                             {names.full}<span className="sr-only">, {t.families[family]}</span>
                         </span>
                     </span>
-                    <span id={stanceId} className="shrink-0"><StanceBadge stance={stance.stance} /></span>
+                    {/* A lean that hasn't beaten normal odds keeps its glyph but not its colour, so it can't outrank the verdict below */}
+                    <span id={stanceId} className="shrink-0"><StanceBadge stance={stance.stance} muted={noise} /></span>
                 </span>
                 <span id={whyId} className="mt-2 block text-[15px] leading-snug text-ink-2">{why}</span>
             </button>
@@ -65,8 +66,8 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
             <div className="mt-3 text-[13px] text-ink-3">
                 {verdict && (
                     <>
-                        <p id={verdictId} className="font-semibold text-ink-2">{t.record.verdict[verdict]}{noise && `, ${t.record.noise}`}</p>
-                        <div className="mt-2"><RecordBar hit={hit} baseline={baseline!} /></div>
+                        <p id={verdictId} className="font-semibold text-ink-2">{t.record.verdict[verdict]}{noise && verdict !== 'better' && t.record.tail[verdict]}</p>
+                        <div className="mt-1.5"><RecordBar hit={hit} baseline={baseline!} n={record.scored} /></div>
                     </>
                 )}
                 <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">

@@ -102,16 +102,18 @@ export function trackRecord(rows: ReadonlyArray<{ price: number }>, signals: rea
 
 export type Verdict = 'better' | 'same' | 'worse';
 
-/**
- * "About the same" unless the record sits outside what chance alone would give `n` signals:
- * a 95% band of ±1.96·√(p(1−p)/n) points around the normal odds p.
- * Compares whole percents, so the verdict always agrees with the rounded numbers shown beside it.
- */
-/** A leaning indicator whose signals haven't beaten normal odds on this stock: worth saying "treat it as noise". */
+/** A leaning indicator whose signals haven't beaten normal odds on this stock: its lean shouldn't be taken at face value. */
 export const isNoise = (stance: Stance, verdict: Verdict | null) => stance !== 'neutral' && (verdict === 'same' || verdict === 'worse');
 
+/** Half-width (0–1) of the 95% band chance alone would give `n` signals around normal odds p: 1.96·√(p(1−p)/n). */
+export const chanceBand = (baseline: number, n: number) => 1.96 * Math.sqrt((baseline * (1 - baseline)) / n);
+
+/**
+ * "About the same" unless the record sits outside the chance band around the normal odds.
+ * Compares whole percents, so the verdict always agrees with the rounded numbers shown beside it.
+ */
 export function verdictFor(hitShare: number, baseline: number, n: number): Verdict {
-    const band = 1.96 * Math.sqrt((baseline * (1 - baseline)) / n) * 100;
+    const band = chanceBand(baseline, n) * 100;
     const diff = Math.round(hitShare * 100) - Math.round(baseline * 100);
     return diff > band ? 'better' : diff < -band ? 'worse' : 'same';
 }

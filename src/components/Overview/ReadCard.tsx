@@ -22,7 +22,7 @@ export const Tally: React.FC<{ read: Pick<Read, 'up' | 'neutral' | 'down'> }> = 
             {cells.map((kind, i) => (
                 <span
                     key={i}
-                    className={`flex h-7 flex-1 items-center justify-center rounded-md text-[11px] font-bold ${kind === 'up' ? 'bg-up/10 text-up' : kind === 'down' ? 'bg-down/10 text-down' : 'bg-surface-2 text-ink-3'
+                    className={`flex h-7 flex-1 items-center justify-center rounded-md text-[11px] font-bold ${kind === 'up' ? 'bg-up/10 text-up dark:bg-up/20' : kind === 'down' ? 'bg-down/10 text-down dark:bg-down/20' : 'bg-surface-2 text-ink-3'
                         }`}
                 >
                     {kind === 'up' ? '▲' : kind === 'down' ? '▼' : '◆'}
@@ -36,25 +36,25 @@ interface ReadCardProps {
     read: Read;
     records: Record<CoreKey, TrackRecord>;
     headingId: string;
-    size?: 'default' | 'large';
     onHowItWorks: () => void;
     onSeeHistory?: () => void;
 }
 
-export const ReadCard: React.FC<ReadCardProps> = ({ read, records, headingId, size = 'default', onHowItWorks, onSeeHistory }) => {
+const LINK = 'min-h-6 text-sm font-semibold text-accent-ink hover:underline';
+
+export const ReadCard: React.FC<ReadCardProps> = ({ read, records, headingId, onHowItWorks, onSeeHistory }) => {
     const { t } = useI18n();
     const { glyph, tone } = GLYPH[read.label];
     const strength = strengthFor(read, evidenceFor(read, records));
-    const large = size === 'large';
     return (
         <section aria-labelledby={headingId} className="rounded-card bg-surface p-5 shadow-card sm:p-6">
             {/* The heading says how much today's read is worth, in neutral ink; the direction comes second, smaller */}
-            <h2 id={headingId} className={`max-w-[24ch] font-extrabold leading-tight tracking-tight text-ink ${large ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-[28px]'}`}>
+            <h2 id={headingId} className="max-w-[24ch] text-2xl font-extrabold leading-tight tracking-tight text-ink sm:text-[28px]">
                 {t.read.headline(strength)}
             </h2>
             {read.label !== 'quiet' && (
                 // Baseline, not top: a smaller glyph aligned to the top of the line box floats above the text
-                <p className={`mt-2 flex items-baseline gap-2 font-bold text-ink-2 ${large ? 'text-xl' : 'text-lg'}`}>
+                <p className="mt-2 flex items-baseline gap-2 text-lg font-bold text-ink-2">
                     <span aria-hidden="true" className={`${tone} text-[15px]`}>{glyph}</span>
                     <span>{t.read.count(read.label, read.up, read.down)}</span>
                 </p>
@@ -75,12 +75,13 @@ export const ReadCard: React.FC<ReadCardProps> = ({ read, records, headingId, si
                 {t.read.caution} {t.common.notAdvice}
             </p>
 
+            {/* min-h-6: text links meet the 24px target size */}
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
-                <button type="button" onClick={onHowItWorks} className="text-sm font-semibold text-accent-ink hover:underline">
+                <button type="button" onClick={onHowItWorks} className={LINK}>
                     {t.read.howItWorks}
                 </button>
                 {onSeeHistory && (
-                    <button type="button" onClick={onSeeHistory} className="text-sm font-semibold text-accent-ink hover:underline">
+                    <button type="button" onClick={onSeeHistory} className={LINK}>
                         {t.read.seeHistory}
                     </button>
                 )}

@@ -144,8 +144,11 @@ export const en = {
         baseline: (p: string) => `normal odds\u00a0${p}`,
         signals: (n: number) => `${n} ${n === 1 ? 'signal' : 'signals'}`,
         verdict: { better: 'A bit better than usual', same: 'About the same as usual', worse: 'Worse than usual' },
-        // Tail on a leaning card whose record hasn't beaten normal odds
-        noise: 'so treat this signal as noise on this stock',
+        // Tail on a leaning card whose record hasn't beaten normal odds; "worse" is a measured result, not noise
+        tail: {
+            same: ', so treat this signal as noise on this stock',
+            worse: ": right less often than chance here, but that doesn't make the opposite right",
+        },
         whatIsNormal: 'What are normal odds?',
         tooFew: (n: number) => `${n} past ${n === 1 ? 'signal' : 'signals'}: too few to judge`,
         period: (from: string, to: string) => `Track records count signals from ${from} to ${to}, each checked 5 trading days later.`,
@@ -179,12 +182,13 @@ export const en = {
             mixed: 'Mixed or no recent signals',
         },
         latest: 'Latest day in the data',
-        stale: (date: string, days: number) => `The data ends on ${date}, ${days} days ago. Reload or import newer prices for a current read.`,
+        stale: (date: string, days: number) => `The data ends on ${date}, ${days} days ago.`,
+        // Not for the sample: its made-up prices can't be refreshed
+        staleFix: 'Reload or import newer prices for a current read.',
         recordsHeading: (name: string) => `Track record on ${name}`,
         colIndicator: 'Indicator',
         colNow: 'Now',
         colRecord: 'Right after 5 trading days',
-        colBaseline: 'Normal odds',
         bar: (hit: string, base: string) => `Signals right ${hit}, normal odds ${base}`,
         // The pooled record behind today's read; moved here from the read card
         pooled: (verdict: Verdict, pooled: number, pointing: number, hit: string, base: string) => {
@@ -304,6 +308,8 @@ export const en = {
         helpIndicators: 'Indicators',
         helpStats: 'Statistics',
         indicatorsLabel: 'Chart indicators',
+        // Phones: the chips live in a sheet behind this button, so the chart isn't pushed down the page
+        indicatorsButton: (n: number) => `Indicators · ${n} on`,
         resetChips: 'Reset',
         chartLabel: 'Price chart with the indicators you have on',
         chartSummary: (from: string, to: string, start: string, end: string, change: string, low: string, high: string, ups: number, downs: number) =>
@@ -362,12 +368,11 @@ export const en = {
             drawdown: 'Max drawdown',
             peakToTrough: 'Peak to trough',
             hitRate: (h: number) => `${h}-day hit rate`,
-            hitOf: (hits: number, n: number) => `${hits} of ${n} signals`,
+            // "right", so it can't be read as the chart caption's "Latest 40 of 110 signals shown"
+            hitOf: (hits: number, n: number) => `${hits} right of ${n}`,
             hitNormal: (p: string) => `normal odds ${p}`,
-            notBacktest: 'Not a backtest',
-            hitScope: 'This range, indicators you have on',
             notEnough: 'Not enough signals yet',
-            hitHelp: (h: number) => `Share of signals from the indicators you have on where the close ${h} trading days later moved the signalled way. Signals from the last ${h} days aren't scored yet. This is not a backtest: it ignores exits, costs and position size. The Overview track records count all loaded data, one indicator at a time, so the two can differ.`,
+            hitHelp: (h: number) => `Not a backtest: it ignores exits, costs and position size. Share of signals from the indicators you have on, over this date range, where the close ${h} trading days later moved the signalled way. Signals from the last ${h} days aren't scored yet. The Overview track records count all loaded data, one indicator at a time, so the two can differ.`,
             buys: 'Up signals',
             sells: 'Down signals',
             fromOn: 'Indicators on',
@@ -378,7 +383,23 @@ export const en = {
         oscillators: 'Oscillators',
     },
     // Signal reasons are produced in English by utils/analysis.ts; this maps them for display.
-    reasons: {} as Record<string, string>,
+    // Display only: CSV export and the matchers (describe.ts, App's PMO filter) keep the source strings.
+    reasons: {
+        'Price crossed above SMA': 'Price crossed above SMA 20',
+        'Price crossed below SMA': 'Price crossed below SMA 20',
+        'Price crossed above WMA': 'Price crossed above WMA 20',
+        'Price crossed below WMA': 'Price crossed below WMA 20',
+        'Price crossed above EMA': 'Price crossed above EMA 12',
+        'Price crossed below EMA': 'Price crossed below EMA 12',
+        'BB: Touched lower band, closed inside': 'Bollinger: touched the lower band, closed inside',
+        'BB: Touched upper band, closed inside': 'Bollinger: touched the upper band, closed inside',
+        'BB: Closed above upper band': 'Bollinger: closed above the upper band',
+        'BB: Closed below lower band': 'Bollinger: closed below the lower band',
+        'Envelope: Touched lower band, closed inside': 'Envelopes: touched the lower band, closed inside',
+        'Envelope: Touched upper band, closed inside': 'Envelopes: touched the upper band, closed inside',
+        'Envelope: Closed above upper band': 'Envelopes: closed above the upper band',
+        'Envelope: Closed below lower band': 'Envelopes: closed below the lower band',
+    } as Record<string, string>,
 };
 
 export type Dict = typeof en;

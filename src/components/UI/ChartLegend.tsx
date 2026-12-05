@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { ChartVisibility } from '../../types';
 import { SERIES_STYLE } from '../Dashboard/seriesStyle';
 import { indicatorGroups } from './indicatorGroups';
@@ -18,12 +19,14 @@ const chip = (on: boolean) =>
 export const ChartLegend: React.FC<ChartLegendProps> = ({ visibility, onToggle, onReset }) => {
     const { t } = useI18n();
     const c = useThemeColors();
+    // Unique per instance: on phones a second copy lives in the indicators sheet
+    const uid = useId();
     return (
         <div role="group" aria-label={t.advanced.indicatorsLabel} className="flex flex-wrap items-center gap-x-6 gap-y-2">
             {indicatorGroups(t.advanced.chips).map(section => (
-                <div key={section.group} role="group" aria-labelledby={`chips-${section.group}`} className="flex flex-wrap items-center gap-1.5">
+                <div key={section.group} role="group" aria-labelledby={`${uid}-${section.group}`} className="flex flex-wrap items-center gap-1.5">
                     {/* Own line on phones, so a group's chips wrap together instead of stranding one */}
-                    <span id={`chips-${section.group}`} className="w-full text-xs font-semibold text-ink-3 sm:mr-1 sm:w-auto">{t.advanced.groups[section.group]}</span>
+                    <span id={`${uid}-${section.group}`} className="w-full text-xs font-semibold text-ink-3 sm:mr-1 sm:w-auto">{t.advanced.groups[section.group]}</span>
                     {section.items.map(({ key, label }) => (
                         <button key={key} type="button" onClick={() => onToggle(key)} aria-pressed={visibility[key]} title={t.advanced.legend[key]} className={chip(visibility[key])}>
                             <svg width="16" height="6" aria-hidden="true">
@@ -35,7 +38,8 @@ export const ChartLegend: React.FC<ChartLegendProps> = ({ visibility, onToggle, 
                 </div>
             ))}
             {onReset && (
-                <button type="button" onClick={onReset} className="h-8 text-sm font-semibold text-accent-ink hover:underline">
+                // Phones: its own line under the last group, instead of floating mid-row
+                <button type="button" onClick={onReset} className="h-8 text-sm font-semibold text-accent-ink hover:underline max-sm:w-full max-sm:text-left">
                     {t.advanced.resetChips}
                 </button>
             )}

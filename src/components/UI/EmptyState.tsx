@@ -56,8 +56,9 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect, onTrySampl
     };
 
     return (
-        <div className="mx-auto grid w-full max-w-[1120px] items-center gap-8 py-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:py-16">
-            <div>
+        // Phones: hero, then the example, then CSV, so the example isn't ~800px down. Desktop: the example spans the right column.
+        <div className="mx-auto grid w-full max-w-[1120px] gap-8 py-10 lg:grid-cols-[1.1fr_1fr] lg:gap-x-14 lg:gap-y-8 lg:py-16">
+            <div className="lg:self-end">
                 <h1 className="max-w-[16ch] text-4xl font-extrabold leading-[1.05] tracking-tight text-ink sm:text-5xl">{t.empty.title}</h1>
                 <p className="mt-4 max-w-[52ch] text-lg leading-relaxed text-ink-2">{t.empty.body}</p>
 
@@ -78,10 +79,14 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect, onTrySampl
                     </button>
                 </div>
                 <p className="mt-3 max-w-[60ch] text-sm text-ink-3">{t.empty.searchHint} {t.empty.sampleHint}</p>
-
+            </div>
+            <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
+                <Preview />
+            </div>
+            <div className="lg:self-start">
                 {/* One place for CSV: the zone takes a dropped file or a click; its link is the way in for keyboard and touch */}
                 <div
-                    className={`upload-zone mt-8 grid cursor-pointer gap-2 px-5 py-4 ${isDragOver ? 'drag-over' : ''}`}
+                    className={`upload-zone grid cursor-pointer gap-2 px-5 py-4 ${isDragOver ? 'drag-over' : ''}`}
                     onClick={() => inputRef.current?.click()}
                     onDragOver={e => { e.preventDefault(); setIsDragOver(true); }}
                     onDragLeave={() => setIsDragOver(false)}
@@ -122,7 +127,6 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect, onTrySampl
                     </ul>
                 </div>
             </div>
-            <Preview />
         </div>
     );
 };
