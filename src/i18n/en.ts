@@ -6,7 +6,7 @@ export const en = {
     common: {
         // When a signal fired; on stale data "today" would be false, so count from the end of the data instead
         ago: (sessions: number, stale: boolean) => stale
-            ? (sessions === 0 ? 'on the last day of data' : sessions === 1 ? '1 trading day before the data ends' : `${sessions} trading days before the data ends`)
+            ? (sessions === 0 ? 'on the last day of data' : sessions === 1 ? '1 trading day before the last day of data' : `${sessions} trading days before the last day of data`)
             : (sessions === 0 ? 'today' : sessions === 1 ? '1 trading day ago' : `${sessions} trading days ago`),
         skipToRead: 'Skip to the read',
         skipToMain: 'Skip to main content',
@@ -90,9 +90,11 @@ export const en = {
         counts: (up: number, down: number, none: number) =>
             `${up} up · ${down} down · ${none} with no recent signal`,
         // Something to watch for next time, without saying what to do. `now` says where it stands today, so "turned up" isn't read as "still up"
-        lastChange: (dir: 'up' | 'down', date: string, now: { label: 'mixed' | 'quiet'; since: string } | null) =>
+        // `onLast`: the split began on the last row, where "since <that day>" reads as a span that hasn't happened
+        lastChange: (dir: 'up' | 'down', date: string, now: { label: 'mixed' | 'quiet'; since: string; onLast: boolean } | null) =>
             `The read turned ${dir} on ${date}${now === null ? ` and still points ${dir}.`
-                : now.label === 'mixed' ? `; it has been split since ${now.since}.` : `; no recent signals since ${now.since}.`}`,
+                : now.onLast ? (now.label === 'mixed' ? ' and was split on the last day of data.' : ' and had no recent signals on the last day of data.')
+                    : now.label === 'mixed' ? `; it has been split since ${now.since}.` : `; no recent signals since ${now.since}.`}`,
         caution: 'Indicators describe what the price has done. No tool can predict prices.',
         howItWorks: 'How this works',
         seeHistory: 'See how the read has changed',
@@ -171,7 +173,8 @@ export const en = {
         tooFew: (n: number) => `${n} past ${n === 1 ? 'signal' : 'signals'}: too few to judge`,
         period: (from: string, to: string) => `Track records count signals from ${from} to ${to}, each checked 5 trading days later.`,
         title: 'Track record',
-        explain: 'How often the price 5 trading days later moved the way past signals pointed, next to how often it moved that way on any day.',
+        // The 5 trading days are said once, in `period`, which follows this sentence on Signals
+        explain: 'How often the price moved the way past signals pointed, next to how often it moved that way on any day.',
     },
     overview: {
         indicatorsHeading: 'The six indicators',
@@ -185,6 +188,10 @@ export const en = {
         price: 'Price',
         // The grey companion line under Stochastic and MACD
         legend: { stochD: '%D (3-day average)', macdSignal: 'Signal line' },
+        // Under the legend, so the markers carry their record even when the card has scrolled away (phones)
+        chartRecord: (name: string, verdict: Verdict | null, hit: string, n: number, base: string) => verdict === null
+            ? `${name}: ${n} past ${n === 1 ? 'signal' : 'signals'}, too few to judge`
+            : `${name}'s past signals: right ${hit} of ${n}, normal odds ${base}: ${{ better: 'a bit better than usual', same: 'about the same as usual', worse: 'worse than usual' }[verdict]}.`,
         chartSummary: (indicator: string, from: string, to: string, start: string, end: string, change: string, low: string, high: string, ups: number, downs: number) =>
             `Closing price from ${start} on ${from} to ${end} on ${to}, a change of ${change}. Lowest ${low}, highest ${high}. ${indicator}: ${ups} up and ${downs} down signals in this period.`,
     },
@@ -330,6 +337,8 @@ export const en = {
         // Phones: the chips live in a sheet behind this button, so the chart isn't pushed down the page
         indicatorsButton: (n: number) => `Indicators · ${n} on`,
         resetChips: 'Reset',
+        // Phones: the signal markers and Compare live in a sheet behind this button
+        chartOptions: 'Chart options',
         chartLabel: 'Price chart with the indicators you have on',
         chartSummary: (from: string, to: string, start: string, end: string, change: string, low: string, high: string, ups: number, downs: number) =>
             `Closing price from ${start} on ${from} to ${end} on ${to}, a change of ${change}. Lowest ${low}, highest ${high}. The indicators you have on gave ${ups} up and ${downs} down signals in this span.`,
@@ -386,7 +395,8 @@ export const en = {
             volatilityHelp: 'Standard deviation of daily returns × √252, over the selected date range.',
             drawdown: 'Max drawdown',
             peakToTrough: 'Peak to trough',
-            hitRate: (h: number) => `${h}-day hit rate`,
+            // Pools only the chips that are on, unlike Overview's one-indicator records
+            hitRate: (h: number) => `${h}-day hit rate of the indicators on`,
             // "right", so it can't be read as the chart caption's "Latest 40 of 110 signals shown"
             hitOf: (hits: number, n: number) => `${hits} right of ${n}`,
             hitNormal: (p: string) => `normal odds ${p}`,

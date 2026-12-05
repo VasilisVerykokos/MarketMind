@@ -64,6 +64,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     const dayChange = prev ? ((last.price - prev.price) / prev.price) * 100 : 0;
     const rangeChange = ((last.price - visible[0].price) / visible[0].price) * 100;
     const selectedFamily = CORE.find(c => c.key === selected)!.family;
+    const selRecord = records[selected];
     // The grey companion line PriceChart draws under these two
     const secondLine = selected === 'stochastic' ? 'stochD' : selected === 'macd' ? 'macdSignal' : null;
 
@@ -169,9 +170,22 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                     {secondLine && (
                         <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-4 rounded bg-ink-3" />{t.overview.legend[secondLine]}</span>
                     )}
-                    <span className="flex items-center gap-1"><span aria-hidden="true" className="text-up">▲</span>{t.overview.signalUp}</span>
-                    <span className="flex items-center gap-1"><span aria-hidden="true" className="text-down">▼</span>{t.overview.signalDown}</span>
+                    {/* The pair wraps together, so "Καθοδικό σήμα" never sits alone on a second line */}
+                    <span className="flex items-center gap-x-4">
+                        <span className="flex items-center gap-1"><span aria-hidden="true" className="text-up">▲</span>{t.overview.signalUp}</span>
+                        <span className="flex items-center gap-1"><span aria-hidden="true" className="text-down">▼</span>{t.overview.signalDown}</span>
+                    </span>
                 </div>
+                {/* The markers' record, so 20 coloured triangles don't read as more than the card says they are */}
+                <p className="mb-2 max-w-[60ch] text-[13px] text-ink-3">
+                    {t.overview.chartRecord(
+                        t.indicators[selected].name,
+                        recordVerdict(selRecord),
+                        fmt.share(selRecord.scored ? selRecord.hits / selRecord.scored : 0),
+                        selRecord.scored,
+                        fmt.share(selRecord.baseline ?? 0),
+                    )}
+                </p>
                 <PriceChart rows={visible} signals={chartSignals} selected={selected} currency={stock.currency} />
             </section>
 

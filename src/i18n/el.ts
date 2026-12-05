@@ -5,7 +5,7 @@ export const el: Dict = {
     locale: 'el-GR',
     common: {
         ago: (sessions, stale) => stale
-            ? (sessions === 0 ? 'την τελευταία ημέρα των δεδομένων' : sessions === 1 ? '1 ημέρα συναλλαγών πριν από το τέλος των δεδομένων' : `${sessions} ημέρες συναλλαγών πριν από το τέλος των δεδομένων`)
+            ? (sessions === 0 ? 'την τελευταία ημέρα των δεδομένων' : sessions === 1 ? '1 ημέρα συναλλαγών πριν από την τελευταία ημέρα των δεδομένων' : `${sessions} ημέρες συναλλαγών πριν από την τελευταία ημέρα των δεδομένων`)
             : (sessions === 0 ? 'σήμερα' : sessions === 1 ? 'πριν από 1 ημέρα συναλλαγών' : `πριν από ${sessions} ημέρες συναλλαγών`),
         skipToRead: 'Μετάβαση στην εικόνα των δεικτών',
         skipToMain: 'Μετάβαση στο κύριο περιεχόμενο',
@@ -89,6 +89,7 @@ export const el: Dict = {
         lastChange: (dir, date, now) => {
             const turned = `Η εικόνα γύρισε ${dir === 'up' ? 'ανοδικά' : 'καθοδικά'} στις ${date}`;
             return now === null ? `${turned} και παραμένει ${dir === 'up' ? 'ανοδική' : 'καθοδική'}.`
+                : now.onLast ? (now.label === 'mixed' ? `${turned} και την τελευταία ημέρα των δεδομένων οι δείκτες διχάζονταν.` : `${turned} και την τελευταία ημέρα των δεδομένων δεν υπήρχαν πρόσφατα σήματα.`)
                 : now.label === 'mixed' ? `${turned}· από τις ${now.since} οι δείκτες διχάζονται.` : `${turned}· από τις ${now.since} δεν υπάρχουν πρόσφατα σήματα.`;
         },
         caution: 'Οι δείκτες περιγράφουν τι έχει κάνει η τιμή. Κανένα εργαλείο δεν μπορεί να προβλέψει τις τιμές.',
@@ -167,7 +168,7 @@ export const el: Dict = {
         tooFew: (n: number) => `${n} ${n === 1 ? 'προηγούμενο σήμα' : 'προηγούμενα σήματα'}: πολύ λίγα για συμπέρασμα`,
         period: (from: string, to: string) => `Το ιστορικό επιδόσεων μετρά σήματα από ${from} έως ${to}, καθένα ελεγμένο 5 ημέρες συναλλαγών αργότερα.`,
         title: 'Ιστορικό επιδόσεων',
-        explain: 'Πόσο συχνά η τιμή 5 ημέρες συναλλαγών αργότερα κινήθηκε προς την κατεύθυνση των προηγούμενων σημάτων, δίπλα στο πόσο συχνά κινήθηκε έτσι σε οποιαδήποτε μέρα.',
+        explain: 'Πόσο συχνά η τιμή κινήθηκε προς την κατεύθυνση των προηγούμενων σημάτων, δίπλα στο πόσο συχνά κινήθηκε έτσι σε οποιαδήποτε μέρα.',
     },
     overview: {
         indicatorsHeading: 'Οι έξι δείκτες',
@@ -179,6 +180,9 @@ export const el: Dict = {
         signalDown: 'Καθοδικό σήμα',
         price: 'Τιμή',
         legend: { stochD: '%D (μέσος όρος 3 ημερών)', macdSignal: 'Γραμμή σήματος' },
+        chartRecord: (name, verdict, hit, n, base) => verdict === null
+            ? `${name}: ${n} ${n === 1 ? 'προηγούμενο σήμα' : 'προηγούμενα σήματα'}, πολύ λίγα για συμπέρασμα`
+            : `Προηγούμενα σήματα του ${name}: σωστά ${hit} από ${n}, συνήθης πιθανότητα ${base}: ${{ better: 'λίγο καλύτερα από το συνηθισμένο', same: 'περίπου όσο συνήθως', worse: 'χειρότερα από το συνηθισμένο' }[verdict]}.`,
         chartSummary: (indicator: string, from: string, to: string, start: string, end: string, change: string, low: string, high: string, ups: number, downs: number) =>
             `Τιμή κλεισίματος από ${start} στις ${from} έως ${end} στις ${to}, μεταβολή ${change}. Χαμηλότερη ${low}, υψηλότερη ${high}. ${indicator}: ${ups} ανοδικά και ${downs} καθοδικά σήματα σε αυτό το διάστημα.`,
     },
@@ -321,6 +325,7 @@ export const el: Dict = {
         indicatorsLabel: 'Δείκτες γραφήματος',
         indicatorsButton: (n: number) => `Δείκτες · ${n} ${n === 1 ? 'ενεργός' : 'ενεργοί'}`,
         resetChips: 'Επαναφορά',
+        chartOptions: 'Επιλογές γραφήματος',
         chartLabel: 'Γράφημα τιμής με τους δείκτες που έχετε ενεργούς',
         chartSummary: (from: string, to: string, start: string, end: string, change: string, low: string, high: string, ups: number, downs: number) =>
             `Τιμή κλεισίματος από ${start} στις ${from} έως ${end} στις ${to}, μεταβολή ${change}. Χαμηλότερη ${low}, υψηλότερη ${high}. Οι ενεργοί δείκτες έδωσαν ${ups} ανοδικά και ${downs} καθοδικά σήματα σε αυτό το διάστημα.`,
@@ -377,7 +382,7 @@ export const el: Dict = {
             volatilityHelp: 'Τυπική απόκλιση ημερήσιων αποδόσεων × √252, στο επιλεγμένο διάστημα.',
             drawdown: 'Μέγιστη πτώση',
             peakToTrough: 'Από κορυφή σε βυθό',
-            hitRate: (h: number) => `Επιτυχία ${h} ημερών`,
+            hitRate: (h: number) => `Επιτυχία ${h} ημερών των ενεργών δεικτών`,
             hitOf: (hits: number, n: number) => `${hits} σωστά από ${n}`,
             hitNormal: (p: string) => `συνήθης πιθανότητα ${p}`,
             notEnough: 'Όχι αρκετά σήματα ακόμη',

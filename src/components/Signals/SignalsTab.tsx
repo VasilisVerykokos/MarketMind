@@ -20,10 +20,10 @@ interface SignalsTabProps {
     onHowItWorks: () => void;
 }
 
-// One pale tint per direction: a deeper tint for "4 of 6 agree" graded agreement the product shows doesn't help here.
-// Strength is only the glyph's size. Dark mode doubles the tint, since 10% of a bright colour on charcoal all but vanishes.
-const UP = 'bg-up/10 dark:bg-up/20 text-up';
-const DOWN = 'bg-down/10 dark:bg-down/20 text-down';
+// Grey discs for every day: ten green and red discs outshouted a read that "doesn't tell you much".
+// Only the glyph carries direction (colour) and strength (size).
+const UP = 'bg-surface-2 text-up';
+const DOWN = 'bg-surface-2 text-down';
 const STRONG = 'text-xl font-extrabold';
 const LEAN = 'text-sm font-bold';
 const TILE: Record<ReadLabel, { glyph: string; tone: string }> = {
@@ -59,7 +59,8 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
     return (
         <div className="grid gap-4 lg:gap-5">
             {/* Side by side from 1024: today's read beside how it got here, so the read card isn't a half-empty copy of Overview's */}
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-5">
+            {/* items-start: the read card ends where its text does instead of stretching to the strip's height */}
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-5">
             <ReadCard read={read} records={records} rows={rows} signals={signals} headingId="signals-read-heading" onHowItWorks={onHowItWorks} caution={false} />
 
             <section aria-labelledby="strip-heading" className="rounded-card bg-surface p-5 shadow-card sm:p-6">
@@ -94,13 +95,14 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                     </li>
                 </ul>
                 {/* Ten a row only where a tile is ~60px wide (768–1023, 1280+): narrower, the day counts ran into each other */}
-                <ol className="mt-4 grid grid-cols-5 gap-2 md:grid-cols-10 lg:grid-cols-5 xl:grid-cols-10">
+                {/* Phones: 6px gaps and 2px tile padding, so the latest tile's counts clear its ring */}
+                <ol className="mt-4 grid grid-cols-5 gap-1.5 sm:gap-2 md:grid-cols-10 lg:grid-cols-5 xl:grid-cols-10">
                     {strip.map(({ date, read: r }, i) => {
                         const isLatest = i === strip.length - 1;
                         const { glyph, tone } = TILE[r.label];
                         return (
                             // Text inside the item, not aria-label: screen readers ignore labels on plain list items
-                            <li key={date} className={`flex flex-col items-center gap-1.5 rounded-2xl px-1 py-3 ${isLatest ? 'ring-2 ring-accent' : ''}`}>
+                            <li key={date} className={`flex flex-col items-center gap-1.5 rounded-2xl px-0.5 py-3 sm:px-1 ${isLatest ? 'ring-2 ring-accent' : ''}`}>
                                 <span className="sr-only">
                                     {`${isLatest ? `${t.signals.latest}, ` : ''}${fmt.date(date)}: ${t.read.count(r.label, r.up, r.down)}, ${t.read.tallyLabel(r.up, r.down, r.neutral)}`}
                                 </span>
@@ -110,7 +112,7 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                 <span aria-hidden="true" className={`flex h-11 w-11 items-center justify-center rounded-full ${tone}`}>{glyph}</span>
                                 {/* All three, so each day visibly adds up to six; gaps instead of spaces keep it on one line.
                                     12px where five tiles share a row, 11px where ten do */}
-                                <span aria-hidden="true" className="flex gap-0.5 whitespace-nowrap text-xs font-semibold text-ink-2 md:text-[11px] lg:text-xs xl:text-[11px]">
+                                <span aria-hidden="true" className="flex gap-px whitespace-nowrap sm:gap-0.5 text-xs font-semibold text-ink-2 md:text-[11px] lg:text-xs xl:text-[11px]">
                                     <span className="text-up">{r.up}▲</span><span className="text-down">{r.down}▼</span><span className="text-ink-3">{r.neutral}◆</span>
                                 </span>
                             </li>
@@ -173,7 +175,7 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                             // Same rule as the cards: inside the chance band is one line, no bar
                                             <p className="max-w-[60ch] text-[13px] text-ink-3">
                                                 <span className="font-semibold text-ink-2">{t.record.verdict.same}{isNoisy && noise.n < 2 && t.record.tail.same}</span>
-                                                {' · '}{t.record.right(fmt.share(hit))} · {t.record.baseline(fmt.share(rec.baseline))}
+                                                {' · '}{t.record.right(fmt.share(hit))} · {t.record.signals(rec.scored)} · {t.record.baseline(fmt.share(rec.baseline))}
                                             </p>
                                         ) : verdict && rec.baseline !== null ? (
                                             // Same order as the cards: verdict, bar, numbers

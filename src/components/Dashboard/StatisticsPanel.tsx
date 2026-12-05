@@ -67,7 +67,7 @@ export const StatisticsPanel: React.FC<StatisticsPanelProps> = ({ data, signals,
     return (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Stat label={s.current} value={fmt.price(stats.currentPrice, currency)} sub={<><Change value={stats.totalReturn} /> {t.price.overRange}</>} />
-            <Stat label={s.range} value={`${fmt.number(stats.lowPrice)} – ${fmt.number(stats.highPrice)}`} sub={s.avg(fmt.number(stats.avgPrice))} help={s.rangeHelp} />
+            <Stat label={s.range} value={`${fmt.number(stats.lowPrice)} – ${fmt.number(stats.highPrice)}`} sub={`${s.avg(fmt.price(stats.avgPrice, currency))} · ${t.price.overRange}`} help={s.rangeHelp} />
             <Stat label={s.volatility} value={`${fmt.number(stats.annualizedVolatility)}%`} sub={s.annualized} help={s.volatilityHelp} />
             <Stat label={s.drawdown} value={`${fmt.number(stats.maxDrawdown)}%`} sub={s.peakToTrough} />
             <Stat

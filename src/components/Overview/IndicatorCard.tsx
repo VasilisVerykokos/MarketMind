@@ -78,7 +78,7 @@ export const IndicatorCard: React.FC<IndicatorCardProps> = ({ indicator, family,
                         // Inline, not flex: the ⓘ follows the last word instead of drifting to the far edge when the line wraps
                         <span>
                             {verdict === 'same'
-                                ? <><span id={verdictId} className="font-semibold text-ink-2">{t.record.verdict.same}{noise && sayNoise && t.record.tail.same}</span> · {t.record.right(fmt.share(hit))} · </>
+                                ? <><span id={verdictId} className="font-semibold text-ink-2">{t.record.verdict.same}{noise && sayNoise && t.record.tail.same}</span> · {t.record.right(fmt.share(hit))} · {t.record.signals(record.scored)} · </>
                                 : <span>{t.record.right(fmt.share(hit))} · {t.record.signals(record.scored)} · </span>}
                             {/* nowrap: the ⓘ travels with "normal odds 50%" instead of landing alone on the next line (Greek, phones) */}
                             <span className="whitespace-nowrap">

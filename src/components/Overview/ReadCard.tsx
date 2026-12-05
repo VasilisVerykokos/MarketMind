@@ -95,7 +95,7 @@ export const ReadCard: React.FC<ReadCardProps> = ({ read, records, rows, signals
             </div>
             <p className="mt-3 max-w-[60ch] text-sm text-ink-2">
                 {changed !== null
-                    ? t.read.lastChange(changed.dir, day(changed.index), changed.since === null ? null : { label: read.label === 'quiet' ? 'quiet' : 'mixed', since: day(changed.since) })
+                    ? t.read.lastChange(changed.dir, day(changed.index), changed.since === null ? null : { label: read.label === 'quiet' ? 'quiet' : 'mixed', since: day(changed.since), onLast: changed.since === last })
                     : t.signals.changes(0, Math.min(rows.length, CHANGE_LOOKBACK))}
             </p>
 
