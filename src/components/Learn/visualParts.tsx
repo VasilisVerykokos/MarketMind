@@ -162,6 +162,6 @@ export const Plot: React.FC<{
 /** What a line in the chart is, with a sample of it. */
 export const Key: React.FC<{ items: { text: string; swatch: string }[] }> = ({ items }) => (
     <ul className="mb-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-2">
-        {items.map(i => <li key={i.text} className="flex items-center gap-1.5"><span aria-hidden="true" className={`shrink-0 ${i.swatch}`} />{i.text}</li>)}
+        {items.map((i, n) => <li key={n} className="flex items-center gap-1.5"><span aria-hidden="true" className={`shrink-0 ${i.swatch}`} />{i.text}</li>)}
     </ul>
 );

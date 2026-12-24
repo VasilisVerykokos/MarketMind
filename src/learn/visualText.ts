@@ -128,8 +128,8 @@ export const VISUAL_TEXT = {
         chart: { en: 'The share price during the day, with your order', el: 'Η τιμή της μετοχής μέσα στην ημέρα, με την εντολή σας' },
         type: { en: 'Your order', el: 'Η εντολή σας' },
         types: {
-            market: { en: 'Market: buy', el: 'Market: αγορά' },
-            limit: { en: 'Limit: buy', el: 'Limit: αγορά' },
+            market: { en: 'Market: buy', el: 'Ελεύθερη: αγορά' },
+            limit: { en: 'Limit: buy', el: 'Οριακή: αγορά' },
             stop: { en: 'Stop: sell', el: 'Stop: πώληση' },
         },
         day: { en: 'The day', el: 'Η ημέρα' },
@@ -137,7 +137,7 @@ export const VISUAL_TEXT = {
         jump: { en: 'Day with a jump', el: 'Με άλμα στην τιμή' },
         limitAt: { en: 'Your limit', el: 'Το όριό σας' },
         stopAt: { en: 'Your stop', el: 'Το stop σας' },
-        noLevel: { en: 'A market order has no price to set', el: 'Η εντολή market δεν έχει τιμή να ορίσετε' },
+        noLevel: { en: 'A market order has no price to set', el: 'Η ελεύθερη εντολή δεν έχει τιμή να ορίσετε' },
         play: { en: 'Let the price move', el: 'Αφήστε την τιμή να κινηθεί' },
         waiting: {
             market: { en: 'You want to buy 1 share now, at the best price available. The last price was {now}.', el: 'Θέλετε να αγοράσετε 1 μετοχή τώρα, στην καλύτερη διαθέσιμη τιμή. Η τελευταία τιμή ήταν {now}.' },
