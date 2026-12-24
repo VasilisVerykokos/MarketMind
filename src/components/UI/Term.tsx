@@ -50,7 +50,7 @@ export const Term: React.FC<{ id: string; children: React.ReactNode }> = ({ id, 
                 type="button"
                 popoverTarget={popId}
                 aria-expanded={isOpen}
-                className="term relative z-10 text-left [font:inherit] text-inherit"
+                className="term relative z-10 whitespace-normal text-left [font:inherit] text-inherit"
             >
                 {children}
             </button>
@@ -87,13 +87,13 @@ export const Term: React.FC<{ id: string; children: React.ReactNode }> = ({ id, 
     );
 };
 
-/** Text with [[glossaryId|words shown]] marks turned into Terms. */
+/** Text with [[glossaryId|words shown]] marks turned into Terms. Punctuation right after a mark stays on the word's line. */
 export const RichText: React.FC<{ text: string }> = ({ text }) => (
     <>
-        {/* split with two groups: plain text, id, words, plain text, id, words, … */}
-        {text.split(/\[\[([^\]|]+)\|([^\]]+)\]\]/).map((part, i, parts) =>
-            i % 3 === 0 ? <Fragment key={i}>{part}</Fragment>
-                : i % 3 === 1 ? <Term key={i} id={part}>{parts[i + 1]}</Term>
+        {/* split with three groups: plain text, id, words, punctuation, plain text, id, … */}
+        {text.split(/\[\[([^\]|]+)\|([^\]]+)\]\]([.,;:!?)»”"…·]*)/).map((part, i, parts) =>
+            i % 4 === 0 ? <Fragment key={i}>{part}</Fragment>
+                : i % 4 === 1 ? <span key={i} className="whitespace-nowrap"><Term id={part}>{parts[i + 1]}</Term>{parts[i + 2]}</span>
                     : null
         )}
     </>

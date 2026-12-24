@@ -188,7 +188,7 @@ function Result({ view, money, onAgain }: { view: PracticeView; money: Money; on
 
     return (
         <Panel>
-            <h3 ref={heading} tabIndex={-1} className="max-w-[50ch] text-2xl font-bold text-ink">{s.ended(money(summary.finalValue))}</h3>
+            <h3 ref={heading} tabIndex={-1} className="max-w-[50ch] text-2xl font-bold text-ink focus:outline-none">{s.ended(money(summary.finalValue))}</h3>
             <p className="mt-1 max-w-[60ch] text-lg text-ink-2">{s.holdingEnded(money(summary.holdingFinalValue))}</p>
             <p className="mt-2 max-w-[65ch] text-ink">{s.dates(fmt.date(summary.startDate), fmt.date(summary.endDate))}</p>
             <p className="mt-1 max-w-[65ch] text-ink-2">{s.neutral}</p>
