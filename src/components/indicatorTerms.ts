@@ -6,6 +6,6 @@ export const TERM_FOR: Record<CoreKey, string> = {
     macd: 'macd',
     rsi: 'rsi',
     stochastic: 'stochastic',
-    bollinger: 'bollinger-bands',
+    bollinger: 'bollinger',
     obv: 'obv',
 };

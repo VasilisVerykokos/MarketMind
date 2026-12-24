@@ -7,7 +7,7 @@ const pct = (share: number) => `${share * 100}%`;
  * the marker is ink inside the band and amber outside it. Decorative: the row says the same in words.
  */
 export const UsualRange: React.FC<{ reading: Pick<Reading, 'position' | 'outside'> }> = ({ reading: { position, outside } }) => (
-    <span aria-hidden="true" className="relative block h-3 rounded-md bg-surface-2">
+    <span aria-hidden="true" className="relative block h-3 rounded-md bg-line">
         {position !== null && (
             <>
                 <span className="absolute inset-y-0 rounded-sm bg-band" style={{ left: pct(BAND_START), right: pct(1 - BAND_END) }} />

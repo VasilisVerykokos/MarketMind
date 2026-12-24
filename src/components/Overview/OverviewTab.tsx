@@ -164,12 +164,12 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
 
                 <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line pt-4 sm:grid-cols-4">
                     {([
-                        ['open-price', t.price.open, fmt.price(last.open, stock.currency)],
-                        ['day-high', t.price.high, fmt.price(last.high, stock.currency)],
-                        ['day-low', t.price.low, fmt.price(last.low, stock.currency)],
-                        ['volume', t.price.volume, fmt.compact(last.volume)],
-                    ] as const).map(([id, label, value]) => (
-                        <div key={id} className="min-w-0">
+                        ['open', 'open', t.price.open, fmt.price(last.open, stock.currency)],
+                        ['high', 'high-low', t.price.high, fmt.price(last.high, stock.currency)],
+                        ['low', 'high-low', t.price.low, fmt.price(last.low, stock.currency)],
+                        ['volume', 'volume', t.price.volume, fmt.compact(last.volume)],
+                    ] as const).map(([key, id, label, value]) => (
+                        <div key={key} className="min-w-0">
                             <dt className="text-sm text-ink-3"><Term id={id}>{label}</Term></dt>
                             <dd className="truncate font-bold text-ink">{value}</dd>
                         </div>

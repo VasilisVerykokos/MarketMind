@@ -189,6 +189,7 @@ h3 {
 
 /* A finance word with a meaning one tap away, and the browser popover that holds it (UI/Term.tsx) */
 .term {
+  padding-block: 1.5px;
   text-decoration: underline dotted rgb(var(--accent-ink));
   text-decoration-thickness: 1.5px;
   text-underline-offset: 4px;
