@@ -12,4 +12,6 @@ export interface ToolProps {
     currency: string | null;
     stockName: string;
     comparison: { symbol: string; prices: StockData[] } | null;
+    /** Opens the dialog that picks the comparison stock. */
+    onCompare: () => void;
 }

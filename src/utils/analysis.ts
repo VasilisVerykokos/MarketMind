@@ -4,6 +4,7 @@ import {
   calculateEnvelopes, calculateWilliamsR, calculateStochastic, calculateOBV
 } from './indicators';
 import { detectCrossAbove, detectCrossBelow, calculateSlope, detectSlopeCross } from './signalDetection';
+import { dayKey } from './tools/riskReport';
 import type { StockData, IndicatorData, SignalEvent } from '../types';
 
 /**
@@ -23,8 +24,8 @@ export function analyze(
     const compareMap = new Map<string, number>();
     if (comparisonSymbol && rawCompareData.length > 0) {
       rawCompareData.forEach(d => {
-        // Use simpler date string matching
-        compareMap.set(d.date.split(' ')[0], d.price);
+        // By calendar day: the two series may write their dates differently (CSV vs Twelve Data)
+        compareMap.set(dayKey(d.date), d.price);
       });
     }
 
@@ -338,8 +339,7 @@ export function analyze(
       });
 
       // Comparison Lookups
-      const dateKey = d.date.split(' ')[0]; // Ensure key format matches
-      const compPrice = compareMap.get(dateKey);
+      const compPrice = compareMap.get(dayKey(d.date));
 
       return {
         ...d,

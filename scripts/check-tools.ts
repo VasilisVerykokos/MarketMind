@@ -6,6 +6,7 @@ import { runStrategy } from '../src/utils/tools/strategy.ts';
 import { startPractice, practiceStep, practiceView, type PracticeGame, type PracticeAction } from '../src/utils/tools/practice.ts';
 import { planRisk, averageTrueRange, type RiskInput } from '../src/utils/tools/riskPlan.ts';
 import { riskReport } from '../src/utils/tools/riskReport.ts';
+import { parseNumber } from '../src/utils/tools/parseNumber.ts';
 import type { StockData, SignalEvent } from '../src/types/index.ts';
 
 // analysis.ts imports './indicators' without an extension, which plain Node cannot resolve on its own
@@ -342,5 +343,24 @@ const broken = report([...closes([NaN]), ...closes([100, 0, 90, 100]).map((r, i)
 assert.deepEqual([broken.fallFromPeak.length, broken.worstFalls[0].startIndex, broken.worstFalls[0].bottomIndex, broken.worstFalls[0].recoveryIndex], [3, 1, 3, 4]);
 assert.equal(riskReport([]), null);
 assert.equal(riskReport(closes([NaN, 0])), null);
+
+// The comparison line matches rows by calendar day: a CSV or sample stock (ISO times) beside a Twelve Data one (plain dates)
+const matched = analyze(closes([100, 101]), closes([50, 51], plain), 'X').processedData.map(r => r.comparisonPrice);
+assert.deepEqual(matched, [50, 51]);
+
+// ---------- Typed numbers ----------
+// [typed, read in English, read in Greek]; NaN = not a number
+const typed: [string, number, number][] = [
+    ['10000', 10000, 10000], [' 10 000 ', 10000, 10000], ['12.5', 12.5, 12.5], ['12,5', 12.5, 12.5],
+    // One separator before exactly three digits: the language says whether it groups thousands
+    ['1,000', 1000, 1], ['1.000', 1, 1000], ['12,345', 12345, 12.345],
+    ['1,234.56', 1234.56, 1234.56], ['1.234,56', 1234.56, 1234.56], ['1,234,567', 1234567, 1234567],
+    ['0.125', 0.125, 0.125], ['0,125', 0.125, 0.125], ['-3', -3, -3], ['.5', 0.5, 0.5], ['5.', 5, 5],
+    ['', NaN, NaN], ['abc', NaN, NaN], ['1e3', NaN, NaN], ['12,34,5', NaN, NaN], ['1.2.3', NaN, NaN], ['1,23.4', NaN, NaN], ['.', NaN, NaN],
+];
+for (const [text, english, greek] of typed) {
+    assert.equal(parseNumber(text, 'en'), english, `en: ${text}`);
+    assert.equal(parseNumber(text, 'el'), greek, `el: ${text}`);
+}
 
 console.log('check-tools: all assertions passed');

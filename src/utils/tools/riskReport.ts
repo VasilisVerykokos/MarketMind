@@ -42,7 +42,7 @@ export interface RiskReport {
 }
 
 // Twelve Data gives 'YYYY-MM-DD'; CSV rows are local midnight as an ISO time, so read those in local time
-function dayKey(date: string): string {
+export function dayKey(date: string): string {
     if (date.length === 10) return date;
     const d = new Date(date);
     const two = (n: number) => String(n).padStart(2, '0');
