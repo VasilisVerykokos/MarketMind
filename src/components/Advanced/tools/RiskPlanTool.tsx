@@ -52,9 +52,11 @@ function Planner({ prices, currency }: ToolProps) {
     const plan = planRisk(input);
     const errors: RiskError[] = plan.ok ? [] : plan.errors;
     const code = (field: RiskError['field']) => errors.find(e => e.field === field)?.code;
+    // Nothing typed as a stop yet is a step still to do, not a mistake
+    const needsStop = stopMode === 'price' && stopTyped.trim() === '';
     const message = (field: RiskError['field']): string | null => {
         const c = code(field);
-        if (c === undefined || c === 'lessThanOneShare') return null;
+        if (c === undefined || c === 'lessThanOneShare' || (field === 'stop' && needsStop)) return null;
         if (c === 'tooHigh') return field === 'feePct' ? t.tools.common.feeTooHigh : s.riskTooHigh;
         if (c === 'negative') return t.tools.common.feeNegative;
         return c === 'notANumber' ? t.tools.common.notNumber
@@ -91,7 +93,7 @@ function Planner({ prices, currency }: ToolProps) {
                         </>
                     ) : (
                         <p className="max-w-[55ch] text-xl font-bold text-ink">
-                            {short ? (short.field === 'account' ? s.tooSmallAccount : s.tooSmallRisk) : s.waiting}
+                            {short ? (short.field === 'account' ? s.tooSmallAccount : s.tooSmallRisk) : needsStop && errors.length === 1 ? s.needStop : s.waiting}
                         </p>
                     )}
                 </div>

@@ -108,7 +108,7 @@ function Outcome({ result, name, start, currency, holdingShare }: { result: Ran;
                         {result.tradeCount === 0 ? s.noTrades(name) : s.answer(name, money(start), money(strategy.finalValue))}
                     </p>
                     <p className="mt-1 text-lg text-ink-2">{s.beside(money(holding.finalValue))}</p>
-                    {result.tooFew && <p className="mt-2 font-semibold text-ink">{s.tooFew(completed)}</p>}
+                    {result.tooFew && result.tradeCount > 0 && <p className="mt-2 font-semibold text-ink">{s.tooFew(completed)}</p>}
                 </div>
                 <p className="mt-2 text-sm text-ink-3">{s.span(fmt.date(first.date), fmt.date(last.date))}</p>
             </Panel>

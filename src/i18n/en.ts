@@ -514,6 +514,7 @@ export const en = {
                 `${shares} ${n === 1 ? 'share' : 'shares'}: if you sell at the stop of ${stop}, you lose about ${loss}.`,
             answerShare: (pct: string, account: string) => `That is ${pct} of your ${account}, fees included.`,
             waiting: 'Fix the marked fields to see the answer.',
+            needStop: 'Type a stop price to see the answer.',
             tooSmallAccount: '0 shares: your account is smaller than the price of one share and its fee.',
             tooSmallRisk: '0 shares: one share sold at the stop would already lose more than you accept. Not buying is a sound answer.',
             worse: 'A [[stop-order|stop]] can fill at a worse price, for example when the price jumps past it overnight. Then you lose more than this.',
@@ -586,7 +587,8 @@ export const en = {
             fallsTitle: (n: number) => (n === 1 ? 'The deepest fall' : `The ${n} deepest falls`),
             fall: (from: string, to: string, days: number) => `From a high on ${from} to a low on ${to}: ${days} trading ${days === 1 ? 'day' : 'days'} down.`,
             back: (date: string, days: number) => `Back at the old high on ${date}, ${days} trading ${days === 1 ? 'day' : 'days'} after the low.`,
-            notBack: (days: number) => `Not back at the old high yet, ${days} trading ${days === 1 ? 'day' : 'days'} after the low.`,
+            notBack: (days: number) => (days === 0 ? 'The low is the last day of the data.'
+                : `Not back at the old high yet, ${days} trading ${days === 1 ? 'day' : 'days'} after the low.`),
             swingsTitle: 'How much it swings',
             volatility: 'Yearly volatility',
             volatilitySub: 'from daily closes',

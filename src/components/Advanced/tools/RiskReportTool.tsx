@@ -28,7 +28,9 @@ export default function RiskReportTool({ prices, stockName, comparison, onCompar
         );
     }
 
-    const { worstFalls, bestMonth, worstMonth, volatilityPct, correlation } = report;
+    const { bestMonth, worstMonth, volatilityPct, correlation } = report;
+    // A dip that would print as 0.0% is not a fall worth listing
+    const worstFalls = report.worstFalls.filter(fall => fall.fallPct >= 0.05);
     const worst = worstFalls[0];
     const now = report.fallFromPeak[report.fallFromPeak.length - 1].fallPct;
     const long = spansYears(falls);
