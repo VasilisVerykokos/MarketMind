@@ -14,6 +14,7 @@ import { SignalsTab } from './components/Signals/SignalsTab';
 import { AdvancedTab } from './components/Advanced/AdvancedTab';
 import { ToolMenu } from './components/Advanced/ToolMenu';
 import { TOOLS, TOOL_SCREENS, type ToolKey } from './components/Advanced/tools';
+import { LearnHint } from './components/Learn/LearnHint';
 import { OpenLesson } from './learn/openLesson';
 import { restartIfDone } from './learn/progress';
 import { parseCSV } from './utils/csvParser';
@@ -552,6 +553,7 @@ function App() {
             <>
               {/* Stock's price card carries the visible h1; the other tabs name the stock for screen readers */}
               {tab !== 'overview' && <h1 className="sr-only">{displayName}</h1>}
+              {tab === 'overview' && <LearnHint onOpen={() => openLesson(null)} />}
               {tab === 'overview' && (
                 <OverviewTab
                   rows={full.processedData}
