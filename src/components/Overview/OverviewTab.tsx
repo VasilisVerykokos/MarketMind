@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { Star, RefreshCw } from 'lucide-react';
 import type { IndicatorData, SignalEvent } from '../../types';
-import { CORE, RECORD_HORIZON, noiseLeans, recordVerdict, type CoreKey, type Read, type TrackRecord } from '../../utils/read';
+import { CORE, RECORD_HORIZON, noiseLeans, type CoreKey, type Read, type TrackRecord } from '../../utils/read';
 import { readingFor } from '../../utils/readings';
 import { findPins } from '../../utils/pins';
 import { rangeStart, staleFor, type RangeKey } from '../../utils/dateRange';
@@ -70,7 +70,6 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     const dayChange = prev ? ((last.price - prev.price) / prev.price) * 100 : 0;
     const rangeChange = ((last.price - visible[0].price) / visible[0].price) * 100;
     const selectedFamily = CORE.find(c => c.key === selected)!.family;
-    const selRecord = records[selected];
     // The grey companion line PriceChart draws under these two
     const secondLine = selected === 'stochastic' ? 'stochD' : selected === 'macd' ? 'macdSignal' : null;
 
@@ -89,7 +88,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     const iconButton = 'flex h-11 w-11 items-center justify-center rounded-lg transition-colors hover:bg-surface-2 disabled:opacity-50';
 
     return (
-        <div className="grid gap-4 lg:gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="grid gap-4 lg:gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
             <section aria-labelledby="stock-heading" className="min-w-0 rounded-card bg-surface p-4 shadow-card sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-1">
                     <div className="flex min-w-0 max-w-full items-start gap-2">
@@ -136,8 +135,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                 </div>
 
                 <div ref={chartRef} role="group" aria-label={t.overview.chartLabel(t.indicators[selected].name)} className="mt-4 scroll-mt-4">
-                    <RangePills rows={rows} value={range} onChange={onRangeChange} />
-                    <div className="mb-1 mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-2">
+                    <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-2">
                         <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-4 rounded bg-ink" />{t.overview.price}</span>
                         <span className="flex items-center gap-1.5"><span aria-hidden="true" className={`h-0.5 w-4 rounded ${FAMILY_DOT[selectedFamily]}`} /><Term id={TERM_FOR[selected]}>{t.indicators[selected].name}</Term></span>
                         {secondLine && (
@@ -149,17 +147,9 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                             <span className="flex items-center gap-1"><span aria-hidden="true" className="text-down">▼</span>{t.overview.signalDown}</span>
                         </span>
                     </div>
-                    <PriceChart rows={visible} signals={chartSignals} selected={selected} currency={stock.currency} pins={pins} />
-                    {/* The markers' record, so 20 coloured triangles don't read as more than they are */}
-                    <p className="mt-2 text-sm text-ink-3">
-                        {t.overview.chartRecord(
-                            t.indicators[selected].name,
-                            recordVerdict(selRecord),
-                            fmt.share(selRecord.scored ? selRecord.hits / selRecord.scored : 0),
-                            selRecord.scored,
-                            fmt.share(selRecord.baseline ?? 0),
-                        )}
-                    </p>
+                    <PriceChart rows={visible} signals={chartSignals} selected={selected} currency={stock.currency} pins={pins}>
+                        <RangePills rows={rows} value={range} onChange={onRangeChange} />
+                    </PriceChart>
                 </div>
 
                 <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line pt-4 sm:grid-cols-4">
@@ -191,11 +181,10 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             </ReadCard>
 
             <section aria-labelledby="readings-heading" className="rounded-card bg-surface pt-5 shadow-card sm:pt-6 xl:col-span-2">
-                <div className="grid gap-2 px-4 pb-4 sm:px-6">
+                {/* Side by side on wide screens, so the first reading is on the first screen */}
+                <div className="grid gap-2 px-4 pb-4 sm:px-6 xl:grid-cols-[17rem_minmax(0,1fr)] xl:items-baseline xl:gap-x-6 xl:pb-3">
                     <h2 id="readings-heading" className="text-xl font-extrabold text-ink">{t.readings.heading}</h2>
-                    <p className="max-w-[75ch] text-ink-2"><RichText text={t.readings.intro} /></p>
-                    {/* Said once here instead of in every leaning row */}
-                    {noiseOnce && <p className="max-w-[75ch] text-ink-2">{t.record.noiseNote(noise)}</p>}
+                    <p className="max-w-[75ch] text-ink-2 xl:max-w-[86ch]"><RichText text={t.readings.intro} /></p>
                 </div>
                 {/* Column names for the eye; each row carries its own words for screen readers */}
                 <div aria-hidden="true" className={`hidden px-6 pb-2 text-sm text-ink-3 md:grid ${ROW_GRID}`}>
@@ -220,11 +209,16 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                         />
                     ))}
                 </ul>
-                {rows.length > RECORD_HORIZON && (
-                    <p className="border-t border-line px-4 py-4 text-sm text-ink-3 sm:px-6">
-                        {t.record.period(fmt.date(rows[0].date), fmt.date(rows[rows.length - 1 - RECORD_HORIZON].date))}
-                    </p>
-                )}
+                <div className="grid gap-2 border-t border-line px-4 py-4 sm:px-6">
+                    <p className="max-w-[75ch] text-ink-2">{t.read.caution} {t.common.notAdvice}</p>
+                    {/* Said once here instead of in every leaning row */}
+                    {noiseOnce && <p className="max-w-[75ch] text-ink-2">{t.record.noiseNote(noise)}</p>}
+                    {rows.length > RECORD_HORIZON && (
+                        <p className="text-sm text-ink-3">
+                            {t.record.period(fmt.date(rows[0].date), fmt.date(rows[rows.length - 1 - RECORD_HORIZON].date))}
+                        </p>
+                    )}
+                </div>
             </section>
         </div>
     );

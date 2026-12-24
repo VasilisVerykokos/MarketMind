@@ -32,13 +32,13 @@ export const MarkerLimit: React.FC<MarkerLimitProps> = ({ value, onChange }) => 
                     if (e.target.value !== '' && n >= 1) onChange(Math.min(n, MAX_MARKER_LIMIT));
                 }}
                 onBlur={() => setDraft(value === null ? '' : String(value))}
-                className="h-9 w-[4.5rem] rounded-lg bg-surface-2 px-3 text-center text-ink placeholder:text-ink-3"
+                className="h-9 w-[4.5rem] rounded-lg border border-field bg-surface px-3 text-center text-ink placeholder:text-ink-3"
             />
             <button
                 type="button"
                 aria-pressed={value === null}
                 onClick={() => { setDraft(''); onChange(null); }}
-                className={`h-9 rounded-lg px-3 transition-colors ${value === null ? 'bg-ink-2 text-bg' : 'bg-surface-2 hover:text-ink'}`}
+                className={`h-9 rounded-lg px-3 transition-colors ${value === null ? 'bg-accent text-on-accent' : 'bg-surface-2 hover:text-ink'}`}
             >
                 {t.markers.all}
             </button>

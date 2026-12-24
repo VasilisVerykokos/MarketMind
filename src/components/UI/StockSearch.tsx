@@ -182,9 +182,7 @@ export const StockSearch: React.FC<StockSearchProps> = ({ onSelectSymbol, isLoad
                     onFocus={() => query && setIsOpen(true)}
                     onKeyDown={handleKeyDown}
                     placeholder={t.header.searchPlaceholder}
-                    className={`w-full rounded-lg border pl-10 pr-10 text-ink placeholder:text-ink-3 transition-colors focus:border-accent focus:bg-surface ${large
-                        ? 'h-14 border-line bg-surface text-base'
-                        : 'h-11 border-line bg-surface text-base'}`}
+                    className={`w-full rounded-lg border border-field bg-surface pl-10 pr-10 text-base text-ink placeholder:text-ink-3 transition-colors focus:border-accent ${large ? 'h-14' : 'h-11'}`}
                 />
 
                 {query ? (

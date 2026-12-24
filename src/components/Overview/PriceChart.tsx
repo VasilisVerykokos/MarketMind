@@ -22,6 +22,8 @@ interface PriceChartProps {
     currency: string | null;
     /** Numbered in this order; their `index` is a position in `rows`. */
     pins: Pin[];
+    /** Shown at the left of the zoom buttons. */
+    children?: React.ReactNode;
 }
 
 interface ChartRow {
@@ -54,7 +56,7 @@ const AXIS_WIDTH = 60;
 const PHONE_MARKERS = 20;
 
 // One indicator's markers are one path per direction, so wider screens draw them all (the limit box lives on Advanced)
-export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: rangeSignals, selected, currency, pins }) => {
+export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: rangeSignals, selected, currency, pins, children }) => {
     const { t, fmt } = useI18n();
     const c = useThemeColors();
     const summaryId = useId();
@@ -207,9 +209,11 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: 
 
     return (
         // Definite pane heights: percentage heights inside flex children let the charts collapse
-        <div ref={zoomArea} className="w-full" data-export="main-chart">
+        <div className="w-full" data-export="main-chart">
             <p id={summaryId} className="sr-only">{summary}</p>
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                {children}
+                <div className="flex grow items-center justify-between gap-2 sm:grow-0">
                 <div className="flex items-center gap-1" role="group" aria-label={t.advanced.zoom}>
                     {[
                         { label: t.advanced.zoomIn, factor: 0.6, Icon: ZoomIn },
@@ -229,8 +233,10 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: 
                 <p role="status" className="text-right text-xs font-semibold leading-5 text-ink-3">
                     {signals.length < allSignals.length ? t.markers.capped(signals.length, allSignals.length) : ''}
                 </p>
+                </div>
             </div>
-            <div className={`w-full select-none ${hasSubPane ? 'h-[220px] sm:h-[250px]' : 'h-[260px] sm:h-[300px]'}`}>
+            <div ref={zoomArea}>
+            <div className={`w-full select-none ${hasSubPane ? 'h-[220px] sm:h-[250px] xl:h-[220px]' : 'h-[260px] sm:h-[300px] xl:h-[260px]'}`}>
                 <ResponsiveContainer width="100%" height="100%">
                     {/* No keyboard layer: its tooltip stayed on screen after focus left, and the summary above already gives the facts */}
                     <ComposedChart
@@ -281,7 +287,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: 
             </div>
 
             {hasSubPane && (
-                <div className="mt-2 h-[120px] w-full border-t border-line pt-2 sm:h-[130px]">
+                <div className="mt-2 h-[120px] w-full border-t border-line pt-2 sm:h-[130px] xl:h-[120px]">
                     <ResponsiveContainer width="100%" height="100%">
                         <ComposedChart data={data} syncId="mm-overview" syncMethod="value" accessibilityLayer={false} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
                             <CartesianGrid vertical={false} stroke={c('line')} />
@@ -326,6 +332,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: 
                     </ResponsiveContainer>
                 </div>
             )}
+            </div>
         </div>
     );
 };

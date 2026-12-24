@@ -102,7 +102,7 @@ function Chart({ view, money }: { view: PracticeView; money: Money }) {
             >
                 <ReferenceLine x={0} stroke={c('ink-3')} strokeDasharray="4 4" />
                 {view.fills.map(f => (
-                    // ▲ under the price for a buy, ▼ over it for a sale: the shape says it without the colour
+                    // ▲ under the price for a buy, ▼ over it for a sale; in ink, because green and red mean the price's direction
                     <ReferenceDot
                         key={f.day}
                         x={f.day}
@@ -111,7 +111,7 @@ function Chart({ view, money }: { view: PracticeView; money: Money }) {
                         shape={({ cx, cy }: { cx?: number; cy?: number }) => (
                             <path
                                 d={f.side === 'buy' ? `M${cx} ${cy! + 2}l6 11h-12Z` : `M${cx} ${cy! - 2}l6 -11h-12Z`}
-                                fill={c(f.side === 'buy' ? 'up' : 'down')}
+                                fill={c('ink')}
                                 stroke={c('surface')}
                                 strokeWidth={1.5}
                             />

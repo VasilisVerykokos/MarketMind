@@ -34,13 +34,13 @@ export const Term: React.FC<{ id: string; children: React.ReactNode }> = ({ id, 
     const entry = GLOSSARY.find(g => g.id === id);
     if (!entry) return <>{children}</>;
 
-    // Under the word, or over it when there is no room; never past the window's edge
+    // Over the word, so the figure it names stays in view; under it when there is no room; never past the window's edge
     const place = () => {
         const el = pop.current, at = word.current?.getBoundingClientRect();
         if (!el || !at) return;
         const { offsetWidth: w, offsetHeight: h } = el;
         el.style.left = `${Math.max(MARGIN, Math.min(at.left, document.documentElement.clientWidth - w - MARGIN))}px`;
-        el.style.top = `${at.bottom + 8 + h > window.innerHeight - MARGIN && at.top - 8 - h > 0 ? at.top - 8 - h : at.bottom + 8}px`;
+        el.style.top = `${at.top - 8 - h >= MARGIN ? at.top - 8 - h : at.bottom + 8}px`;
     };
 
     return (

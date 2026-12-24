@@ -50,7 +50,7 @@ interface ReadCardProps {
     /** The Stock tab leads with its readings; the evidence comes second; the count, tally and last change are left to Signals. */
     headline?: string;
     onHowItWorks: () => void;
-    /** Stock only, with the caution line: on Signals "How this works" already says it with the advice answer open. */
+    /** Stock only: on Signals the history is on the same page. */
     onSeeHistory?: () => void;
     /** Shown last, e.g. the chart's pins explained. */
     children?: React.ReactNode;
@@ -75,7 +75,7 @@ export const ReadCard: React.FC<ReadCardProps> = ({ read, records, rows, signals
         <section aria-labelledby={headingId} className="rounded-card bg-surface p-5 shadow-card sm:p-6">
             {/* On Signals the heading says how much today's read is worth, in neutral ink; the direction comes second, smaller */}
             {/* tabIndex: the target of the page's "Skip to the read" link */}
-            <h2 id={headingId} tabIndex={-1} className="scroll-mt-6 max-w-[26ch] text-2xl font-extrabold text-ink focus:outline-none">
+            <h2 id={headingId} tabIndex={-1} className="scroll-mt-6 max-w-[26ch] text-2xl xl:max-w-none font-extrabold text-ink focus:outline-none">
                 {headline ?? t.read.headline(strength, stale)}
             </h2>
             {headline && <p className="mt-3 font-semibold text-ink">{t.read.headline(strength, stale)}.</p>}
@@ -103,12 +103,6 @@ export const ReadCard: React.FC<ReadCardProps> = ({ read, records, rows, signals
                     : t.signals.changes(0, Math.min(rows.length, CHANGE_LOOKBACK))}
             </p>}
 
-            {onSeeHistory && (
-                <p className="mt-3 max-w-[60ch] text-base text-ink-2">
-                    {t.read.caution} {t.common.notAdvice}
-                </p>
-            )}
-
             {/* min-h-6: text links meet the 24px target size */}
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
                 <button type="button" onClick={onHowItWorks} className={LINK}>
@@ -120,7 +114,7 @@ export const ReadCard: React.FC<ReadCardProps> = ({ read, records, rows, signals
                     </button>
                 )}
             </div>
-            {children && <div className="mt-5 border-t border-line pt-4">{children}</div>}
+            {children && <div className="mt-4 border-t border-line pt-3">{children}</div>}
         </section>
     );
 };

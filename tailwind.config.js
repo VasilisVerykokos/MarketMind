@@ -16,6 +16,7 @@ export default {
                 surface: token('surface'),
                 'surface-2': token('surface-2'),
                 line: token('line'),
+                field: token('field'),
                 ink: token('ink'),
                 'ink-2': token('ink-2'),
                 'ink-3': token('ink-3'),

@@ -96,9 +96,9 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
                 onClick={() => p.onToggle('signals')}
                 aria-pressed={p.visibility.signals}
                 title={t.advanced.legend.signals}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors ${p.visibility.signals ? 'bg-ink-2 text-bg' : 'bg-surface-2 text-ink-2 hover:text-ink'}`}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors ${p.visibility.signals ? 'bg-accent text-on-accent' : 'bg-surface-2 text-ink-2 hover:text-ink'}`}
             >
-                {/* On, the glyphs take the label's colour: green and red on the ink-2 fill fell to ~2:1 */}
+                {/* On, the glyphs take the label's colour: green and red fade on the petrol fill */}
                 <span aria-hidden="true" className={p.visibility.signals ? '' : 'text-up'}>▲</span><span aria-hidden="true" className={`-ml-1 ${p.visibility.signals ? '' : 'text-down'}`}>▼</span>
                 {t.advanced.signalsToggle}
             </button>

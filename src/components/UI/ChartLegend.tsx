@@ -11,9 +11,8 @@ interface ChartLegendProps {
     onReset?: () => void;
 }
 
-// ink-2, not ink: in dark mode an ink fill is near-white and became the brightest thing on the tab
 const chip = (on: boolean) =>
-    `inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors ${on ? 'bg-ink-2 text-bg' : 'bg-surface-2 text-ink-2 hover:text-ink'}`;
+    `inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors ${on ? 'bg-accent text-on-accent' : 'bg-surface-2 text-ink-2 hover:text-ink'}`;
 
 /** Indicator toggles; each swatch matches the line drawn on the chart (colour and dash). */
 export const ChartLegend: React.FC<ChartLegendProps> = ({ visibility, onToggle, onReset }) => {
@@ -29,8 +28,9 @@ export const ChartLegend: React.FC<ChartLegendProps> = ({ visibility, onToggle, 
                     <span id={`${uid}-${section.group}`} className="w-full text-xs font-semibold text-ink-3 sm:mr-1 sm:w-auto">{t.advanced.groups[section.group]}</span>
                     {section.items.map(({ key, label }) => (
                         <button key={key} type="button" onClick={() => onToggle(key)} aria-pressed={visibility[key]} title={t.advanced.legend[key]} className={chip(visibility[key])}>
-                            <svg width="16" height="6" aria-hidden="true">
-                                <line x1="1" y1="3" x2="15" y2="3" stroke={c(SERIES_STYLE[key].color)} strokeWidth="2.5" strokeDasharray={SERIES_STYLE[key].dash} strokeLinecap="round" />
+                            {/* On the sheet's own colour when chosen: the line colours fade on petrol */}
+                            <svg width="20" height="10" aria-hidden="true" className={visibility[key] ? 'rounded-sm bg-surface' : ''}>
+                                <line x1="3" y1="5" x2="17" y2="5" stroke={c(SERIES_STYLE[key].color)} strokeWidth="2.5" strokeDasharray={SERIES_STYLE[key].dash} strokeLinecap="round" />
                             </svg>
                             {label}
                         </button>

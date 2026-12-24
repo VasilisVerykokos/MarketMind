@@ -82,7 +82,9 @@ function Planner({ prices, currency }: ToolProps) {
         <div className="grid gap-4">
             <Head name={t.tools.names.plan} intro={t.tools.intro.plan} />
 
-            <Panel>
+            {/* Phones: answer, numbers, picture. Wide screens: numbers on the left, the answer and picture beside them */}
+            <div className="grid items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
+            <Panel className="lg:col-start-2">
                 <div role="status">
                     {plan.ok ? (
                         <>
@@ -97,11 +99,10 @@ function Planner({ prices, currency }: ToolProps) {
                         </p>
                     )}
                 </div>
-                <p className="mt-2 max-w-[65ch] text-sm text-ink-2"><RichText text={s.worse} /></p>
+                {plan.ok && <p className="mt-2 max-w-[65ch] text-sm text-ink-2"><RichText text={s.worse} /></p>}
             </Panel>
 
-            <div className="grid items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
-                <Panel title={s.inputs}>
+                <Panel title={s.inputs} className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
                     <div className="grid gap-4">
                         <p className="text-sm text-ink-3">{s.examples}</p>
                         <NumberField label={s.account} value={account} onChange={setAccount} suffix={currency ?? undefined} error={message('account')} />
@@ -121,7 +122,7 @@ function Planner({ prices, currency }: ToolProps) {
                 </Panel>
 
                 {plan.ok && (
-                    <div className="grid gap-4">
+                    <div className="grid gap-4 lg:col-start-2">
                         <Panel title={s.picture}>
                             <Levels stop={input.stop} entry={input.entry} target={input.target ?? null} money={money} />
                         </Panel>
@@ -152,30 +153,36 @@ function Planner({ prices, currency }: ToolProps) {
 function Levels({ stop, entry, target, money }: { stop: number; entry: number; target: number | null; money: (v: number) => string }) {
     const { t, fmt } = useI18n();
     const s = t.tools.plan;
+    // An empty stretch as long as the loss stands in for a missing target
+    const gain = target === null ? entry - stop : target - entry;
+    // The buy price is written under the line between the two parts, held back from the edges so the three figures never meet
+    const buyAt = Math.min(0.6, Math.max(0.25, (entry - stop) / (entry - stop + gain)));
     const away = (price: number) => `${fmt.number(Math.abs(price / entry - 1) * 100)}%`;
     return (
         <div role="img" aria-label={s.pictureLabel(money(stop), money(entry), target === null ? null : money(target))}>
             <div className="flex h-9 gap-0.5 overflow-hidden rounded-lg">
                 <div className="min-w-[8%] bg-down/25" style={{ flex: `${entry - stop} 1 0%` }} />
-                {target !== null && <div className="min-w-[8%] bg-up/25" style={{ flex: `${target - entry} 1 0%` }} />}
+                <div className={`min-w-[8%] ${target === null ? 'bg-surface-2' : 'bg-up/25'}`} style={{ flex: `${gain} 1 0%` }} />
             </div>
-            <div className={`mt-2 grid gap-2 text-sm ${target === null ? 'grid-cols-2' : 'grid-cols-3'}`}>
+            <div className="mt-2 grid text-sm" style={{ gridTemplateColumns: `${buyAt * 100}% minmax(0,1fr) auto` }}>
                 <div>
                     <div className="font-semibold text-ink-3">{s.stopName}</div>
                     <div className="text-base font-bold text-ink">{money(stop)}</div>
                     <div className="font-semibold text-down">▼ {away(stop)}</div>
                 </div>
-                <div className={target === null ? 'text-right' : 'text-center'}>
+                <div>
                     <div className="font-semibold text-ink-3">{s.entryName}</div>
                     <div className="text-base font-bold text-ink">{money(entry)}</div>
                 </div>
-                {target !== null && (
-                    <div className="text-right">
-                        <div className="font-semibold text-ink-3">{s.targetName}</div>
-                        <div className="text-base font-bold text-ink">{money(target)}</div>
-                        <div className="font-semibold text-up">▲ {away(target)}</div>
-                    </div>
-                )}
+                <div className="text-right">
+                    <div className="font-semibold text-ink-3">{s.targetName}</div>
+                    {target === null ? <div className="text-base text-ink-3">{s.noTarget}</div> : (
+                        <>
+                            <div className="text-base font-bold text-ink">{money(target)}</div>
+                            <div className="font-semibold text-up">▲ {away(target)}</div>
+                        </>
+                    )}
+                </div>
             </div>
         </div>
     );

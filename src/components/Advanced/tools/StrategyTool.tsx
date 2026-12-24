@@ -49,7 +49,7 @@ function Tester({ prices, signals, currency }: ToolProps) {
                 <div className="grid gap-4 sm:grid-cols-3">
                     <div className="min-w-0">
                         <label htmlFor={selectId} className="block text-sm font-semibold text-ink-2">{s.indicator}</label>
-                        <select id={selectId} value={indicator} onChange={e => setIndicator(e.target.value as SignalEvent['indicator'])} className="mt-1 h-11 w-full rounded-lg bg-surface-2 px-3 font-semibold text-ink">
+                        <select id={selectId} value={indicator} onChange={e => setIndicator(e.target.value as SignalEvent['indicator'])} className="mt-1 h-11 w-full rounded-lg border border-field bg-surface px-3 font-semibold text-ink">
                             {groups.map(g => (
                                 <optgroup key={g.group} label={t.advanced.groups[g.group]}>
                                     {g.items.map(i => <option key={i.key} value={i.key}>{i.label}</option>)}

@@ -23,7 +23,8 @@ export const parseCSV = (file: File): Promise<StockData[]> => {
                                 volume = parseFloat(cleanVol) * multiplier;
                             }
 
-                            const priceStr = row['Price'] ? String(row['Price']).replace(/,/g, '') : '0';
+                            // No price is no row: as 0 it drew a flat chart and "NaN%" instead of the message about missing columns
+                            const priceStr = row['Price'] ? String(row['Price']).replace(/,/g, '') : '';
                             const openStr = row['Open'] ? String(row['Open']).replace(/,/g, '') : '0';
                             const highStr = row['High'] ? String(row['High']).replace(/,/g, '') : '0';
                             const lowStr = row['Low'] ? String(row['Low']).replace(/,/g, '') : '0';

@@ -19,11 +19,11 @@ export const PinList: React.FC<{ pins: Pin[]; rows: IndicatorData[] }> = ({ pins
                 {pins.map((p, i) => {
                     const [title, text] = say(p);
                     return (
-                        <li key={p.kind} className="grid grid-cols-[28px_minmax(0,1fr)] gap-3 py-3 last:pb-0">
+                        <li key={p.kind} className="grid grid-cols-[28px_minmax(0,1fr)] gap-3 py-2 last:pb-0">
                             <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-flag text-sm font-bold text-on-flag">{i + 1}</span>
                             <div>
                                 <p className="font-semibold leading-snug text-ink">{title}</p>
-                                <p className="mt-0.5 text-base text-ink-2"><RichText text={text} /></p>
+                                <p className="text-base leading-snug text-ink-2"><RichText text={text} /></p>
                             </div>
                         </li>
                     );

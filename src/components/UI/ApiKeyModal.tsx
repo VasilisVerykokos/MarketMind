@@ -117,7 +117,7 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onSav
                                     placeholder={t.apiKey.placeholder}
                                     aria-invalid={error ? true : undefined}
                                     aria-describedby={error ? 'api-key-error api-key-storage' : 'api-key-storage'}
-                                    className="h-12 w-full rounded-lg border border-line bg-surface px-4 text-ink placeholder:text-ink-3 focus:border-accent"
+                                    className="h-12 w-full rounded-lg border border-field bg-surface px-4 text-ink placeholder:text-ink-3 focus:border-accent"
                                 />
                                 {error && (
                                     <p id="api-key-error" role="alert" className="mt-2 flex items-start gap-2 text-sm text-down">

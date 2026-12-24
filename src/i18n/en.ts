@@ -239,9 +239,6 @@ export const en = {
         // The grey companion line under Stochastic and MACD
         legend: { stochD: '%D (3-day average)', macdSignal: 'Signal line' },
         // Under the legend, so the markers carry their record even when the card has scrolled away (phones)
-        chartRecord: (name: string, verdict: Verdict | null, hit: string, n: number, base: string) => verdict === null
-            ? `${name}: ${n} past ${n === 1 ? 'signal' : 'signals'}, too few to judge`
-            : `${name}'s past signals: right ${hit} of ${n}, normal odds ${base}: ${{ better: 'a bit better than usual', same: 'about the same as usual', worse: 'worse than usual' }[verdict]}.`,
         chartSummary: (indicator: string, from: string, to: string, start: string, end: string, change: string, low: string, high: string, ups: number, downs: number) =>
             `Closing price from ${start} on ${from} to ${end} on ${to}, a change of ${change}. Lowest ${low}, highest ${high}. ${indicator}: ${ups} up and ${downs} down signals in this period.`,
     },
@@ -264,7 +261,7 @@ export const en = {
         recordsHeading: (name: string) => `Track record on ${name}`,
         colIndicator: 'Indicator',
         colNow: 'Now',
-        colRecord: 'Right after 5 trading days',
+        colRecord: 'Correct 5 trading days later',
         bar: (hit: string, base: string, lo: string, hi: string) => `Signals right ${hit}, normal odds ${base}, chance alone gives ${lo}–${hi}`,
         // The pooled record behind today's read; moved here from the read card
         pooled: (verdict: Verdict, pooled: number, pointing: number, hit: string, base: string) => {
@@ -568,6 +565,7 @@ export const en = {
             stopName: 'Stop',
             entryName: 'Buy',
             targetName: 'Target',
+            noTarget: 'Not set',
             details: 'The details',
             shares: 'Whole shares',
             position: 'Cost of the shares',
@@ -629,6 +627,8 @@ export const en = {
                 `From ${from} to ${to}, the deepest fall from a high was ${worst}. On the last day it was ${now} below the high.`,
             belowHigh: 'Below the high',
             fallsTitle: (n: number) => (n === 1 ? 'The deepest fall' : `The ${n} deepest falls`),
+            columns: { fall: 'Fall', high: 'High', low: 'Low', days: 'Trading days down', back: 'Back at the old high' },
+            notYet: 'Not yet',
             fall: (from: string, to: string, days: number) => `From a high on ${from} to a low on ${to}: ${days} trading ${days === 1 ? 'day' : 'days'} down.`,
             back: (date: string, days: number) => `Back at the old high on ${date}, ${days} trading ${days === 1 ? 'day' : 'days'} after the low.`,
             notBack: (days: number) => (days === 0 ? 'The low is the last day of the data.'

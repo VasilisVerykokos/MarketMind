@@ -59,6 +59,7 @@ Words in `[[id\|words]]` open the word list; only the part after the bar is show
 | `tools.plan.stopName` | Stop | Stop |
 | `tools.plan.entryName` | Buy | Αγορά |
 | `tools.plan.targetName` | Target | Στόχος |
+| `tools.plan.noTarget` | Not set | Δεν ορίστηκε |
 | `tools.plan.details` | The details | Οι λεπτομέρειες |
 | `tools.plan.shares` | Whole shares | Ακέραιες μετοχές |
 | `tools.plan.position` | Cost of the shares | Κόστος των μετοχών |
@@ -124,6 +125,12 @@ Words in `[[id\|words]]` open the word list; only the part after the bar is show
 | `tools.report.chartSummary` | From FROM to TO, the deepest fall from a high was WORST. On the last day it was NOW below the high. | Από FROM έως TO, η βαθύτερη πτώση από υψηλό ήταν WORST. Την τελευταία ημέρα ήταν NOW κάτω από το υψηλό. |
 | `tools.report.belowHigh` | Below the high | Κάτω από το υψηλό |
 | `tools.report.fallsTitle` | The 5 deepest falls | Οι 5 βαθύτερες πτώσεις |
+| `tools.report.columns.fall` | Fall | Πτώση |
+| `tools.report.columns.high` | High | Υψηλό |
+| `tools.report.columns.low` | Low | Χαμηλό |
+| `tools.report.columns.days` | Trading days down | Ημέρες συναλλαγών προς τα κάτω |
+| `tools.report.columns.back` | Back at the old high | Πίσω στο παλιό υψηλό |
+| `tools.report.notYet` | Not yet | Όχι ακόμη |
 | `tools.report.fall` | From a high on FROM to a low on TO: 5 trading days down. | Από υψηλό στις FROM σε χαμηλό στις TO: 5 ημέρες συναλλαγών προς τα κάτω. |
 | `tools.report.back` | Back at the old high on DATE, 5 trading days after the low. | Ξαναέφτασε το παλιό υψηλό στις DATE, 5 ημέρες συναλλαγών μετά το χαμηλό. |
 | `tools.report.notBack` | Not back at the old high yet, 5 trading days after the low. | Δεν έχει ξαναφτάσει το παλιό υψηλό, 5 ημέρες συναλλαγών μετά το χαμηλό. |

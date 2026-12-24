@@ -35,7 +35,7 @@ export const WordList: React.FC<{ onOpenLesson: (id: string | null) => void }> =
                                 onChange={e => setQuery(e.target.value)}
                                 placeholder={t.learn.search}
                                 autoComplete="off"
-                                className="h-12 w-full rounded-lg border border-line bg-surface pl-11 pr-3 text-ink placeholder:text-ink-3"
+                                className="h-12 w-full rounded-lg border border-field bg-surface pl-11 pr-3 text-ink placeholder:text-ink-3"
                             />
                         </div>
                         <p role="status" className="text-sm text-ink-3">{t.learn.found(found.length)}</p>

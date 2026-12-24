@@ -27,6 +27,12 @@ Word choices to check first: reading = «ένδειξη», usual range = «συ�
 |---|---|---|
 | `term.lesson` | Open the lesson | Άνοιγμα του μαθήματος |
 
+## Stock: the chart
+
+| Key | English | Greek |
+|---|---|---|
+| `overview.dragToZoom` | Scroll to zoom · drag to pick dates | Κύλιση για ζουμ · σύρετε για ημερομηνίες |
+
 ## Stock: the six readings
 
 | Key | English | Greek |

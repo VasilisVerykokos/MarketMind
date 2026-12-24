@@ -64,8 +64,7 @@ export const LessonView: React.FC<LessonViewProps> = ({ lesson, progress, onProg
             <div className="mt-4 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_260px] xl:gap-8">
                 <section aria-labelledby="screen-heading" className="min-w-0 rounded-card bg-surface shadow-card">
                     <div className="px-4 pt-5 sm:px-8 sm:pt-7">
-                        <p className="text-sm text-ink-3">{t.learn.step(screen + 1, last + 1)}</p>
-                        <h2 ref={heading} id="screen-heading" tabIndex={-1} className={`mt-1 ${h2}`}>{names[screen]}</h2>
+                        <h2 ref={heading} id="screen-heading" tabIndex={-1} className={h2}>{names[screen]}<span className="sr-only">, {t.learn.step(screen + 1, last + 1)}</span></h2>
                     </div>
 
                     {step && (
@@ -110,8 +109,10 @@ export const LessonView: React.FC<LessonViewProps> = ({ lesson, progress, onProg
                         {screen > 0 ? (
                             <button type="button" onClick={() => go(screen - 1)} className="min-h-12 rounded-lg border border-line px-5 font-semibold text-ink transition-colors hover:bg-surface-2">{t.learn.back}</button>
                         ) : <span />}
+                        {/* The heading already says it to screen readers, and the route on the right shows it on wide screens */}
+                        <span aria-hidden="true" className="text-sm text-ink-3 xl:hidden">{t.learn.step(screen + 1, last + 1)}</span>
                         {screen < last ? (
-                            <button type="button" onClick={() => go(screen + 1)} className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-accent px-7 font-bold text-on-accent transition-opacity hover:opacity-90">
+                            <button type="button" onClick={() => go(screen + 1)} className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-accent px-5 font-bold sm:px-7 text-on-accent transition-opacity hover:opacity-90">
                                 {t.learn.next}<ArrowRight size={18} aria-hidden="true" />
                             </button>
                         ) : (

@@ -40,7 +40,7 @@ export const NumberField: React.FC<NumberFieldProps> = ({ label, value, onChange
     return (
         <div className="min-w-0">
             <label htmlFor={id} className="block text-sm font-semibold text-ink-2">{label}</label>
-            <div className={`mt-1 flex h-11 items-center gap-2 rounded-lg bg-surface-2 px-3 focus-within:outline focus-within:outline-2 focus-within:outline-accent-ink ${error ? 'ring-1 ring-down' : ''}`}>
+            <div className={`mt-1 flex h-11 items-center gap-2 rounded-lg border bg-surface px-3 focus-within:outline focus-within:outline-2 focus-within:outline-accent-ink ${error ? 'border-down ring-1 ring-down' : 'border-field'}`}>
                 <input
                     id={id}
                     type="text"

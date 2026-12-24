@@ -58,7 +58,7 @@ export default function RiskReportTool({ prices, stockName, comparison, onCompar
                     xKey="date"
                     xTicks={ticks}
                     xLabel={(date: string) => fmt.axisDate(date, long)}
-                    series={[{ key: 'fall', name: s.chartTitle, color: 'volatility', filled: true }]}
+                    series={[{ key: 'fall', name: s.chartTitle, color: 'accent-ink', filled: true }]}
                     yRange={[Math.min(-1, ...falls.map(d => d.fall)), 0]}
                     yLabel={v => `${fmt.number(v, 0)}%`}
                     label={s.chartTitle}
@@ -74,7 +74,29 @@ export default function RiskReportTool({ prices, stockName, comparison, onCompar
 
             {worstFalls.length > 0 && (
                 <Panel title={s.fallsTitle(worstFalls.length)}>
-                    <ol className="grid gap-3">
+                    <table className="hidden w-full border-collapse text-left sm:table">
+                        <thead>
+                            <tr className="border-b border-line text-sm text-ink-3">
+                                <th scope="col" className="py-2 pr-4 font-semibold">{s.columns.fall}</th>
+                                <th scope="col" className="py-2 pr-4 font-semibold">{s.columns.high}</th>
+                                <th scope="col" className="py-2 pr-4 font-semibold">{s.columns.low}</th>
+                                <th scope="col" className="py-2 pr-4 text-right font-semibold">{s.columns.days}</th>
+                                <th scope="col" className="py-2 pl-4 font-semibold">{s.columns.back}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {worstFalls.map(fall => (
+                                <tr key={fall.startIndex} className="border-b border-line align-top last:border-0">
+                                    <th scope="row" className="py-2 pr-4 font-bold text-ink">▼ {pct(fall.fallPct)}</th>
+                                    <td className="py-2 pr-4 text-ink-2">{fmt.date(fall.startDate)}</td>
+                                    <td className="py-2 pr-4 text-ink-2">{fmt.date(fall.bottomDate)}</td>
+                                    <td className="py-2 pr-4 text-right font-bold text-ink">{fall.bottomIndex - fall.startIndex}</td>
+                                    <td className="py-2 pl-4 text-ink-2">{fall.recoveryDate ? fmt.date(fall.recoveryDate) : s.notYet}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                    <ol className="grid gap-3 sm:hidden">
                         {worstFalls.map(fall => (
                             <li key={fall.startIndex} className="border-t border-line pt-3 first:border-0 first:pt-0">
                                 <p className="text-lg font-bold text-ink">▼ {pct(fall.fallPct)}</p>

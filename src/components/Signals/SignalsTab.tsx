@@ -4,7 +4,8 @@ import type { IndicatorData, SignalEvent } from '../../types';
 import { CORE, readAt, directionChanges, recordVerdict, isNoise, noiseLeans, chanceBand, evidenceFor, RECORD_HORIZON, STANCE_WINDOW, type CoreKey, type Read, type ReadLabel, type TrackRecord } from '../../utils/read';
 import { staleFor } from '../../utils/dateRange';
 import { ReadCard } from '../Overview/ReadCard';
-import { FAMILY_DOT } from '../familyStyle';
+import { TERM_FOR } from '../indicatorTerms';
+import { Term } from '../UI/Term';
 import { StanceBadge } from '../UI/StanceBadge';
 import { RecordBar, RecordBarKey } from '../UI/RecordBar';
 import { useI18n } from '../../i18n';
@@ -110,9 +111,9 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                     {fmt.shortDate(date)}
                                 </span>
                                 <span aria-hidden="true" className={`flex h-11 w-11 items-center justify-center rounded-lg ${tone}`}>{glyph}</span>
-                                {/* All three, so each day visibly adds up to six; gaps instead of spaces keep it on one line. */}
-                                <span aria-hidden="true" className="flex gap-px whitespace-nowrap sm:gap-0.5 text-xs font-semibold">
-                                    <span className="text-up">{r.up}▲</span><span className="text-down">{r.down}▼</span><span className="text-ink-3">{r.neutral}◆</span>
+                                {/* Up and down only: with the neutral count too, the figures touched the latest day's ring */}
+                                <span aria-hidden="true" className="flex gap-1 whitespace-nowrap text-xs font-semibold">
+                                    <span className="text-up">{r.up}▲</span><span className="text-down">{r.down}▼</span>
                                 </span>
                             </li>
                         );
@@ -150,7 +151,7 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                         </tr>
                     </thead>
                     <tbody>
-                        {CORE.map(({ key, family }, i) => {
+                        {CORE.map(({ key }, i) => {
                             const rec = records[key];
                             const hit = rec.scored ? rec.hits / rec.scored : 0;
                             const verdict = recordVerdict(rec);
@@ -159,14 +160,9 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                 // Phones: name and badge on one line, the record full-width under them
                                 <tr key={key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-line py-3 last:border-0 sm:table-row">
                                     <th scope="row" className="py-0 pr-3 text-left font-normal sm:py-3">
-                                        {/* Same wrap as the indicator cards: a long family name drops a line instead of splitting "RSI 14" */}
-                                        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                            <span className="flex items-center gap-2 whitespace-nowrap">
-                                                <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${FAMILY_DOT[family]}`} />
-                                                <span className="font-bold text-ink">{t.indicators[key].name}</span>
-                                            </span>
-                                            <span className="text-sm text-ink-3">{t.families[family]}</span>
-                                        </span>
+                                        {/* The same names as the readings on Stock */}
+                                        <span className="block font-bold leading-snug text-ink">{t.readings.names[key]}</span>
+                                        <span className="block text-sm text-ink-3"><Term id={TERM_FOR[key]}>{t.indicators[key].name}</Term></span>
                                     </th>
                                     <td className="justify-self-end py-0 sm:py-3 sm:pr-3"><StanceBadge stance={read.stances[i].stance} muted={isNoisy} /></td>
                                     <td className="col-span-2 py-0 sm:min-w-[180px] sm:py-3">
