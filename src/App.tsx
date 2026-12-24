@@ -419,11 +419,13 @@ function App() {
   const { isSample } = view;
   const displayName = isSample ? t.empty.sampleName
     : view.name ?? (view.fileName ? view.fileName.replace(/^\d+-/, '').replace(/_.*$/, '').replace(/\.csv$/i, '').toUpperCase() : '');
+  // Practice mode plays on an unnamed stretch, so neither the tab title nor the hidden heading names the stock there
+  const heading = tab === 'advanced' && tool === 'practice' ? t.tools.names.practice : displayName;
   // The browser tab names the stock, so several open tabs can be told apart
   useEffect(() => {
-    const page = tab === 'learn' ? t.tabs.learn : hasData && displayName;
+    const page = tab === 'learn' ? t.tabs.learn : hasData && heading;
     document.title = page ? `${page} · MarketMind` : 'MarketMind';
-  }, [hasData, displayName, tab, t]);
+  }, [hasData, heading, tab, t]);
 
   // An error clears itself after a while, but not while the pointer or focus is on it
   // Tied to the error itself: a bar closed while hovered must not hold the next one open
@@ -549,7 +551,7 @@ function App() {
           ) : (
             <>
               {/* Stock's price card carries the visible h1; the other tabs name the stock for screen readers */}
-              {tab !== 'overview' && <h1 className="sr-only">{displayName}</h1>}
+              {tab !== 'overview' && <h1 className="sr-only">{heading}</h1>}
               {tab === 'overview' && (
                 <OverviewTab
                   rows={full.processedData}
