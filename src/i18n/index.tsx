@@ -21,14 +21,22 @@ const makeFormat = (locale: string) => {
     const num2 = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
     const pct0 = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
+    // Building a formatter is slow, and chart axes format every label on every frame while zooming
+    const byDigits = new Map<number, Intl.NumberFormat>();
+    const fixed = (digits: number) => {
+        let f = byDigits.get(digits);
+        if (!f) byDigits.set(digits, (f = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits })));
+        return f;
+    };
+    const monthYear = new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric' });
+    const dayMonth = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
     return {
         /** A price, in its currency when known (CSV files don't say which currency they use). */
         price: (value: number, currency?: string | null) =>
             currency
                 ? new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
                 : num2.format(value),
-        number: (value: number, digits = 2) =>
-            new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value),
+        number: (value: number, digits = 2) => fixed(digits).format(value),
         /** A percent change with an explicit sign, e.g. +1.25% */
         change: (percent: number) =>
             new Intl.NumberFormat(locale, { signDisplay: 'exceptZero', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(percent) + '%',
@@ -37,10 +45,9 @@ const makeFormat = (locale: string) => {
         compact: (value: number) => compact.format(value),
         date: (iso: string, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }) =>
             new Date(iso).toLocaleDateString(locale, opts),
-        shortDate: (iso: string) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short' }),
+        shortDate: (iso: string) => dayMonth.format(new Date(iso)),
         /** Chart axis label: day and month, or month and year when the axis spans years. */
-        axisDate: (iso: string, withYear: boolean) =>
-            new Date(iso).toLocaleDateString(locale, withYear ? { month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' }),
+        axisDate: (iso: string, withYear: boolean) => (withYear ? monthYear : dayMonth).format(new Date(iso)),
     };
 };
 

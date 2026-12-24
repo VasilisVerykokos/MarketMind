@@ -181,6 +181,7 @@ export const en = {
         // Cards inside the band have no bar, so the definition can't lean on one
         normalOdds: "Normal odds: how often this stock's price moved the signalled way over any 5 trading days, signal or not. A record within what chance alone gives for this many signals reads \"About the same as usual\": its signals added little here. Only records outside that range get a bar, where the tick is normal odds, the shaded band is what chance alone gives and the dot is this indicator's record.",
         chartLabel: (name: string) => `Price chart with ${name}`,
+        dragToZoom: 'Scroll to zoom · drag to pick dates',
         showOnChart: 'Show on chart',
         shownOnChart: 'Shown on chart',
         signalUp: 'Up signal',

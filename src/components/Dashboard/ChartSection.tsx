@@ -1,7 +1,7 @@
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo } from 'react';
 import {
     ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-    ReferenceLine, ReferenceDot, Bar, Cell, Scatter,
+    ReferenceLine, ReferenceDot, ReferenceArea,
 } from 'recharts';
 import { ZoomIn, ZoomOut, Maximize2, XCircle } from 'lucide-react';
 import type { IndicatorData, ChartVisibility, SignalEvent } from '../../types';
@@ -9,6 +9,10 @@ import { useI18n } from '../../i18n';
 import { useThemeColors } from '../../theme/useThemeColors';
 import { SERIES_STYLE } from './seriesStyle';
 import { niceScale, spansYears, latestSignals, monthTicks } from '../../utils/chartScale';
+import { useChartZoom, barTicks, X_PAD } from '../../hooks/useChartZoom';
+import { Histogram, Candles, Markers } from '../UI/chartShapes';
+
+const AXIS_WIDTH = 64;
 
 interface ChartSectionProps {
     data: IndicatorData[];
@@ -27,25 +31,42 @@ interface ChartSectionProps {
 }
 
 interface ChartItem extends IndicatorData {
+    /** Position in the full data: the numeric x value. */
     idx: number;
     normalizedPrice?: number;
     normalizedCompare?: number | null;
-    candleRange?: number[];
-    candleBody?: number[];
-    isUp?: boolean;
-    buyMark?: number | null;
-    sellMark?: number | null;
 }
 
 type Get = (d: ChartItem) => number | null;
+type Bars = { x: number; v: number | null }[];
 const val = (v: number | undefined) => (v !== undefined && Number.isFinite(v) ? v : null);
+// Accessors live outside the component: a new function each render made recharts re-read every series every frame
+const GET = {
+    rsi: (d: ChartItem) => val(d.rsi),
+    stochK: (d: ChartItem) => val(d.stochastic?.k),
+    stochD: (d: ChartItem) => val(d.stochastic?.d),
+    williamsR: (d: ChartItem) => val(d.williamsR),
+    macd: (d: ChartItem) => val(d.macd?.macdLine),
+    macdSignal: (d: ChartItem) => val(d.macd?.signalLine),
+    ppo: (d: ChartItem) => val(d.ppo?.ppo),
+    ppoSignal: (d: ChartItem) => val(d.ppo?.signal),
+    roc: (d: ChartItem) => val(d.roc),
+    pmo: (d: ChartItem) => val(d.pmo?.t1020),
+    obv: (d: ChartItem) => val(d.obv),
+    bbUpper: (d: ChartItem) => d.bollingerBands?.upper,
+    bbLower: (d: ChartItem) => d.bollingerBands?.lower,
+    envUpper: (d: ChartItem) => d.envelopes?.upper,
+    envLower: (d: ChartItem) => d.envelopes?.lower,
+    sma10: (d: ChartItem) => d.pmo?.sma10,
+    sma20: (d: ChartItem) => d.pmo?.sma20,
+};
 
 /** One oscillator under the price chart, at its real scale. `lines[0]` is the indicator; later lines are its grey companions. */
 interface Pane {
     key: keyof typeof SERIES_STYLE;
     title: string;
     lines: Get[];
-    histogram?: Get;
+    histogram?: Bars;
     /** Fixed scale for bounded oscillators; otherwise a round-number scale fitted to the visible values. */
     fixed?: [number, number];
     /** The levels the signal rule crosses; they double as the ticks on a fixed scale. */
@@ -56,15 +77,6 @@ interface Pane {
 const minMax = (values: (number | undefined)[]) => {
     const v = values.filter((x): x is number => x !== undefined && !isNaN(x));
     return v.length ? [Math.min(...v), Math.max(...v)] : [0, 1];
-};
-
-const Triangle = ({ cx, cy, up, fill, stroke, big }: { cx?: number; cy?: number; up: boolean; fill: string; stroke: string; big: boolean }) => {
-    if (cx === undefined || cy === undefined || !Number.isFinite(cx) || !Number.isFinite(cy)) return null;
-    const s = big ? 8 : 5.5;
-    const d = up
-        ? `M ${cx} ${cy - s} L ${cx + s} ${cy + s * 0.75} L ${cx - s} ${cy + s * 0.75} Z`
-        : `M ${cx} ${cy + s} L ${cx + s} ${cy - s * 0.75} L ${cx - s} ${cy - s * 0.75} Z`;
-    return <path d={d} fill={fill} stroke={stroke} strokeWidth={1.5} strokeLinejoin="round" />;
 };
 
 export const ChartSection: React.FC<ChartSectionProps> = ({
@@ -82,75 +94,70 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
 }) => {
     const { t, fmt, reason } = useI18n();
     const c = useThemeColors();
-    // Zoom is tied to the data it was set on; new data (another stock or range) shows everything again
-    const [zoom, setZoom] = useState<{ start: number; end: number; length: number } | null>(null);
-    const zoomRange = useMemo(
-        () => (zoom && zoom.length === data.length ? zoom : data.length ? { start: 0, end: data.length - 1 } : null),
-        [zoom, data.length]
-    );
-    const setZoomRange = useCallback((r: { start: number; end: number }) => setZoom({ ...r, length: data.length }), [data.length]);
-
-    const zoomBy = useCallback((factor: number) => {
-        if (!zoomRange || data.length === 0) return;
-        const { start, end } = zoomRange;
-        const range = end - start;
-        const center = Math.floor((start + end) / 2);
-        const newRange = Math.min(data.length - 1, Math.max(10, Math.round(range * factor)));
-        const newStart = Math.max(0, Math.min(center - Math.floor(newRange / 2), data.length - 1 - newRange));
-        setZoomRange({ start: newStart, end: Math.min(data.length - 1, newStart + newRange) });
-    }, [zoomRange, data.length, setZoomRange]);
-
-    const visibleRawData = useMemo(() => {
-        if (!zoomRange || data.length === 0) return data.map((d, i) => ({ d, i }));
-        return data.slice(zoomRange.start, zoomRange.end + 1).map((d, i) => ({ d, i: zoomRange.start + i }));
-    }, [data, zoomRange]);
+    // Wheel, pinch, swipe and drag zoom; the x axis is the bar index, so the view slides between bars
+    const { zoom, lo, hi, from, to, gliding, step, zoomArea, drag, dragHandlers } = useChartZoom(data, AXIS_WIDTH);
+    // Whole bars in view, for scales, the summary and counts
+    const view = useMemo(() => data.slice(lo, hi + 1), [data, lo, hi]);
 
     // Of the signals in view, only the latest `markerLimit` are drawn (zooming in shows more of them)
     const { visibleSignals, inView } = useMemo(() => {
-        if (!zoomRange || comparisonSymbol || !visibility.signals) return { visibleSignals: [], inView: 0 };
-        const all = signals.filter(s => s.index >= zoomRange.start && s.index <= zoomRange.end && visibility[s.indicator]);
+        if (comparisonSymbol || !visibility.signals) return { visibleSignals: [], inView: 0 };
+        const all = signals.filter(s => s.index >= lo && s.index <= hi && visibility[s.indicator]);
         return { visibleSignals: latestSignals(all, markerLimit), inView: all.length };
-    }, [signals, zoomRange, comparisonSymbol, visibility, markerLimit]);
+    }, [signals, lo, hi, comparisonSymbol, visibility, markerLimit]);
 
-    const chartData = useMemo<ChartItem[]>(() => {
-        const rows = visibleRawData.map(v => v.d);
-        const [lo, hi] = minMax(rows.flatMap(r => [r.low, r.high]));
-        const pad = (hi - lo || 1) * 0.04;
-        const types = new Map<number, Set<string>>();
-        for (const s of visibleSignals) types.set(s.index, (types.get(s.index) ?? new Set()).add(s.type));
-
-        const startPrice = rows[0]?.price || 1;
-        const firstComp = rows.find(r => r.comparisonPrice !== undefined)?.comparisonPrice || 1;
-
-        return visibleRawData.map(({ d, i }) => ({
+    // The loaded bars run past the view to the next block edge, so the chart data stays the same object for
+    // several frames of a glide. Dev React deep-compares changed props (big blocks keep that rare); a built app
+    // pays instead for drawing off-screen bars (small blocks). Only off-screen bars differ, never the picture.
+    const block = 2 ** Math.ceil(Math.log2(Math.max(4, (hi - lo) / (import.meta.env.DEV ? 4 : 16))));
+    const dataFrom = Math.floor(from / block) * block;
+    const dataTo = Math.min(data.length - 1, Math.ceil(to / block) * block);
+    // Comparison lines start at 0% on the first bar in view
+    const startPrice = comparisonSymbol ? view[0]?.price || 1 : 1;
+    const firstComp = comparisonSymbol ? view.find(r => r.comparisonPrice !== undefined)?.comparisonPrice || 1 : 1;
+    const chartData = useMemo<ChartItem[]>(() =>
+        data.slice(dataFrom, dataTo + 1).map((d, k) => ({
             ...d,
-            idx: i,
-            candleRange: [d.low, d.high],
-            candleBody: [Math.min(d.open, d.price), Math.max(d.open, d.price)],
-            isUp: d.price >= d.open,
+            idx: dataFrom + k,
             normalizedPrice: comparisonSymbol ? ((d.price - startPrice) / startPrice) * 100 : undefined,
             normalizedCompare: comparisonSymbol && d.comparisonPrice !== undefined ? ((d.comparisonPrice - firstComp) / firstComp) * 100 : null,
-            // Markers anchored to the bar, drawn as one Scatter layer: one ReferenceLine per signal
-            // made React throw "Invalid array length" on long histories with every indicator on.
-            buyMark: types.get(i)?.has('Buy') ? d.low - pad : null,
-            sellMark: types.get(i)?.has('Sell') ? d.high + pad : null,
-        }));
-    }, [visibleRawData, visibleSignals, comparisonSymbol]);
+        })), [data, dataFrom, dataTo, comparisonSymbol, startPrice, firstComp]);
+    const inViewData = useMemo(() => chartData.filter(d => d.idx >= lo && d.idx <= hi), [chartData, lo, hi]);
 
+    // Markers anchored to the bar, drawn as one path per direction (a shape per marker cost a component each per frame).
+    // On the plotted close in line mode (the tip touches the line); at the wick's end in candles
+    const { buys, sells } = useMemo(() => {
+        const [min, max] = minMax(view.flatMap(r => [r.low, r.high]));
+        const pad = (max - min || 1) * 0.04;
+        const at = (type: string, mark: (d: IndicatorData) => number) => [...new Set(visibleSignals.filter(s => s.type === type).map(s => s.index))]
+            .filter(i => data[i])
+            .map(i => ({ x: i, y: mark(data[i]) }));
+        return {
+            buys: at('Buy', d => (chartMode === 'candlestick' ? d.low - pad * 0.3 : d.price)),
+            sells: at('Sell', d => (chartMode === 'candlestick' ? d.high + pad * 0.3 : d.price)),
+        };
+    }, [data, view, visibleSignals, chartMode]);
+
+    // Fitted to the bars in view (not rounded out to whole ticks), so it moves smoothly while the view glides
     const priceScale = useMemo(() => {
-        if (chartData.length === 0) return niceScale(0, 100);
-        if (comparisonSymbol) {
-            const all = chartData.flatMap(d => [d.normalizedPrice ?? 0, ...(d.normalizedCompare !== null && d.normalizedCompare !== undefined ? [d.normalizedCompare] : [])]);
-            return niceScale(Math.min(...all), Math.max(...all));
-        }
-        const values = chartData.flatMap(d => [d.low, d.high, d.buyMark ?? d.low, d.sellMark ?? d.high]);
-        if (visibility.bollinger) chartData.forEach(d => d.bollingerBands && values.push(d.bollingerBands.upper, d.bollingerBands.lower));
+        const values = comparisonSymbol
+            ? inViewData.flatMap(d => [d.normalizedPrice ?? 0, d.normalizedCompare ?? NaN])
+            : [...inViewData.flatMap(d => [d.low, d.high, ...(visibility.bollinger && d.bollingerBands ? [d.bollingerBands.upper, d.bollingerBands.lower] : [])]), ...[...buys, ...sells].map(m => m.y)];
         const finite = values.filter(Number.isFinite);
-        return niceScale(Math.min(...finite), Math.max(...finite));
-    }, [chartData, visibility.bollinger, comparisonSymbol]);
-    const longAxis = spansYears(chartData);
+        const [min, max] = finite.length ? [Math.min(...finite), Math.max(...finite)] : [0, 100];
+        const pad = (max - min || Math.abs(max) || 1) * 0.035;
+        const domain: [number, number] = [min - pad, max + pad];
+        const nice = niceScale(domain[0], domain[1]);
+        return { domain, ticks: nice.ticks.filter(v => v >= domain[0] && v <= domain[1]), digits: nice.digits };
+    }, [inViewData, buys, sells, visibility.bollinger, comparisonSymbol]);
+    const longAxis = spansYears(view);
+    const xTicks = useMemo(() => barTicks(data, lo, hi, longAxis ? monthTicks(view) : null), [data, lo, hi, longAxis, view]);
+    // Drawn by hand; built once per data change, not per frame
+    const candles = useMemo(() => chartData.map(d => ({ x: d.idx, open: d.open, close: d.price, high: d.high, low: d.low })), [chartData]);
+    const macdBars = useMemo<Bars>(() => chartData.map(d => ({ x: d.idx, v: val(d.macd?.histogram) })), [chartData]);
+    const ppoBars = useMemo<Bars>(() => chartData.map(d => ({ x: d.idx, v: val(d.ppo?.histogram) })), [chartData]);
 
-    const zoomPercent = zoomRange && data.length ? Math.round(((zoomRange.end - zoomRange.start + 1) / data.length) * 100) : 100;
+    const zoomPercent = data.length ? Math.round((view.length / data.length) * 100) : 100;
     const hoveredRow = hoveredSignalIndex;
     const selectedRow = selectedSignal ? chartData.find(d => d.idx === selectedSignal.index) : undefined;
     const axisTick = { fontSize: 12, fill: c('ink-3') };
@@ -158,47 +165,51 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
 
     // Each oscillator that is on gets its own pane at its real scale, in the legend's order
     const panes = ([
-        visibility.rsi && { key: 'rsi', title: 'RSI 14', lines: [d => val(d.rsi)], fixed: [0, 100], levels: [30, 70] },
-        visibility.stochastic && { key: 'stochastic', title: `${t.advanced.chips.stochastic} %K · %D`, lines: [d => val(d.stochastic?.k), d => val(d.stochastic?.d)], fixed: [0, 100], levels: [20, 80] },
-        visibility.williamsR && { key: 'williamsR', title: 'Williams %R 14', lines: [d => val(d.williamsR)], fixed: [-100, 0], levels: [-80, -20] },
-        visibility.macd && { key: 'macd', title: 'MACD 12/26/9', lines: [d => val(d.macd?.macdLine), d => val(d.macd?.signalLine)], histogram: d => val(d.macd?.histogram), levels: [0] },
-        visibility.ppo && { key: 'ppo', title: 'PPO', lines: [d => val(d.ppo?.ppo), d => val(d.ppo?.signal)], histogram: d => val(d.ppo?.histogram), levels: [0] },
-        visibility.roc && { key: 'roc', title: 'ROC 12', lines: [d => val(d.roc)], levels: [0] },
+        visibility.rsi && { key: 'rsi', title: 'RSI 14', lines: [GET.rsi], fixed: [0, 100], levels: [30, 70] },
+        visibility.stochastic && { key: 'stochastic', title: `${t.advanced.chips.stochastic} %K · %D`, lines: [GET.stochK, GET.stochD], fixed: [0, 100], levels: [20, 80] },
+        visibility.williamsR && { key: 'williamsR', title: 'Williams %R 14', lines: [GET.williamsR], fixed: [-100, 0], levels: [-80, -20] },
+        visibility.macd && { key: 'macd', title: 'MACD 12/26/9', lines: [GET.macd, GET.macdSignal], histogram: macdBars, levels: [0] },
+        visibility.ppo && { key: 'ppo', title: 'PPO', lines: [GET.ppo, GET.ppoSignal], histogram: ppoBars, levels: [0] },
+        visibility.roc && { key: 'roc', title: 'ROC 12', lines: [GET.roc], levels: [0] },
         // Method A's SMA10 and SMA20 are drawn on the price; Method B's signal line crosses zero here
-        visibility.pmo && pmoMethod === 'B' && { key: 'pmo', title: 'PMO · T10-20', lines: [d => val(d.pmo?.t1020)], levels: [0] },
-        visibility.obv && { key: 'obv', title: 'OBV', lines: [d => val(d.obv)], levels: [], compact: true },
+        visibility.pmo && pmoMethod === 'B' && { key: 'pmo', title: 'PMO · T10-20', lines: [GET.pmo], levels: [0] },
+        visibility.obv && { key: 'obv', title: 'OBV', lines: [GET.obv], levels: [], compact: true },
     ] as (Pane | false)[]).filter((p): p is Pane => !!p && !comparisonSymbol);
 
     const paneScale = (p: Pane) => {
         if (p.fixed) return { domain: p.fixed, ticks: p.levels, digits: 0 };
-        const values = chartData.flatMap(d => [...p.lines.map(get => get(d)), p.histogram?.(d) ?? null]).filter((v): v is number => v !== null);
+        const values = [
+            ...inViewData.flatMap(d => p.lines.map(get => get(d))),
+            ...(p.histogram ?? []).filter(b => b.x >= lo && b.x <= hi).map(b => b.v),
+        ].filter((v): v is number => v !== null);
         return values.length ? niceScale(Math.min(...values, ...p.levels), Math.max(...values, ...p.levels), 3) : niceScale(-1, 1, 3);
     };
 
     const xAxis = (show: boolean) => (
-        <XAxis dataKey="date" ticks={longAxis ? monthTicks(chartData) : undefined} interval={longAxis ? 'equidistantPreserveStart' : 'preserveEnd'} tickFormatter={d => fmt.axisDate(d, longAxis)} tick={axisTick} axisLine={false} tickLine={false} minTickGap={longAxis ? 16 : 56} hide={!show} height={show ? 30 : 0} />
+        // Every tick as given (xTicks keeps them apart): the overlap check measured each label every frame
+        <XAxis dataKey="idx" type="number" domain={[zoom.start, zoom.end]} allowDataOverflow ticks={xTicks} interval={0} tickFormatter={i => (data[Math.round(i)] ? fmt.axisDate(data[Math.round(i)].date, longAxis) : '')} tick={axisTick} axisLine={false} tickLine={false} hide={!show} height={show ? 30 : 0} padding={{ left: X_PAD, right: X_PAD }} />
     );
 
     // The picture is not readable by assistive tech, so the facts of the visible span are given as text
-    const first = chartData[0], last = chartData[chartData.length - 1];
-    const inSpan = zoomRange ? signals.filter(s => s.index >= zoomRange.start && s.index <= zoomRange.end && visibility[s.indicator]) : [];
+    const first = view[0], last = view[view.length - 1];
+    const inSpan = signals.filter(s => s.index >= lo && s.index <= hi && visibility[s.indicator]);
     const summary = first && last && t.advanced.chartSummary(
         fmt.date(first.date), fmt.date(last.date),
         fmt.price(first.price, currency), fmt.price(last.price, currency),
         fmt.change(((last.price - first.price) / first.price) * 100),
-        fmt.price(Math.min(...chartData.map(r => r.low)), currency), fmt.price(Math.max(...chartData.map(r => r.high)), currency),
+        fmt.price(Math.min(...view.map(r => r.low)), currency), fmt.price(Math.max(...view.map(r => r.high)), currency),
         inSpan.filter(s => s.type === 'Buy').length, inSpan.filter(s => s.type === 'Sell').length,
     );
 
     return (
-        <div className="relative w-full" data-export="main-chart">
+        <div ref={zoomArea} className="relative w-full" data-export="main-chart">
         <p id="advanced-chart-summary" className="sr-only">{summary}</p>
         {/* Always rendered, so screen readers hear the caption change as zoom, range or chips hide markers.
             Phones: its own line above the chart (floating, it covered the top price tick); from 640px it floats top right */}
         <p role="status" className="px-2 pb-1 text-right text-xs font-semibold text-ink-3 empty:p-0 sm:absolute sm:right-3 sm:top-3 sm:z-20 sm:max-w-[calc(100%-13rem)] sm:p-0">
             {visibleSignals.length < inView ? t.markers.capped(visibleSignals.length, inView) : ''}
         </p>
-        <div className="relative h-[436px] w-full sm:h-[516px]">
+        <div className="relative h-[436px] w-full select-none sm:h-[516px]">
             {comparisonSymbol && (
                 <div className="absolute left-1/2 top-2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-[13px] shadow-pop">
                     <span className="text-ink-2">{t.compare.with}</span>
@@ -211,15 +222,16 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
 
             <div className="absolute left-2 top-2 z-20 flex items-center gap-1" role="group" aria-label={t.advanced.zoom}>
                 {[
-                    { label: t.advanced.zoomIn, onClick: () => zoomBy(0.8), Icon: ZoomIn },
-                    { label: t.advanced.zoomOut, onClick: () => zoomBy(1.25), Icon: ZoomOut },
-                    { label: t.advanced.zoomReset, onClick: () => setZoomRange({ start: 0, end: data.length - 1 }), Icon: Maximize2 },
-                ].map(({ label, onClick, Icon }) => (
-                    <button key={label} type="button" onClick={onClick} aria-label={label} title={label} className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-ink-2 transition-colors hover:text-ink">
+                    { label: t.advanced.zoomIn, factor: 0.6, Icon: ZoomIn },
+                    { label: t.advanced.zoomOut, factor: 1 / 0.6, Icon: ZoomOut },
+                    { label: t.advanced.zoomReset, factor: Infinity, Icon: Maximize2 },
+                ].map(({ label, factor, Icon }) => (
+                    <button key={label} type="button" onClick={() => step(factor, 0.5, 0)} aria-label={label} title={label} className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-ink-2 transition-colors hover:text-ink">
                         <Icon size={16} aria-hidden="true" />
                     </button>
                 ))}
                 <span className="ml-1.5 text-xs font-semibold text-ink-3">{zoomPercent}%<span className="sr-only"> {t.advanced.zoomShare}</span></span>
+                <span className="ml-2 hidden text-xs text-ink-3 lg:inline">{t.overview.dragToZoom}</span>
             </div>
 
             {selectedSignal && (
@@ -233,7 +245,8 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
             )}
 
             <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={chartData} syncId="mm-advanced" margin={{ top: 56, right: 4, left: 0, bottom: 0 }} aria-label={t.advanced.chartLabel} aria-describedby="advanced-chart-summary">
+                {/* Synced by x value (bar index), not list position: the marker series made positions disagree between panes */}
+                <ComposedChart data={chartData} syncId="mm-advanced" syncMethod="value" margin={{ top: 56, right: 4, left: 0, bottom: 0 }} aria-label={t.advanced.chartLabel} aria-describedby="advanced-chart-summary" {...dragHandlers}>
                     <defs>
                         <linearGradient id="adv-price" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stopColor={c('ink')} stopOpacity={0.12} />
@@ -249,16 +262,19 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                         domain={priceScale.domain}
                         ticks={priceScale.ticks}
                         tick={axisTick}
+                        interval={0}
                         axisLine={false}
                         tickLine={false}
-                        width={64}
+                        width={AXIS_WIDTH}
                         tickFormatter={v => (comparisonSymbol ? `${fmt.number(v, priceScale.digits)}%` : fmt.number(v, priceScale.digits))}
                     />
-                    <Tooltip
+                    {/* Hidden while the view glides: it re-measures itself every render, which forced a layout each frame */}
+                    {!gliding && <Tooltip
                         cursor={{ stroke: c('ink-3'), strokeDasharray: '3 3' }}
                         content={({ active, payload }) => {
                             if (!active || !payload?.length) return null;
-                            const d = payload[0].payload as ChartItem;
+                            const d = payload.find(e => e.payload && 'date' in e.payload)?.payload as ChartItem | undefined;
+                            if (!d) return null;
                             const rows: [string, string][] = comparisonSymbol
                                 ? [[t.advanced.tooltip.close, `${fmt.number(d.normalizedPrice ?? 0)}%`], ...(d.normalizedCompare != null ? [[comparisonSymbol, `${fmt.number(d.normalizedCompare)}%`] as [string, string]] : [])]
                                 : [
@@ -278,23 +294,26 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                                     {rows.map(([k, v]) => (
                                         <div key={k} className="flex justify-between gap-4"><span className="text-ink-2">{k}</span><span className="font-semibold text-ink">{v}</span></div>
                                     ))}
+                                    {/* Same rule as the markers: hidden in comparison mode or when signals are off */}
+                                    {!comparisonSymbol && visibility.signals && buys.some(m => m.x === d.idx) && <div className="mt-1 font-semibold text-up">▲ {t.overview.signalUp}</div>}
+                                    {!comparisonSymbol && visibility.signals && sells.some(m => m.x === d.idx) && <div className="mt-1 font-semibold text-down">▼ {t.overview.signalDown}</div>}
                                 </div>
                             );
                         }}
-                    />
+                    />}
 
                     {!comparisonSymbol && (
                         <>
                             {visibility.bollinger && (
                                 <>
-                                    <Line yAxisId="price" type="monotone" dataKey={(d: ChartItem) => d.bollingerBands?.upper} {...style('bollinger')} strokeWidth={1.5} dot={false} isAnimationActive={false} />
-                                    <Line yAxisId="price" type="monotone" dataKey={(d: ChartItem) => d.bollingerBands?.lower} {...style('bollinger')} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                                    <Line yAxisId="price" type="monotone" dataKey={GET.bbUpper} {...style('bollinger')} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                                    <Line yAxisId="price" type="monotone" dataKey={GET.bbLower} {...style('bollinger')} strokeWidth={1.5} dot={false} isAnimationActive={false} />
                                 </>
                             )}
                             {visibility.envelopes && (
                                 <>
-                                    <Line yAxisId="price" type="monotone" dataKey={(d: ChartItem) => d.envelopes?.upper} {...style('envelopes')} strokeWidth={1.5} dot={false} isAnimationActive={false} />
-                                    <Line yAxisId="price" type="monotone" dataKey={(d: ChartItem) => d.envelopes?.lower} {...style('envelopes')} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                                    <Line yAxisId="price" type="monotone" dataKey={GET.envUpper} {...style('envelopes')} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                                    <Line yAxisId="price" type="monotone" dataKey={GET.envLower} {...style('envelopes')} strokeWidth={1.5} dot={false} isAnimationActive={false} />
                                 </>
                             )}
                             {visibility.sma && <Line yAxisId="price" type="monotone" dataKey="sma" {...style('sma')} strokeWidth={2} dot={false} isAnimationActive={false} />}
@@ -302,8 +321,8 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                             {visibility.ema && <Line yAxisId="price" type="monotone" dataKey="ema" {...style('ema')} strokeWidth={2} dot={false} isAnimationActive={false} />}
                             {visibility.pmo && pmoMethod === 'A' && (
                                 <>
-                                    <Line yAxisId="price" type="monotone" dataKey={(d: ChartItem) => d.pmo?.sma10} name="SMA10" stroke={c('volume')} strokeWidth={2} dot={false} isAnimationActive={false} />
-                                    <Line yAxisId="price" type="monotone" dataKey={(d: ChartItem) => d.pmo?.sma20} name="SMA20" stroke={c('volume')} strokeDasharray="6 4" strokeWidth={2} dot={false} isAnimationActive={false} />
+                                    <Line yAxisId="price" type="monotone" dataKey={GET.sma10} name="SMA10" stroke={c('volume')} strokeWidth={2} dot={false} isAnimationActive={false} />
+                                    <Line yAxisId="price" type="monotone" dataKey={GET.sma20} name="SMA20" stroke={c('volume')} strokeDasharray="6 4" strokeWidth={2} dot={false} isAnimationActive={false} />
                                 </>
                             )}
                         </>
@@ -316,13 +335,9 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                         </>
                     ) : chartMode === 'candlestick' ? (
                         <>
-                            <Bar yAxisId="price" dataKey="candleRange" barSize={1} isAnimationActive={false}>
-                                {chartData.map((e, i) => <Cell key={`w-${i}`} fill={e.isUp ? c('up') : c('down')} />)}
-                            </Bar>
-                            <Bar yAxisId="price" dataKey="candleBody" barSize={6} isAnimationActive={false}>
-                                {/* Up candles hollow, down candles filled: direction doesn't rely on colour alone */}
-                                {chartData.map((e, i) => <Cell key={`b-${i}`} fill={e.isUp ? c('surface') : c('down')} stroke={e.isUp ? c('up') : c('down')} />)}
-                            </Bar>
+                            <Candles points={candles} x0={zoom.start} x1={zoom.end} y0={priceScale.domain[0]} y1={priceScale.domain[1]} up={c('up')} down={c('down')} surface={c('surface')} />
+                            {/* Invisible: gives the tooltip and hover line a series to follow, since the candles are drawn by hand */}
+                            <Line yAxisId="price" dataKey="price" stroke="transparent" dot={false} activeDot={false} isAnimationActive={false} />
                         </>
                     ) : (
                         <Area yAxisId="price" type="monotone" dataKey="price" stroke={c('ink')} strokeWidth={2} fill="url(#adv-price)" isAnimationActive={false} />
@@ -330,17 +345,18 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
 
                     {!comparisonSymbol && visibility.signals && (
                         <>
-                            <Scatter yAxisId="price" dataKey="buyMark" isAnimationActive={false} shape={(p: { cx?: number; cy?: number; payload?: ChartItem }) => <Triangle {...p} up fill={c('up')} stroke={c('surface')} big={p.payload?.idx === hoveredRow} />} />
-                            <Scatter yAxisId="price" dataKey="sellMark" isAnimationActive={false} shape={(p: { cx?: number; cy?: number; payload?: ChartItem }) => <Triangle {...p} up={false} fill={c('down')} stroke={c('surface')} big={p.payload?.idx === hoveredRow} />} />
+                            <Markers points={buys} x0={zoom.start} x1={zoom.end} y0={priceScale.domain[0]} y1={priceScale.domain[1]} up fill={c('up')} stroke={c('surface')} big={hoveredRow} />
+                            <Markers points={sells} x0={zoom.start} x1={zoom.end} y0={priceScale.domain[0]} y1={priceScale.domain[1]} up={false} fill={c('down')} stroke={c('surface')} big={hoveredRow} />
                         </>
                     )}
 
                     {selectedRow && !comparisonSymbol && (
                         <>
-                            <ReferenceLine yAxisId="price" x={selectedRow.date} stroke={c('accent')} strokeWidth={2} strokeDasharray="5 5" />
-                            <ReferenceDot yAxisId="price" x={selectedRow.date} y={selectedRow.price} r={6} fill={c('accent')} stroke={c('surface')} strokeWidth={2.5} />
+                            <ReferenceLine yAxisId="price" x={selectedRow.idx} stroke={c('accent')} strokeWidth={2} strokeDasharray="5 5" />
+                            <ReferenceDot yAxisId="price" x={selectedRow.idx} y={selectedRow.price} r={6} fill={c('accent')} stroke={c('surface')} strokeWidth={2.5} />
                         </>
                     )}
+                    {drag && <ReferenceArea yAxisId="price" x1={drag.from} x2={drag.to} fill={c('ink')} fillOpacity={0.08} stroke={c('ink-3')} strokeOpacity={0.4} />}
                 </ComposedChart>
             </ResponsiveContainer>
         </div>
@@ -354,14 +370,14 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                         {/* Fixed heights: percentage heights inside flexible parents let charts collapse */}
                         <div className={last ? 'h-[126px] sm:h-[146px]' : 'h-[96px] sm:h-[116px]'}>
                             <ResponsiveContainer width="100%" height="100%">
-                                <ComposedChart data={chartData} syncId="mm-advanced" margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
+                                <ComposedChart data={chartData} syncId="mm-advanced" syncMethod="value" margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
                                     <CartesianGrid vertical={false} stroke={c('line')} />
                                     {xAxis(last)}
-                                    <YAxis orientation="right" domain={scale.domain} ticks={scale.ticks} tick={axisTick} axisLine={false} tickLine={false} width={64} tickFormatter={v => (p.compact ? fmt.compact(v) : fmt.number(v, scale.digits))} />
+                                    <YAxis orientation="right" domain={scale.domain} ticks={scale.ticks} tick={axisTick} interval={0} axisLine={false} tickLine={false} width={AXIS_WIDTH} tickFormatter={v => (p.compact ? fmt.compact(v) : fmt.number(v, scale.digits))} />
                                     {/* The price chart's tooltip lists every value; here only the hover line follows along */}
-                                    <Tooltip content={() => null} cursor={{ stroke: c('ink-3'), strokeDasharray: '3 3' }} />
+                                    {!gliding && <Tooltip content={() => null} cursor={{ stroke: c('ink-3'), strokeDasharray: '3 3' }} />}
                                     {p.levels.map(y => <ReferenceLine key={y} y={y} stroke={c('ink-3')} strokeDasharray="4 4" />)}
-                                    {p.histogram && <Bar dataKey={p.histogram} fill={c(SERIES_STYLE[p.key].color, 0.25)} isAnimationActive={false} />}
+                                    {p.histogram && <Histogram points={p.histogram} x0={zoom.start} x1={zoom.end} y0={scale.domain[0]} y1={scale.domain[1]} fill={c(SERIES_STYLE[p.key].color, 0.25)} />}
                                     {p.lines.slice(1).map((get, j) => <Line key={j} type="monotone" dataKey={get} stroke={c('ink-3')} strokeWidth={1.5} dot={false} isAnimationActive={false} />)}
                                     {/* Solid: the chips' dashes only tell lines apart on the shared price chart; here the pane's title names the line */}
                                     <Line type="monotone" dataKey={p.lines[0]} stroke={c(SERIES_STYLE[p.key].color)} strokeWidth={2} dot={false} isAnimationActive={false} />

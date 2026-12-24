@@ -47,7 +47,7 @@ const EMPTY_SOURCE: Source = { data: [], name: null, symbol: null, mic: null, cu
 // Advanced's chips; volume has no chip and stays on
 const CHIPS = ['sma', 'wma', 'ema', 'bollinger', 'envelopes', 'rsi', 'macd', 'pmo', 'ppo', 'roc', 'williamsR', 'stochastic', 'obv', 'signals'] as const;
 const DEFAULT_VISIBILITY: ChartVisibility = {
-  sma: true, wma: false, ema: false, bollinger: true, envelopes: false,
+  sma: false, wma: false, ema: false, bollinger: false, envelopes: false,
   rsi: false, macd: false, pmo: false, ppo: false, roc: false, williamsR: false, stochastic: false, obv: false,
   volume: true, signals: true,
 };
