@@ -15,6 +15,7 @@ import { AdvancedTab } from './components/Advanced/AdvancedTab';
 import { ToolMenu } from './components/Advanced/ToolMenu';
 import { TOOLS, TOOL_SCREENS, type ToolKey } from './components/Advanced/tools';
 import { OpenLesson } from './learn/openLesson';
+import { restartIfDone } from './learn/progress';
 import { parseCSV } from './utils/csvParser';
 import { analyze } from './utils/analysis';
 import { CORE, readAt, trackRecord, type CoreKey, type TrackRecord } from './utils/read';
@@ -387,6 +388,7 @@ function App() {
     window.scrollTo(0, 0);
   };
   const openLesson = useCallback((id: string | null) => {
+    if (id) restartIfDone(id);
     setLesson(id);
     setTab('learn');
     window.scrollTo(0, 0);
