@@ -1,16 +1,20 @@
-import { useState, useMemo, useRef, useCallback, useEffect, useDeferredValue } from 'react';
+import { useState, useMemo, useRef, useCallback, useEffect, useDeferredValue, lazy } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { AlertTriangle, X } from 'lucide-react';
-import { Header } from './components/Layout/Header';
-import { TabBar } from './components/Layout/TabBar';
-import { tabId, panelId, TABS, type TabKey } from './components/Layout/tabs';
+import { SideMenu, PhoneHeader, BottomBar } from './components/Layout/Menu';
+import { TABS, type TabKey } from './components/Layout/tabs';
 import { EmptyState } from './components/UI/EmptyState';
+import { LazyPage } from './components/UI/LazyPage';
+import { StockSearch } from './components/UI/StockSearch';
 import { WatchlistSidebar } from './components/Dashboard/WatchlistSidebar';
 import { ApiKeyModal } from './components/UI/ApiKeyModal';
 import { CompareModal } from './components/UI/CompareModal';
 import { OverviewTab, type StockIdentity } from './components/Overview/OverviewTab';
 import { SignalsTab } from './components/Signals/SignalsTab';
 import { AdvancedTab } from './components/Advanced/AdvancedTab';
+import { ToolMenu } from './components/Advanced/ToolMenu';
+import { TOOLS, TOOL_SCREENS, type ToolKey } from './components/Advanced/tools';
+import { OpenLesson } from './learn/openLesson';
 import { parseCSV } from './utils/csvParser';
 import { analyze } from './utils/analysis';
 import { CORE, readAt, trackRecord, type CoreKey, type TrackRecord } from './utils/read';
@@ -20,6 +24,10 @@ import { getTimeSeries, convertToStockData, getApiKey, setApiKey, ApiError, list
 import { useI18n } from './i18n';
 import type { Dict } from './i18n/en';
 import type { StockData, SignalEvent, ChartVisibility } from './types';
+
+const LearnTab = lazy(() => import('./components/Learn/LearnTab'));
+/** The course's first lesson, for the start screen's door and the menu's card. */
+const FIRST_LESSON = 'what-is-a-stock';
 
 // Errors are kept as message builders so they re-render in the current language
 type ErrorMessage = (t: Dict) => string;
@@ -54,7 +62,7 @@ const DEFAULT_VISIBILITY: ChartVisibility = {
 const chipsParam = (v: ChartVisibility) => CHIPS.filter(k => v[k]).join('.');
 const DEFAULT_CHIPS = chipsParam(DEFAULT_VISIBILITY);
 
-// Source (symbol, sample or imported file), tab, range, indicator and Advanced chips live in the address bar, so a reload or a shared link returns to the same view.
+// Source (symbol, sample or imported file), tab, lesson, Advanced tool, range, indicator and Advanced chips live in the address bar, so a reload or a shared link returns to the same view.
 // Everything is validated: the address is user-editable.
 const readUrl = () => {
   const q = new URLSearchParams(window.location.search);
@@ -65,6 +73,8 @@ const readUrl = () => {
     visibility: on === null ? DEFAULT_VISIBILITY
       : { ...DEFAULT_VISIBILITY, ...Object.fromEntries(CHIPS.map(k => [k, on.split('.').includes(k)])) },
     tab: TABS.find(k => k === q.get('tab')) ?? 'overview',
+    tool: TOOLS.find(k => k === q.get('tool')) ?? 'chart',
+    lesson: /^[a-z0-9-]{1,40}$/.test(q.get('lesson') ?? '') ? q.get('lesson') : null,
     range: RANGE_KEYS.find(k => k === q.get('range')) ?? null,
     indicator: CORE.find(c => c.key === q.get('ind'))?.key ?? 'sma',
     symbol: symbol && /^[\w.\-/^]{1,24}(:\w{1,8})?$/.test(symbol) ? symbol : null,
@@ -73,6 +83,9 @@ const readUrl = () => {
   };
 };
 const initialUrl = readUrl();
+/** The screen an address opens: moving to another one adds a history entry. */
+const placeOf = (u: { tab: TabKey; tool: ToolKey; lesson: string | null }) =>
+  u.tab === 'advanced' ? `advanced/${u.tool}` : u.tab === 'learn' ? `learn/${u.lesson ?? ''}` : u.tab;
 
 function App() {
   const { t } = useI18n();
@@ -94,6 +107,8 @@ function App() {
 
   // View
   const [tab, setTab] = useState<TabKey>(initialUrl.tab);
+  const [tool, setTool] = useState<ToolKey>(initialUrl.tool);
+  const [lesson, setLesson] = useState<string | null>(initialUrl.lesson);
   const [range, setRange] = useState<RangeKey>(initialUrl.range ?? 'all');
   const [selectedCore, setSelectedCore] = useState<CoreKey>(initialUrl.indicator);
   const [selectedSignal, setSelectedSignal] = useState<SignalEvent | null>(null);
@@ -307,8 +322,8 @@ function App() {
   // Advanced: the original behaviour, indicators computed on the selected range only
   const rangedRaw = useMemo(() => sliceByRange(deferredRaw, range), [deferredRaw, range]);
   const advanced = useMemo(
-    () => (tab === 'advanced' ? analyze(rangedRaw, rawCompareData, comparisonSymbol) : { processedData: [], signals: [] }),
-    [tab, rangedRaw, rawCompareData, comparisonSymbol]
+    () => (tab === 'advanced' && tool === 'chart' ? analyze(rangedRaw, rawCompareData, comparisonSymbol) : { processedData: [], signals: [] }),
+    [tab, tool, rangedRaw, rawCompareData, comparisonSymbol]
   );
   const advancedSignals = useMemo(
     () => advanced.signals.filter(s => {
@@ -320,29 +335,39 @@ function App() {
     [advanced.signals, visibility, pmoMethod]
   );
 
-  // A tab change adds a history entry so Back steps through the tabs; range and indicator changes just update the current one.
-  const lastTab = useRef(initialUrl.tab);
+  // Moving to another screen adds a history entry so Back steps through them; range and indicator changes just update the current one.
+  const place = placeOf({ tab, tool, lesson });
+  const lastPlace = useRef(placeOf(initialUrl));
   useEffect(() => {
-    if (!hasData) return;
-    const q = new URLSearchParams();
-    if (currentKey) q.set('symbol', currentKey);
-    else q.set(view.isSample ? 'sample' : 'file', '1');
-    if (tab !== 'overview') q.set('tab', tab);
-    q.set('range', range);
-    if (selectedCore !== 'sma') q.set('ind', selectedCore);
-    const chips = chipsParam(visibility);
-    if (chips !== DEFAULT_CHIPS) q.set('on', chips);
-    const url = `${window.location.pathname}?${q}`;
-    const tabChanged = tab !== lastTab.current;
-    lastTab.current = tab;
-    window.history[tabChanged ? 'pushState' : 'replaceState'](null, '', url);
-  }, [hasData, currentKey, view.isSample, tab, range, selectedCore, visibility]);
+    // With no stock on screen the rest of the address is left alone: it may name one that is still loading or failed to load
+    const q = new URLSearchParams(hasData ? '' : window.location.search);
+    const put = (key: string, value: string | false | null) => (value ? q.set(key, value) : q.delete(key));
+    if (hasData) {
+      if (currentKey) q.set('symbol', currentKey);
+      else q.set(view.isSample ? 'sample' : 'file', '1');
+    }
+    put('tab', tab !== 'overview' && tab);
+    put('lesson', tab === 'learn' && lesson);
+    put('tool', tab === 'advanced' && tool !== 'chart' && tool);
+    if (hasData) {
+      q.set('range', range);
+      if (selectedCore !== 'sma') q.set('ind', selectedCore);
+      const chips = chipsParam(visibility);
+      if (chips !== DEFAULT_CHIPS) q.set('on', chips);
+    }
+    const query = q.toString();
+    const moved = place !== lastPlace.current;
+    lastPlace.current = place;
+    window.history[moved ? 'pushState' : 'replaceState'](null, '', window.location.pathname + (query && `?${query}`));
+  }, [hasData, currentKey, view.isSample, place, tab, tool, lesson, range, selectedCore, visibility]);
 
   useEffect(() => {
     const onPop = () => {
       const u = readUrl();
-      lastTab.current = u.tab; // so the effect above rewrites this entry instead of pushing a new one
+      lastPlace.current = placeOf(u); // so the effect above rewrites this entry instead of pushing a new one
       setTab(u.tab);
+      setTool(u.tool);
+      setLesson(u.lesson);
       if (u.range) setRange(u.range);
       setSelectedCore(u.indicator);
       setVisibility(u.visibility);
@@ -350,6 +375,32 @@ function App() {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
+
+  // The menu stays in reach while a page is scrolled, so a new screen starts from its top
+  const goTo = useCallback((next: TabKey) => {
+    setTab(next);
+    if (next === 'learn') setLesson(null); // the menu always opens the course home
+    window.scrollTo(0, 0);
+  }, []);
+  const openTool = (next: ToolKey) => {
+    setTool(next);
+    window.scrollTo(0, 0);
+  };
+  const openLesson = useCallback((id: string | null) => {
+    setLesson(id);
+    setTab('learn');
+    window.scrollTo(0, 0);
+  }, []);
+  // Picking a stock while in the course shows that stock
+  const leaveLearn = () => setTab(current => (current === 'learn' ? 'overview' : current));
+  const openStock = (symbol: string, name?: string, mic?: string) => {
+    leaveLearn();
+    fetchStockData(symbol, name, mic);
+  };
+  const openFile = (file: File) => {
+    leaveLearn();
+    handleFileSelect(file);
+  };
 
   // "How this works" and the ten-day strip live on the Signals tab; scroll to the heading after the tab renders
   const pendingSection = useRef<'strip' | 'how' | null>(null);
@@ -370,8 +421,9 @@ function App() {
     : view.name ?? (view.fileName ? view.fileName.replace(/^\d+-/, '').replace(/_.*$/, '').replace(/\.csv$/i, '').toUpperCase() : '');
   // The browser tab names the stock, so several open tabs can be told apart
   useEffect(() => {
-    document.title = hasData && displayName ? `${displayName} · MarketMind` : 'MarketMind';
-  }, [hasData, displayName]);
+    const page = tab === 'learn' ? t.tabs.learn : hasData && displayName;
+    document.title = page ? `${page} · MarketMind` : 'MarketMind';
+  }, [hasData, displayName, tab, t]);
 
   // An error clears itself after a while, but not while the pointer or focus is on it
   // Tied to the error itself: a bar closed while hovered must not hold the next one open
@@ -394,9 +446,21 @@ function App() {
     isLoading,
   };
 
+  const Tool = tool === 'chart' ? null : TOOL_SCREENS[tool];
+  const showsRead = hasData && (tab === 'overview' || tab === 'signals');
+  const menu = {
+    tab,
+    onTab: goTo,
+    onOpenWatchlist: () => setShowWatchlist(true),
+    onApiKeyClick: () => setShowApiKeyModal(true),
+    onImportClick: () => fileInputRef.current?.click(),
+    hasApiKey,
+  };
+
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-bg">
+      <OpenLesson.Provider value={openLesson}>
+      <div className="min-h-screen bg-bg lg:flex">
         <input
           type="file"
           ref={fileInputRef}
@@ -405,7 +469,7 @@ function App() {
           tabIndex={-1}
           aria-hidden="true"
           onChange={e => {
-            if (e.target.files?.[0]) handleFileSelect(e.target.files[0]);
+            if (e.target.files?.[0]) openFile(e.target.files[0]);
             e.target.value = ''; // allow re-importing the same file
           }}
         />
@@ -421,7 +485,7 @@ function App() {
         <WatchlistSidebar
           isOpen={showWatchlist}
           onClose={() => setShowWatchlist(false)}
-          onSelectSymbol={(s, name, mic) => fetchStockData(s, name, mic)}
+          onSelectSymbol={openStock}
           watchlist={watchlist}
           onRemoveFromWatchlist={removeFromWatchlist}
           onRestoreToWatchlist={restoreToWatchlist}
@@ -429,117 +493,142 @@ function App() {
         />
         <CompareModal isOpen={showCompareModal} onClose={() => setShowCompareModal(false)} onSelectSymbol={(symbol, _name, mic) => fetchComparisonData(symbol, mic)} />
 
-        {/* First tab stop: past the header and tabs (~17 stops) straight to the read */}
+        {/* First tab stop: past the menu straight to the read */}
         <a
-          href={hasData && tab !== 'advanced' ? `#${tab === 'signals' ? 'signals-read-heading' : 'read-heading'}` : '#main'}
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-full focus:bg-surface focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-accent-ink focus:shadow-pop"
+          href={showsRead ? `#${tab === 'signals' ? 'signals-read-heading' : 'read-heading'}` : '#main'}
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-accent-ink focus:shadow-pop"
         >
-          {hasData && tab !== 'advanced' ? t.common.skipToRead : t.common.skipToMain}
+          {showsRead ? t.common.skipToRead : t.common.skipToMain}
         </a>
-        <Header
-          hasData={hasData}
-          onImportClick={() => fileInputRef.current?.click()}
-          onSelectSymbol={(symbol, name, mic) => fetchStockData(symbol, name, mic)}
-          onApiKeyClick={() => setShowApiKeyModal(true)}
-          onOpenWatchlist={() => setShowWatchlist(true)}
-          isLoading={isLoading}
-          hasApiKey={hasApiKey}
-        />
+        <SideMenu {...menu} onFirstLesson={() => openLesson(FIRST_LESSON)} />
+        <PhoneHeader {...menu} />
 
         {/* Announces loading to screen readers; the visible cue is the spinner in the search box */}
         <p className="sr-only" role="status">{isLoading ? t.common.loading : ''}</p>
 
-        {/* Extra bottom room while an error shows, so the page can scroll out from under the bar */}
-        <main id="main" tabIndex={-1} className={`focus:outline-none mx-auto max-w-[1320px] px-4 sm:px-6 ${error ? 'pb-40' : 'pb-16'}`}>
+        {/* Room for the bottom bar on phones, and more while an error shows, so the page can scroll out from under both */}
+        <main id="main" tabIndex={-1} className={`mx-auto min-w-0 max-w-[1240px] flex-1 px-4 pt-4 focus:outline-none sm:px-6 lg:px-8 lg:pt-6 ${error ? 'pb-56 lg:pb-40' : 'pb-28 lg:pb-16'}`}>
           {error && (
-            // Fixed to the bottom so it is seen wherever the page is scrolled, and within thumb reach on a phone
+            // Fixed to the bottom so it is seen wherever the page is scrolled, and within thumb reach on a phone, above the bottom bar
             <div
               role="alert"
               onPointerEnter={() => setHeldError(() => error)}
               onPointerLeave={() => setHeldError(null)}
               onFocus={() => setHeldError(() => error)}
               onBlur={() => setHeldError(null)}
-              className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-2xl items-start gap-3 rounded-2xl bg-surface px-4 py-3 text-sm text-ink shadow-pop ring-1 ring-down/30"
+              className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-2xl items-start gap-3 rounded-card bg-surface px-4 py-3 text-sm text-ink shadow-pop ring-1 ring-down/40 lg:bottom-4 lg:left-[248px]"
             >
               <AlertTriangle size={18} className="mt-px shrink-0 text-down" aria-hidden="true" />
               <p className="flex-1">{error(t)}</p>
-              <button type="button" onClick={() => showError(null)} aria-label={t.common.dismiss} className="-m-1 rounded-full p-1 text-ink-2 transition-colors hover:text-ink">
+              <button type="button" onClick={() => showError(null)} aria-label={t.common.dismiss} className="-m-1 rounded-lg p-1 text-ink-2 transition-colors hover:text-ink">
                 <X size={18} aria-hidden="true" />
               </button>
             </div>
           )}
 
-          {!hasData ? (
-            <EmptyState onFileSelect={handleFileSelect} onTrySample={loadSample} onSelectSymbol={(symbol, name, mic) => fetchStockData(symbol, name, mic)} isLoading={isLoading} />
+          {/* The start screen has its own large search, so the page top only carries one once a stock is loaded */}
+          {hasData && (
+            <div className="mb-4 max-w-md lg:mb-5">
+              <StockSearch onSelectSymbol={openStock} isLoading={isLoading} focusShortcut />
+            </div>
+          )}
+
+          {tab === 'learn' ? (
+            <LazyPage>
+              <LearnTab lesson={lesson} onOpenLesson={openLesson} onOpenTab={goTo} />
+            </LazyPage>
+          ) : !hasData ? (
+            <EmptyState
+              onFileSelect={openFile}
+              onTrySample={loadSample}
+              onSelectSymbol={openStock}
+              onLearn={() => openLesson(FIRST_LESSON)}
+              needsStock={tab !== 'overview'}
+              isLoading={isLoading}
+            />
           ) : (
             <>
-              <div className="py-5">
-                <TabBar value={tab} onChange={setTab} />
-              </div>
-              <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)}>
-                {/* Overview's price card carries the visible h1; the other tabs name the stock for screen readers */}
-                {tab !== 'overview' && <h1 className="sr-only">{displayName}</h1>}
-                {tab === 'overview' && (
-                  <OverviewTab
-                    rows={full.processedData}
-                    signals={full.signals}
-                    read={latestRead}
-                    records={records}
-                    stock={stock}
-                    range={range}
-                    onRangeChange={setRange}
-                    selected={selectedCore}
-                    onSelect={setSelectedCore}
-                    onOpenSignals={openSignals}
-                  />
-                )}
-                {tab === 'signals' && (
-                  <SignalsTab
-                    rows={full.processedData}
-                    signals={full.signals}
-                    read={latestRead}
-                    records={records}
-                    stockName={displayName}
-                    isSample={isSample}
-                    onHowItWorks={() => openSignals('how')}
-                  />
-                )}
-                {tab === 'advanced' && (
-                  <AdvancedTab
-                    allRows={view.data}
-                    data={advanced.processedData}
-                    signals={advancedSignals}
-                    currency={view.currency}
-                    range={range}
-                    onRangeChange={setRange}
-                    visibility={visibility}
-                    onToggle={key => setVisibility(prev => ({ ...prev, [key]: !prev[key] }))}
-                    onResetChips={chipsParam(visibility) !== DEFAULT_CHIPS ? () => setVisibility(DEFAULT_VISIBILITY) : undefined}
-                    pmoMethod={pmoMethod}
-                    onPmoMethod={setPmoMethod}
-                    chartMode={chartMode}
-                    onChartMode={setChartMode}
-                    comparisonSymbol={comparisonSymbol}
-                    onCompare={() => setShowCompareModal(true)}
-                    onRemoveComparison={() => {
-                      setComparisonSymbol(null);
-                      setRawCompareData([]);
-                    }}
-                    selectedSignal={selectedSignal}
-                    onSelectSignal={handleSelectSignal}
-                    hoveredSignalIndex={hoveredSignalIndex}
-                    onHoverSignal={setHoveredSignalIndex}
-                    onError={message => showError(() => message)}
-                    exportName={currentKey ?? (isSample ? 'sample' : displayName)}
-                    markerLimit={markerLimit}
-                    onMarkerLimit={setMarkerLimit}
-                  />
-                )}
-              </div>
+              {/* Stock's price card carries the visible h1; the other tabs name the stock for screen readers */}
+              {tab !== 'overview' && <h1 className="sr-only">{displayName}</h1>}
+              {tab === 'overview' && (
+                <OverviewTab
+                  rows={full.processedData}
+                  signals={full.signals}
+                  read={latestRead}
+                  records={records}
+                  stock={stock}
+                  range={range}
+                  onRangeChange={setRange}
+                  selected={selectedCore}
+                  onSelect={setSelectedCore}
+                  onOpenSignals={openSignals}
+                />
+              )}
+              {tab === 'signals' && (
+                <SignalsTab
+                  rows={full.processedData}
+                  signals={full.signals}
+                  read={latestRead}
+                  records={records}
+                  stockName={displayName}
+                  isSample={isSample}
+                  onHowItWorks={() => openSignals('how')}
+                />
+              )}
+              {tab === 'advanced' && (
+                <div className="grid gap-4">
+                  <ToolMenu value={tool} onChange={openTool} />
+                  {Tool ? (
+                    // The key gives each tool its own failure message instead of keeping the last one's
+                    <LazyPage key={tool}>
+                      <Tool
+                        prices={view.data}
+                        rows={full.processedData}
+                        signals={full.signals}
+                        currency={view.currency}
+                        stockName={displayName}
+                        comparison={comparisonSymbol ? { symbol: comparisonSymbol, prices: rawCompareData } : null}
+                      />
+                    </LazyPage>
+                  ) : (
+                    <AdvancedTab
+                      allRows={view.data}
+                      data={advanced.processedData}
+                      signals={advancedSignals}
+                      currency={view.currency}
+                      range={range}
+                      onRangeChange={setRange}
+                      visibility={visibility}
+                      onToggle={key => setVisibility(prev => ({ ...prev, [key]: !prev[key] }))}
+                      onResetChips={chipsParam(visibility) !== DEFAULT_CHIPS ? () => setVisibility(DEFAULT_VISIBILITY) : undefined}
+                      pmoMethod={pmoMethod}
+                      onPmoMethod={setPmoMethod}
+                      chartMode={chartMode}
+                      onChartMode={setChartMode}
+                      comparisonSymbol={comparisonSymbol}
+                      onCompare={() => setShowCompareModal(true)}
+                      onRemoveComparison={() => {
+                        setComparisonSymbol(null);
+                        setRawCompareData([]);
+                      }}
+                      selectedSignal={selectedSignal}
+                      onSelectSignal={handleSelectSignal}
+                      hoveredSignalIndex={hoveredSignalIndex}
+                      onHoverSignal={setHoveredSignalIndex}
+                      onError={message => showError(() => message)}
+                      exportName={currentKey ?? (isSample ? 'sample' : displayName)}
+                      markerLimit={markerLimit}
+                      onMarkerLimit={setMarkerLimit}
+                    />
+                  )}
+                </div>
+              )}
             </>
           )}
         </main>
+        <BottomBar tab={tab} onTab={goTo} />
       </div>
+      </OpenLesson.Provider>
     </MotionConfig>
   );
 }

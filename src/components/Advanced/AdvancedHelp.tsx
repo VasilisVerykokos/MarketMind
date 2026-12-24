@@ -20,7 +20,7 @@ export const AdvancedHelp: React.FC = () => {
     ];
 
     return (
-        <details className="group rounded-2xl bg-surface shadow-card">
+        <details className="group rounded-lg bg-surface shadow-card">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-2 text-sm font-semibold text-accent-ink [&::-webkit-details-marker]:hidden">
                 {a.helpTitle}
                 <ChevronDown size={18} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180" />
@@ -32,8 +32,8 @@ export const AdvancedHelp: React.FC = () => {
                         <dl className="mt-2 grid gap-2.5">
                             {items.map(([term, text]) => (
                                 <div key={term}>
-                                    <dt className="text-[13px] font-semibold text-ink">{term}</dt>
-                                    <dd className="max-w-prose text-[13px] text-ink-2">{text}</dd>
+                                    <dt className="text-sm font-semibold text-ink">{term}</dt>
+                                    <dd className="max-w-prose text-sm text-ink-2">{text}</dd>
                                 </div>
                             ))}
                         </dl>

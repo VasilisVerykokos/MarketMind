@@ -64,6 +64,42 @@ export const Markers = ({ points, x0, x1, y0, y1, up, fill, stroke, big }: {
     );
 };
 
+const PIN_R = 12;
+
+/**
+ * Numbered pins, each on a short stem beside its point: below it when `below`, else above.
+ * A pin that would leave the plot or cover another one tries the other side, then a longer stem.
+ */
+export const Pins = ({ points, x0, x1, y0, y1, fill, ink, stroke }: {
+    points: { n: number; x: number; y: number; below: boolean }[];
+    x0: number; x1: number; y0: number; y1: number; fill: string; ink: string; stroke: string;
+}) => {
+    const s = usePlotScale(x0, x1, y0, y1);
+    if (!s) return null;
+    const { x: left, y: top, width, height } = s.plot;
+    const placed: { n: number; x: number; y: number; from: number }[] = [];
+    for (const p of points) {
+        if (p.x < x0 || p.x > x1) continue;
+        const x = Math.min(left + width - PIN_R, Math.max(left + PIN_R, s.sx(p.x))), from = s.sy(p.y);
+        const side = p.below ? 1 : -1;
+        const spots = [32, 60, 88].flatMap(stem => [from + side * stem, from - side * stem]);
+        const y = spots.find(at => at >= top + PIN_R && at <= top + height - PIN_R
+            && placed.every(q => Math.hypot(q.x - x, q.y - at) > PIN_R * 2 + 2)) ?? spots[0];
+        placed.push({ n: p.n, x, y, from });
+    }
+    return (
+        <g aria-hidden="true">
+            {placed.map(p => <path key={p.n} d={`M${p.x} ${p.from}V${p.y}`} stroke={fill} strokeWidth={2} />)}
+            {placed.map(p => (
+                <g key={p.n}>
+                    <circle cx={p.x} cy={p.y} r={PIN_R} fill={fill} stroke={stroke} strokeWidth={2} />
+                    <text x={p.x} y={p.y + 5} textAnchor="middle" fontSize={14} fontWeight={700} fill={ink}>{p.n}</text>
+                </g>
+            ))}
+        </g>
+    );
+};
+
 /** Candlesticks as four paths: wicks and bodies, up and down. Up bodies hollow, down filled, so direction doesn't rely on colour alone. */
 export const Candles = ({ points, x0, x1, y0, y1, up, down, surface }: {
     points: { x: number; open: number; close: number; high: number; low: number }[];

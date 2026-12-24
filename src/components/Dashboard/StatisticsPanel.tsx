@@ -11,7 +11,7 @@ interface StatisticsPanelProps {
 }
 
 const Stat: React.FC<{ label: string; value: string; sub?: React.ReactNode; notes?: string[]; help?: string }> = ({ label, value, sub, notes, help }) => (
-    <div className="min-w-0 rounded-2xl bg-surface p-3.5 shadow-card" title={help}>
+    <div className="min-w-0 rounded-lg bg-surface p-3.5 shadow-card" title={help}>
         <dl>
             <dt className="text-xs font-semibold text-ink-3">{label}</dt>
             <dd className="mt-1 text-base font-bold text-ink">{value}</dd>

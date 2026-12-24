@@ -13,7 +13,7 @@ interface ChartLegendProps {
 
 // ink-2, not ink: in dark mode an ink fill is near-white and became the brightest thing on the tab
 const chip = (on: boolean) =>
-    `inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors ${on ? 'bg-ink-2 text-bg' : 'bg-surface-2 text-ink-2 hover:text-ink'}`;
+    `inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors ${on ? 'bg-ink-2 text-bg' : 'bg-surface-2 text-ink-2 hover:text-ink'}`;
 
 /** Indicator toggles; each swatch matches the line drawn on the chart (colour and dash). */
 export const ChartLegend: React.FC<ChartLegendProps> = ({ visibility, onToggle, onReset }) => {

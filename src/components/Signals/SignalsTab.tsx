@@ -34,7 +34,7 @@ const TILE: Record<ReadLabel, { glyph: string; tone: string }> = {
     leanBearish: { glyph: '▼', tone: `${DOWN} ${LEAN}` },
     strongBearish: { glyph: '▼', tone: `${DOWN} ${STRONG}` },
 };
-const KEY_DISC = 'flex h-6 w-6 items-center justify-center rounded-full font-bold';
+const KEY_DISC = 'flex h-6 w-6 items-center justify-center rounded-lg font-bold';
 
 export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, records, stockName, isSample, onHowItWorks }) => {
     const { t, fmt } = useI18n();
@@ -61,36 +61,36 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
             {/* Side by side from 1024: today's read beside how it got here, so the read card isn't a half-empty copy of Overview's */}
             {/* items-start: the read card ends where its text does instead of stretching to the strip's height */}
             <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-5">
-            <ReadCard read={read} records={records} rows={rows} signals={signals} headingId="signals-read-heading" onHowItWorks={onHowItWorks} caution={false} />
+            <ReadCard read={read} records={records} rows={rows} signals={signals} headingId="signals-read-heading" onHowItWorks={onHowItWorks} />
 
             <section aria-labelledby="strip-heading" className="rounded-card bg-surface p-5 shadow-card sm:p-6">
                 {/* Focus target for Overview's "See how the read has changed" */}
                 <h2 id="strip-heading" tabIndex={-1} className="scroll-mt-28 text-lg font-bold text-ink focus:outline-none">{t.signals.stripHeading}</h2>
                 {/* The takeaway first: how often the read flipped says more than any single day */}
-                <p className="mt-1 text-[15px] text-ink-2">{t.signals.changes(changes, strip.length)}</p>
+                <p className="mt-1 text-base text-ink-2">{t.signals.changes(changes, strip.length)}</p>
                 <p className="mt-1 text-sm text-ink-3">{t.signals.stripHint}</p>
                 {staleDays !== null && (
                     <p className="mt-1 text-sm font-semibold text-ink-2">
                         {t.signals.stale(fmt.date(rows[rows.length - 1].date), staleDays)}{!isSample && <> {t.signals.staleFix}</>}
                     </p>
                 )}
-                <ul aria-label={t.signals.key.label} className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-ink-2">
+                <ul aria-label={t.signals.key.label} className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-2">
                     <li className="flex items-center gap-2">
                         <span aria-hidden="true" className="flex gap-0.5">
-                            <span className={`${KEY_DISC} ${UP} text-[15px]`}>▲</span>
-                            <span className={`${KEY_DISC} ${DOWN} text-[15px]`}>▼</span>
+                            <span className={`${KEY_DISC} ${UP} text-base`}>▲</span>
+                            <span className={`${KEY_DISC} ${DOWN} text-base`}>▼</span>
                         </span>
                         {t.signals.key.strong}
                     </li>
                     <li className="flex items-center gap-2">
                         <span aria-hidden="true" className="flex gap-0.5">
-                            <span className={`${KEY_DISC} ${UP} text-[11px]`}>▲</span>
-                            <span className={`${KEY_DISC} ${DOWN} text-[11px]`}>▼</span>
+                            <span className={`${KEY_DISC} ${UP} text-xs`}>▲</span>
+                            <span className={`${KEY_DISC} ${DOWN} text-xs`}>▼</span>
                         </span>
                         {t.signals.key.lean}
                     </li>
                     <li className="flex items-center gap-2">
-                        <span aria-hidden="true" className={`${KEY_DISC} bg-surface-2 text-[11px] text-ink-2`}>◆</span>
+                        <span aria-hidden="true" className={`${KEY_DISC} bg-surface-2 text-xs text-ink-2`}>◆</span>
                         {t.signals.key.mixed}
                     </li>
                 </ul>
@@ -102,17 +102,17 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                         const { glyph, tone } = TILE[r.label];
                         return (
                             // Text inside the item, not aria-label: screen readers ignore labels on plain list items
-                            <li key={date} className={`flex flex-col items-center gap-1.5 rounded-2xl px-0.5 py-3 sm:px-1 ${isLatest ? 'ring-2 ring-accent' : ''}`}>
+                            <li key={date} className={`flex flex-col items-center gap-1.5 rounded-lg px-0.5 py-3 sm:px-1 ${isLatest ? 'ring-2 ring-accent' : ''}`}>
                                 <span className="sr-only">
                                     {`${isLatest ? `${t.signals.latest}, ` : ''}${fmt.date(date)}: ${t.read.count(r.label, r.up, r.down)}, ${t.read.tallyLabel(r.up, r.down, r.neutral)}`}
                                 </span>
                                 <span aria-hidden="true" className={`text-xs font-semibold ${isLatest ? 'text-accent-ink' : 'text-ink-3'}`}>
                                     {fmt.shortDate(date)}
                                 </span>
-                                <span aria-hidden="true" className={`flex h-11 w-11 items-center justify-center rounded-full ${tone}`}>{glyph}</span>
+                                <span aria-hidden="true" className={`flex h-11 w-11 items-center justify-center rounded-lg ${tone}`}>{glyph}</span>
                                 {/* All three, so each day visibly adds up to six; gaps instead of spaces keep it on one line.
                                     12px where five tiles share a row, 11px where ten do */}
-                                <span aria-hidden="true" className="flex gap-px whitespace-nowrap sm:gap-0.5 text-xs font-semibold text-ink-2 md:text-[11px] lg:text-xs xl:text-[11px]">
+                                <span aria-hidden="true" className="flex gap-px whitespace-nowrap sm:gap-0.5 text-xs font-semibold text-ink-2 md:text-xs lg:text-xs xl:text-xs">
                                     <span className="text-up">{r.up}▲</span><span className="text-down">{r.down}▼</span><span className="text-ink-3">{r.neutral}◆</span>
                                 </span>
                             </li>
@@ -134,16 +134,16 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                 {/* The numbers behind the read card's headline; a split read has no direction to pool */}
                 {pooled && (
                     <>
-                        <p className="mt-3 max-w-[60ch] text-[15px] leading-snug text-ink-2">
+                        <p className="mt-3 max-w-[60ch] text-base leading-snug text-ink-2">
                             {t.signals.pooled(pooled.verdict, pooled.pooled, pooled.pointing, fmt.share(pooled.hit), fmt.share(pooled.baseline))}
                         </p>
                         {/* Only when a row below says otherwise: explains the disagreement, so it reads as a footnote */}
-                        {pooled.differsFromCards && <p className="mt-1.5 max-w-[60ch] text-[13px] text-ink-3">{t.signals.pooledNote}</p>}
+                        {pooled.differsFromCards && <p className="mt-1.5 max-w-[60ch] text-sm text-ink-3">{t.signals.pooledNote}</p>}
                     </>
                 )}
                 <table className="mt-4 w-full border-collapse text-left">
                     <thead className="sr-only sm:not-sr-only">
-                        <tr className="border-b border-line text-[13px] text-ink-3">
+                        <tr className="border-b border-line text-sm text-ink-3">
                             <th scope="col" className="py-2 pr-3 font-semibold">{t.signals.colIndicator}</th>
                             <th scope="col" className="py-2 pr-3 font-semibold">{t.signals.colNow}</th>
                             {/* No separate normal-odds column: the bar's tick and the line above it already say it */}
@@ -166,14 +166,14 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                                 <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${FAMILY_DOT[family]}`} />
                                                 <span className="font-bold text-ink">{t.indicators[key].name}</span>
                                             </span>
-                                            <span className="text-[13px] text-ink-3">{t.families[family]}</span>
+                                            <span className="text-sm text-ink-3">{t.families[family]}</span>
                                         </span>
                                     </th>
                                     <td className="justify-self-end py-0 sm:py-3 sm:pr-3"><StanceBadge stance={read.stances[i].stance} muted={isNoisy} /></td>
                                     <td className="col-span-2 py-0 sm:min-w-[180px] sm:py-3">
                                         {verdict === 'same' && rec.baseline !== null ? (
                                             // Same rule as the cards: inside the chance band is one line, no bar
-                                            <p className="max-w-[60ch] text-[13px] text-ink-3">
+                                            <p className="max-w-[60ch] text-sm text-ink-3">
                                                 <span className="font-semibold text-ink-2">{t.record.verdict.same}{isNoisy && noise.n < 2 && t.record.tail.same}</span>
                                                 {' · '}{t.record.right(fmt.share(hit))} · {t.record.signals(rec.scored)} · {t.record.baseline(fmt.share(rec.baseline))}
                                             </p>
@@ -181,14 +181,14 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                             // Same order as the cards: verdict, bar, numbers
                                             <div>
                                                 {/* 60ch like the rest of the page's prose */}
-                                                <div className="max-w-[60ch] text-[13px] font-semibold text-ink-2">
+                                                <div className="max-w-[60ch] text-sm font-semibold text-ink-2">
                                                     {t.record.verdict[verdict]}{isNoisy && t.record.tail[verdict as 'worse']}
                                                 </div>
                                                 {/* Capped: the bar is drawn around normal odds, and a 900px-wide one stretches the gaps out of proportion */}
                                                 <div className="mt-1 max-w-md">
                                                     <RecordBar hit={hit} baseline={rec.baseline} n={rec.scored} label={barLabel(hit, rec.baseline, rec.scored)} />
                                                 </div>
-                                                <div className="mt-1 text-[13px] text-ink-3">
+                                                <div className="mt-1 text-sm text-ink-3">
                                                     {t.record.right(fmt.share(hit))} · {t.record.signals(rec.scored)} · {t.record.baseline(fmt.share(rec.baseline))}
                                                 </div>
                                             </div>
@@ -215,7 +215,7 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                 <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-ink-3 transition-transform group-open:rotate-180" />
                             </summary>
                             {/* 60ch, not 70: Manrope's wide figures make 70ch run past 90 characters */}
-                            <p className="mt-2 max-w-[60ch] text-[15px] leading-relaxed text-ink-2">{item.a}</p>
+                            <p className="mt-2 max-w-[60ch] text-base leading-relaxed text-ink-2">{item.a}</p>
                         </details>
                     ))}
                 </div>

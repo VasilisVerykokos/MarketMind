@@ -75,12 +75,12 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onSav
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: 24 }}
                         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                        className="w-full max-w-md rounded-t-[28px] bg-surface p-6 shadow-pop sm:rounded-[28px]"
+                        className="w-full max-w-md rounded-t-card bg-surface p-6 shadow-pop sm:rounded-card"
                         onClick={e => e.stopPropagation()}
                     >
                         <div className="mb-5 flex items-start justify-between gap-4">
                             <div className="flex items-center gap-3">
-                                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-accent/10 text-accent-ink" aria-hidden="true">
+                                <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-accent/10 text-accent-ink" aria-hidden="true">
                                     <Key size={20} />
                                 </div>
                                 <div>
@@ -88,13 +88,13 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onSav
                                     <p className="text-sm text-ink-3">{t.apiKey.subtitle}</p>
                                 </div>
                             </div>
-                            <button type="button" onClick={handleClose} aria-label={t.common.close} className="rounded-full p-2 text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink">
+                            <button type="button" onClick={handleClose} aria-label={t.common.close} className="rounded-lg p-2 text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink">
                                 <X size={20} />
                             </button>
                         </div>
 
                         {inUse && (
-                            <p className="mb-4 flex items-start gap-2 rounded-2xl bg-surface-2 px-4 py-3 text-sm text-ink-2">
+                            <p className="mb-4 flex items-start gap-2 rounded-lg bg-surface-2 px-4 py-3 text-sm text-ink-2">
                                 <CircleCheck size={16} className="mt-0.5 shrink-0 text-accent-ink" aria-hidden="true" />
                                 {inUse}
                             </p>
@@ -117,7 +117,7 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onSav
                                     placeholder={t.apiKey.placeholder}
                                     aria-invalid={error ? true : undefined}
                                     aria-describedby={error ? 'api-key-error api-key-storage' : 'api-key-storage'}
-                                    className="h-12 w-full rounded-2xl border border-line bg-surface px-4 text-ink placeholder:text-ink-3 focus:border-accent"
+                                    className="h-12 w-full rounded-lg border border-line bg-surface px-4 text-ink placeholder:text-ink-3 focus:border-accent"
                                 />
                                 {error && (
                                     <p id="api-key-error" role="alert" className="mt-2 flex items-start gap-2 text-sm text-down">
@@ -128,7 +128,7 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onSav
                                 <p id="api-key-storage" className="mt-2 text-xs leading-relaxed text-ink-3">{t.apiKey.storage}</p>
                             </div>
 
-                            <div className="rounded-2xl bg-surface-2 p-4">
+                            <div className="rounded-lg bg-surface-2 p-4">
                                 <p className="text-sm font-semibold text-ink">{t.apiKey.noKey}</p>
                                 <a
                                     href="https://twelvedata.com/register"
@@ -145,13 +145,13 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onSav
 
                             <div className="flex gap-3 pt-1">
                                 {/* Cancel takes only its width, so the longer Save label fits on one line on a phone */}
-                                <button type="button" onClick={handleClose} className="h-12 shrink-0 rounded-full bg-surface-2 px-5 font-semibold text-ink transition-colors hover:bg-line">
+                                <button type="button" onClick={handleClose} className="h-12 shrink-0 rounded-lg bg-surface-2 px-5 font-semibold text-ink transition-colors hover:bg-line">
                                     {t.common.cancel}
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={!key.trim() || isChecking}
-                                    className="flex h-12 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-accent px-4 font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="flex h-12 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-accent px-4 font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     {isChecking ? (
                                         <>

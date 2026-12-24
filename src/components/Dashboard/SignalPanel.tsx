@@ -86,7 +86,7 @@ export const SignalPanel: React.FC<SignalPanelProps> = ({
                                             <span className="text-xs font-semibold text-ink-3">{date}</span>
                                         </span>
                                         <span className="mt-1 flex items-baseline justify-between gap-3">
-                                            <span className="text-[13px] text-ink-2">{text}</span>
+                                            <span className="text-sm text-ink-2">{text}</span>
                                             <span className="shrink-0 text-sm font-bold text-ink">{fmt.price(signal.price, currency)}</span>
                                         </span>
                                     </button>
@@ -100,7 +100,7 @@ export const SignalPanel: React.FC<SignalPanelProps> = ({
                         type="button"
                         onClick={() => setShowAll(s => !s)}
                         aria-expanded={showAll}
-                        className="mt-2 h-10 w-full rounded-full bg-surface-2 text-sm font-semibold text-ink transition-colors hover:bg-line lg:hidden"
+                        className="mt-2 h-10 w-full rounded-lg bg-surface-2 text-sm font-semibold text-ink transition-colors hover:bg-line lg:hidden"
                     >
                         {showAll ? t.advanced.feedShowLatest(PHONE_COUNT) : t.advanced.feedShowAll(recentSignals.length)}
                     </button>

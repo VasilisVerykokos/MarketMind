@@ -28,9 +28,9 @@ export const Tally: React.FC<{ read: Pick<Read, 'up' | 'neutral' | 'down'>; mute
             {cells.map((kind, i) => (
                 <span
                     key={i}
-                    className={`flex h-7 flex-1 items-center justify-center rounded-md text-[11px] font-bold ${kind === 'none' ? 'bg-surface-2 text-ink-3'
+                    className={`flex h-7 flex-1 items-center justify-center rounded-md text-xs font-bold ${kind === 'none' ? 'bg-surface-2 text-ink-3'
                         : muted ? 'bg-surface-2 text-ink-2'
-                            : kind === 'up' ? 'bg-up/10 text-up dark:bg-up/20' : 'bg-down/10 text-down dark:bg-down/20'
+                            : kind === 'up' ? 'bg-up/10 text-up' : 'bg-down/10 text-down'
                         }`}
                 >
                     {kind === 'up' ? '▲' : kind === 'down' ? '▼' : '◆'}
@@ -47,15 +47,18 @@ interface ReadCardProps {
     rows: IndicatorData[];
     signals: SignalEvent[];
     headingId: string;
+    /** The Stock tab leads with its readings; the evidence then comes second and the tally is left to Signals. */
+    headline?: string;
     onHowItWorks: () => void;
+    /** Stock only, with the caution line: on Signals "How this works" already says it with the advice answer open. */
     onSeeHistory?: () => void;
-    /** Off on Signals, whose "How this works" already says it with the advice answer open. */
-    caution?: boolean;
+    /** Shown last, e.g. the chart's pins explained. */
+    children?: React.ReactNode;
 }
 
 const LINK = 'min-h-6 text-sm font-semibold text-accent-ink hover:underline';
 
-export const ReadCard: React.FC<ReadCardProps> = ({ read, records, rows, signals, headingId, onHowItWorks, onSeeHistory, caution = true }) => {
+export const ReadCard: React.FC<ReadCardProps> = ({ read, records, rows, signals, headingId, headline, onHowItWorks, onSeeHistory, children }) => {
     const { t, fmt } = useI18n();
     const last = rows.length - 1;
     const stale = staleFor(rows[last].date) !== null;
@@ -70,26 +73,27 @@ export const ReadCard: React.FC<ReadCardProps> = ({ read, records, rows, signals
     const day = (i: number) => fmt.date(rows[i].date).replace(/ /g, String.fromCharCode(160));
     return (
         <section aria-labelledby={headingId} className="rounded-card bg-surface p-5 shadow-card sm:p-6">
-            {/* The heading says how much today's read is worth, in neutral ink; the direction comes second, smaller */}
+            {/* On Signals the heading says how much today's read is worth, in neutral ink; the direction comes second, smaller */}
             {/* tabIndex: the target of the page's "Skip to the read" link */}
-            <h2 id={headingId} tabIndex={-1} className="scroll-mt-28 focus:outline-none max-w-[24ch] text-2xl font-extrabold leading-tight tracking-tight text-ink sm:text-[28px]">
-                {t.read.headline(strength, stale)}
+            <h2 id={headingId} tabIndex={-1} className="scroll-mt-28 max-w-[26ch] text-2xl font-extrabold text-ink focus:outline-none">
+                {headline ?? t.read.headline(strength, stale)}
             </h2>
+            {headline && <p className="mt-3 font-semibold text-ink">{t.read.headline(strength, stale)}.</p>}
             {read.label !== 'quiet' && (
                 // Baseline, not top: a smaller glyph aligned to the top of the line box floats above the text
-                <p className="mt-2 flex items-baseline gap-2 text-lg font-bold text-ink-2">
-                    <span aria-hidden="true" className={`${tone} text-[15px]`}>{glyph}</span>
+                <p className="mt-2 flex items-baseline gap-2 font-bold text-ink-2">
+                    <span aria-hidden="true" className={`${tone} text-base`}>{glyph}</span>
                     <span>{t.read.count(read.label, read.up, read.down)}</span>
                 </p>
             )}
             {/* One plain reason; a split read has no direction to back, and "too few" already says why */}
             {(strength === 'some' || (strength === 'little' && read.label !== 'mixed')) && (
-                <p className="mt-2 max-w-[60ch] text-[15px] leading-snug text-ink-2">{t.read.because(strength === 'some')}</p>
+                <p className="mt-2 max-w-[60ch] text-base text-ink-2">{t.read.because(strength === 'some')}</p>
             )}
 
             {/* Capped so the cells stay tally-sized on the full-width Signals card */}
-            <div className="mt-4 max-w-[420px]">
-                <Tally read={read} muted={muted} />
+            <div className={headline ? '' : 'mt-4 max-w-[420px]'}>
+                {!headline && <Tally read={read} muted={muted} />}
                 {/* The count line already says it on screen; the tally is aria-hidden, so its numbers stay for screen readers */}
                 <p className="sr-only">{t.read.counts(read.up, read.down, read.neutral)}</p>
             </div>
@@ -99,8 +103,8 @@ export const ReadCard: React.FC<ReadCardProps> = ({ read, records, rows, signals
                     : t.signals.changes(0, Math.min(rows.length, CHANGE_LOOKBACK))}
             </p>
 
-            {caution && (
-                <p className="mt-4 max-w-[60ch] text-[15px] leading-relaxed text-ink-2">
+            {onSeeHistory && (
+                <p className="mt-4 max-w-[60ch] text-base text-ink-2">
                     {t.read.caution} {t.common.notAdvice}
                 </p>
             )}
@@ -116,6 +120,7 @@ export const ReadCard: React.FC<ReadCardProps> = ({ read, records, rows, signals
                     </button>
                 )}
             </div>
+            {children && <div className="mt-5 border-t border-line pt-4">{children}</div>}
         </section>
     );
 };

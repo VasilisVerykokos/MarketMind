@@ -110,7 +110,7 @@ export const ExportButton: React.FC<ExportButtonProps> = ({ data, signals, onErr
         }
     };
 
-    const item = 'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-ink transition-colors hover:bg-surface-2';
+    const item = 'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-ink transition-colors hover:bg-surface-2';
 
     return (
         <div
@@ -126,7 +126,7 @@ export const ExportButton: React.FC<ExportButtonProps> = ({ data, signals, onErr
                 type="button"
                 aria-haspopup="true"
                 aria-expanded={isOpen}
-                className="inline-flex h-9 items-center gap-2 rounded-full bg-surface-2 px-4 text-sm font-semibold text-ink transition-colors hover:bg-line"
+                className="inline-flex h-9 items-center gap-2 rounded-lg bg-surface-2 px-4 text-sm font-semibold text-ink transition-colors hover:bg-line"
                 onClick={() => setIsOpen(!isOpen)}
             >
                 <Download size={16} aria-hidden="true" />
@@ -137,7 +137,7 @@ export const ExportButton: React.FC<ExportButtonProps> = ({ data, signals, onErr
             <AnimatePresence>
                 {isOpen && (
                     <motion.div
-                        className="absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl bg-surface p-1.5 shadow-pop"
+                        className="absolute right-0 top-full z-50 mt-2 w-60 rounded-lg bg-surface p-1.5 shadow-pop"
                         initial={{ opacity: 0, y: -6 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -6 }}
