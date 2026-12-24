@@ -58,47 +58,52 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect, onTrySampl
         if (file) onFileSelect(file);
     };
 
+    const learnDoor = (
+        <section aria-labelledby="door-learn" key="learn" className="on-menu flex flex-col rounded-card bg-menu p-6 text-menu-ink sm:p-8">
+            <h2 id="door-learn" className="text-2xl font-extrabold text-white">{t.empty.learnTitle}</h2>
+            <p className="mt-2 max-w-[44ch]">{t.empty.learnBody}</p>
+            <div className="mt-auto pt-6">
+                <button
+                    type="button"
+                    onClick={onLearn}
+                    className="inline-flex min-h-14 items-center justify-center gap-2 rounded-lg bg-menu-on px-6 py-2 font-bold text-menu-on-ink transition-opacity hover:opacity-90 max-sm:w-full"
+                >
+                    {t.empty.learnButton}
+                    <ArrowRight size={18} aria-hidden="true" />
+                </button>
+            </div>
+        </section>
+    );
+    const stockDoor = (
+        <section key="stock" aria-labelledby="door-stock" className="rounded-card bg-surface p-6 shadow-card sm:p-8">
+            <h2 id="door-stock" className="text-2xl font-extrabold text-ink">{t.empty.stockTitle}</h2>
+            <p className="mt-2 max-w-[56ch] text-ink-2">{t.empty.stockBody}</p>
+            {/* Wraps instead of squeezing: the longer Greek button drops below rather than crushing the search */}
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+                <div className="min-w-[min(100%,16rem)] flex-1">
+                    <StockSearch onSelectSymbol={onSelectSymbol} isLoading={isLoading} focusShortcut large />
+                </div>
+                <button
+                    type="button"
+                    onClick={onTrySample}
+                    disabled={isLoading}
+                    className="inline-flex min-h-14 items-center justify-center rounded-lg bg-accent px-6 py-2 font-bold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 max-sm:w-full"
+                >
+                    {t.empty.sample}
+                </button>
+            </div>
+            <p className="mt-3 max-w-[60ch] text-sm text-ink-3">{t.empty.searchHint} {t.empty.sampleHint}</p>
+        </section>
+    );
+
     return (
         <div className="mx-auto grid max-w-[1120px] gap-5 py-4 lg:py-8">
             <h1 className="max-w-[24ch] text-[34px] font-extrabold leading-[1.1] text-ink sm:text-price">{t.empty.title}</h1>
             {needsStock && <p role="status" className="font-semibold text-ink">{t.empty.needsStock}</p>}
 
             {/* Two doors. On a page that needs a stock, the stock door comes first */}
-            <div className="grid gap-5 lg:grid-cols-[5fr_7fr]">
-                <section aria-labelledby="door-learn" className={`on-menu flex flex-col rounded-card bg-menu p-6 text-menu-ink sm:p-8 ${needsStock ? 'max-lg:order-2' : ''}`}>
-                    <h2 id="door-learn" className="text-2xl font-extrabold text-white">{t.empty.learnTitle}</h2>
-                    <p className="mt-2 max-w-[44ch]">{t.empty.learnBody}</p>
-                    <div className="mt-auto pt-6">
-                        <button
-                            type="button"
-                            onClick={onLearn}
-                            className="inline-flex min-h-14 items-center justify-center gap-2 rounded-lg bg-menu-on px-6 py-2 font-bold text-menu-on-ink transition-opacity hover:opacity-90 max-sm:w-full"
-                        >
-                            {t.empty.learnButton}
-                            <ArrowRight size={18} aria-hidden="true" />
-                        </button>
-                    </div>
-                </section>
-
-                <section aria-labelledby="door-stock" className="rounded-card bg-surface p-6 shadow-card sm:p-8">
-                    <h2 id="door-stock" className="text-2xl font-extrabold text-ink">{t.empty.stockTitle}</h2>
-                    <p className="mt-2 max-w-[56ch] text-ink-2">{t.empty.stockBody}</p>
-                    {/* Wraps instead of squeezing: the longer Greek button drops below rather than crushing the search */}
-                    <div className="mt-6 flex flex-wrap items-center gap-3">
-                        <div className="min-w-[min(100%,16rem)] flex-1">
-                            <StockSearch onSelectSymbol={onSelectSymbol} isLoading={isLoading} focusShortcut large />
-                        </div>
-                        <button
-                            type="button"
-                            onClick={onTrySample}
-                            disabled={isLoading}
-                            className="inline-flex min-h-14 items-center justify-center rounded-lg bg-accent px-6 py-2 font-bold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 max-sm:w-full"
-                        >
-                            {t.empty.sample}
-                        </button>
-                    </div>
-                    <p className="mt-3 max-w-[60ch] text-sm text-ink-3">{t.empty.searchHint} {t.empty.sampleHint}</p>
-                </section>
+            <div className={`grid gap-5 ${needsStock ? 'lg:grid-cols-[7fr_5fr]' : 'lg:grid-cols-[5fr_7fr]'}`}>
+                {needsStock ? [stockDoor, learnDoor] : [learnDoor, stockDoor]}
             </div>
 
             <div className="mt-3 grid gap-8 lg:grid-cols-[5fr_7fr] lg:gap-x-5">

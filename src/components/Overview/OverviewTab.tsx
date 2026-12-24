@@ -91,7 +91,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     return (
         <div className="grid gap-4 lg:gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
             <section aria-labelledby="stock-heading" className="min-w-0 rounded-card bg-surface p-4 shadow-card sm:p-6">
-                <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-1">
                     <div className="flex min-w-0 max-w-full items-start gap-2">
                         <div className="min-w-0">
                             <h1 id="stock-heading" className="text-2xl font-extrabold text-ink [overflow-wrap:anywhere]">{stock.name}</h1>
@@ -124,17 +124,15 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                             )}
                         </div>
                     </div>
-                    <div className="sm:text-right">
-                        <p className="text-price font-extrabold text-ink">{fmt.price(last.price, stock.currency)}</p>
-                        <p className="mt-1.5 flex flex-wrap gap-x-4 text-sm sm:justify-end">
-                            <span><Change value={dayChange} /> <span className="text-ink-3">{t.price.sincePrevious}</span></span>
-                            <span><Change value={rangeChange} /> <span className="text-ink-3">{t.price.overRange}</span></span>
-                        </p>
-                        <p className="mt-0.5 text-sm text-ink-3">
-                            {t.price.asOf(fmt.date(last.date))}
-                            {staleDays !== null && <span className="font-semibold text-ink-2">, {t.price.stale(staleDays)}</span>}
-                        </p>
-                    </div>
+                    <p className="text-price font-extrabold text-ink">{fmt.price(last.price, stock.currency)}</p>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-0.5 text-sm text-ink-3">
+                    <p><Change value={dayChange} /> {t.price.sincePrevious}</p>
+                    <p><Change value={rangeChange} /> {t.price.overRange}</p>
+                    <p>
+                        {t.price.asOf(fmt.date(last.date))}
+                        {staleDays !== null && <span className="font-semibold text-ink-2">, {t.price.stale(staleDays)}</span>}
+                    </p>
                 </div>
 
                 <div ref={chartRef} role="group" aria-label={t.overview.chartLabel(t.indicators[selected].name)} className="mt-4 scroll-mt-4">

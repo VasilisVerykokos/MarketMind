@@ -121,6 +121,7 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
         <div className="grid gap-4">
             <p className="max-w-3xl text-base text-ink-2">{t.advanced.intro}</p>
 
+            <div className="grid gap-3 rounded-card bg-surface p-3 shadow-card sm:p-4">
             <div className="flex flex-wrap items-center gap-2">
                 <RangePills rows={p.allRows} value={p.range} onChange={p.onRangeChange} />
                 <ChartModeToggle mode={p.chartMode} onModeChange={p.onChartMode} />
@@ -148,7 +149,8 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
                 </div>
             </div>
 
-            <div className="hidden sm:block">{legend}</div>
+            <div className="hidden border-t border-line pt-3 sm:block">{legend}</div>
+            </div>
             <Sheet title={t.advanced.indicatorsLabel} isOpen={sheet === 'indicators'} onClose={closeSheet}>{legend}</Sheet>
             <Sheet title={t.advanced.chartOptions} isOpen={sheet === 'options'} onClose={closeSheet}>
                 <div className="grid justify-items-start gap-4">
@@ -178,7 +180,7 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
                 </div>
                 {/* Desktop: the column takes the chart's height (contain:size keeps the long list from growing the row) and the feed stays in view while the panes scroll by */}
                 <div className="lg:[contain:size]">
-                    <div className="lg:sticky lg:top-24 lg:h-full lg:max-h-[calc(100vh-7rem)]">
+                    <div className="lg:sticky lg:top-6 lg:h-full lg:max-h-[calc(100vh-3rem)]">
                     <SignalPanel
                         signals={p.signals}
                         hoveredSignalIndex={p.hoveredSignalIndex}

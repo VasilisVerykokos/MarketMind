@@ -1,8 +1,9 @@
-import { useId, useMemo, useSyncExternalStore } from 'react';
+import { useId, useMemo } from 'react';
 import {
     ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid, Tooltip,
     ResponsiveContainer, ReferenceLine, ReferenceArea,
 } from 'recharts';
+import { useNarrow } from '../../hooks/useNarrow';
 import { useChartZoom, barTicks, X_PAD } from '../../hooks/useChartZoom';
 import { Histogram, Markers, Pins } from '../UI/chartShapes';
 import { ZoomIn, ZoomOut, Maximize2 } from 'lucide-react';
@@ -50,13 +51,7 @@ const SUB_PANE: Partial<Record<CoreKey, true>> = { macd: true, rsi: true, stocha
 const AXIS_WIDTH = 60;
 
 // Below 640px a long range packs markers into a solid band, so phones draw only the latest ones
-const NARROW = '(max-width: 639px)';
 const PHONE_MARKERS = 20;
-const subscribeNarrow = (cb: () => void) => {
-    const q = window.matchMedia(NARROW);
-    q.addEventListener('change', cb);
-    return () => q.removeEventListener('change', cb);
-};
 
 // One indicator's markers are one path per direction, so wider screens draw them all (the limit box lives on Advanced)
 export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: rangeSignals, selected, currency, pins }) => {
@@ -70,7 +65,8 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: 
     const rows = useMemo(() => allRows.slice(lo, hi + 1), [allRows, lo, hi]);
     // Signals keep their index into allRows, which is also each chart row's x position
     const allSignals = useMemo(() => rangeSignals.filter(s => s.index >= lo && s.index <= hi), [rangeSignals, lo, hi]);
-    const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches);
+    const narrow = useNarrow();
+    const linePrices = useMemo(() => rows.map(r => r.price), [rows]);
     const signals = useMemo(() => (narrow ? latestSignals(allSignals, PHONE_MARKERS) : allSignals), [narrow, allSignals]);
     const { data, yMin, yMax, ups, downs } = useMemo(() => {
         const lows = rows.map(r => r.low).filter(Number.isFinite);
@@ -83,7 +79,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: 
                 if (l !== null) min = Math.min(min, l);
             }
         }
-        const pad = (max - min || max || 1) * 0.09; // room for the pins above and below the line
+        const pad = (max - min || max || 1) * 0.2; // room for the pins above and below the line
         const byIndex = new Map<number, SignalEvent['type'][]>();
         for (const s of signals) byIndex.set(s.index, [...(byIndex.get(s.index) ?? []), s.type]);
 
@@ -141,7 +137,8 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: 
         return v.length ? niceScale(Math.min(0, ...v), Math.max(0, ...v), 3) : niceScale(-1, 1, 3);
     }, [rows]);
     const longAxis = spansYears(rows);
-    const xTicks = useMemo(() => barTicks(allRows, lo, hi, longAxis ? monthTicks(rows) : null), [allRows, longAxis, rows, lo, hi]);
+    const maxTicks = narrow ? 4 : 6;
+    const xTicks = useMemo(() => barTicks(allRows, lo, hi, longAxis ? monthTicks(rows, maxTicks) : null, maxTicks), [allRows, longAxis, rows, lo, hi, maxTicks]);
 
     const familyColor = selected === 'sma' || selected === 'macd' ? c('trend') : selected === 'bollinger' ? c('volatility') : selected === 'obv' ? c('volume') : c('momentum');
     const hasSubPane = !!SUB_PANE[selected];
@@ -270,6 +267,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: 
                         <Markers points={ups} x0={zoom.start} x1={zoom.end} y0={yMin} y1={yMax} up fill={c('up')} stroke={c('surface')} big={null} />
                         <Markers points={downs} x0={zoom.start} x1={zoom.end} y0={yMin} y1={yMax} up={false} fill={c('down')} stroke={c('surface')} big={null} />
                         <Pins
+                            line={linePrices}
                             points={pins.map((p, i) => ({
                                 n: i + 1, x: p.index, y: allRows[p.index].price,
                                 // Opposite the signal's triangle: down signals sit above the line

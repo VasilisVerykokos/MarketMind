@@ -167,9 +167,7 @@ h3 {
 
 .signal-card {
   display: block;
-  background: rgb(var(--surface-2) / 0.6);
-  border-radius: 8px;
-  padding: 12px 14px;
+  padding: 12px 16px;
   transition: background-color 0.15s ease;
 }
 

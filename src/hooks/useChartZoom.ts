@@ -107,12 +107,12 @@ export function useChartZoom(rows: readonly unknown[], axisWidth: number) {
 }
 
 /** Date-axis ticks as bar positions in [lo, hi], so they ride along with the data while zooming. */
-export function barTicks(rows: readonly { date: string }[], lo: number, hi: number, monthStarts: string[] | null): number[] {
+export function barTicks(rows: readonly { date: string }[], lo: number, hi: number, monthStarts: string[] | null, max = 6): number[] {
     if (monthStarts) {
         const at = new Map(rows.map((r, i) => [r.date, i]));
         return monthStarts.map(d => at.get(d)).filter((i): i is number => i !== undefined && i >= lo && i <= hi);
     }
-    const every = [1, 2, 5, 10, 20, 40, 60, 125, 250].find(s => (hi - lo) / s <= 6) ?? 500;
+    const every = [1, 2, 5, 10, 20, 40, 60, 125, 250].find(s => (hi - lo) / s <= max) ?? 500;
     const ticks: number[] = [];
     for (let i = Math.ceil(lo / every) * every; i <= hi; i += every) ticks.push(i);
     return ticks;

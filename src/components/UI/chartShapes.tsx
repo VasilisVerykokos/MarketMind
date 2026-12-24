@@ -68,10 +68,12 @@ const PIN_R = 12;
 
 /**
  * Numbered pins, each on a short stem beside its point: below it when `below`, else above.
- * A pin that would leave the plot or cover another one tries the other side, then a longer stem.
+ * It never covers another pin, and takes the first spot that is also clear of the price line, if there is one.
+ * `line` is the plotted price, first bar at x0.
  */
-export const Pins = ({ points, x0, x1, y0, y1, fill, ink, stroke }: {
+export const Pins = ({ points, line, x0, x1, y0, y1, fill, ink, stroke }: {
     points: { n: number; x: number; y: number; below: boolean }[];
+    line: readonly number[];
     x0: number; x1: number; y0: number; y1: number; fill: string; ink: string; stroke: string;
 }) => {
     const s = usePlotScale(x0, x1, y0, y1);
@@ -82,9 +84,10 @@ export const Pins = ({ points, x0, x1, y0, y1, fill, ink, stroke }: {
         if (p.x < x0 || p.x > x1) continue;
         const x = Math.min(left + width - PIN_R, Math.max(left + PIN_R, s.sx(p.x))), from = s.sy(p.y);
         const side = p.below ? 1 : -1;
-        const spots = [32, 60, 88].flatMap(stem => [from + side * stem, from - side * stem]);
-        const y = spots.find(at => at >= top + PIN_R && at <= top + height - PIN_R
-            && placed.every(q => Math.hypot(q.x - x, q.y - at) > PIN_R * 2 + 2)) ?? spots[0];
+        const spots = [24, 52, 80].flatMap(stem => [from + side * stem, from - side * stem]);
+        const fits = spots.filter(at => at >= top + PIN_R && at <= top + height - PIN_R
+            && placed.every(q => Math.hypot(q.x - x, q.y - at) > PIN_R * 2 + 2));
+        const y = fits.find(at => line.every((v, i) => Math.hypot(s.sx(x0 + i) - x, s.sy(v) - at) > PIN_R + 2)) ?? fits[0] ?? spots[0];
         placed.push({ n: p.n, x, y, from });
     }
     return (

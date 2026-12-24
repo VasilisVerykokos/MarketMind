@@ -11,7 +11,7 @@ import { formatReading } from './formatReading';
 import { useI18n } from '../../i18n';
 
 /** Shared by the header line and the rows, so the columns meet. */
-export const ROW_GRID = 'grid-cols-[minmax(0,1fr)_auto] gap-x-4 md:grid-cols-[minmax(0,15rem)_5.5rem_minmax(0,1fr)_9.5rem] md:gap-x-6';
+export const ROW_GRID = 'grid-cols-[minmax(0,1fr)_auto] gap-x-4 md:grid-cols-[minmax(0,15rem)_5.5rem_minmax(0,1fr)_9.5rem] xl:grid-cols-[17rem_6rem_minmax(0,1fr)_12rem] md:gap-x-6';
 
 interface ReadingRowProps {
     indicator: CoreKey;

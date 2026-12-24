@@ -20,7 +20,7 @@ interface SignalsTabProps {
     onHowItWorks: () => void;
 }
 
-// Grey discs for every day: ten green and red discs outshouted a read that "doesn't tell you much".
+// Grey squares for every day: ten green and red ones outshouted a read that "doesn't tell you much".
 // Only the glyph carries direction (colour) and strength (size).
 const UP = 'bg-surface-2 text-up';
 const DOWN = 'bg-surface-2 text-down';
@@ -58,14 +58,14 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
 
     return (
         <div className="grid gap-4 lg:gap-5">
-            {/* Side by side from 1024: today's read beside how it got here, so the read card isn't a half-empty copy of Overview's */}
+            {/* Side by side from 1024: today's read beside how it got here, so the read card isn't a half-empty copy of Stock's */}
             {/* items-start: the read card ends where its text does instead of stretching to the strip's height */}
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-5">
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start min-[1400px]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-5">
             <ReadCard read={read} records={records} rows={rows} signals={signals} headingId="signals-read-heading" onHowItWorks={onHowItWorks} />
 
             <section aria-labelledby="strip-heading" className="rounded-card bg-surface p-5 shadow-card sm:p-6">
-                {/* Focus target for Overview's "See how the read has changed" */}
-                <h2 id="strip-heading" tabIndex={-1} className="scroll-mt-28 text-lg font-bold text-ink focus:outline-none">{t.signals.stripHeading}</h2>
+                {/* Focus target for Stock's "See how the read has changed" */}
+                <h2 id="strip-heading" tabIndex={-1} className="scroll-mt-6 text-lg font-bold text-ink focus:outline-none">{t.signals.stripHeading}</h2>
                 {/* The takeaway first: how often the read flipped says more than any single day */}
                 <p className="mt-1 text-base text-ink-2">{t.signals.changes(changes, strip.length)}</p>
                 <p className="mt-1 text-sm text-ink-3">{t.signals.stripHint}</p>
@@ -94,9 +94,9 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                         {t.signals.key.mixed}
                     </li>
                 </ul>
-                {/* Ten a row only where a tile is ~60px wide (768–1023, 1280+): narrower, the day counts ran into each other */}
+                {/* Ten a row only where a tile is ~60px wide (768–1023, 1400+): narrower, the day counts ran into each other */}
                 {/* Phones: 6px gaps and 2px tile padding, so the latest tile's counts clear its ring */}
-                <ol className="mt-4 grid grid-cols-5 gap-1.5 sm:gap-2 md:grid-cols-10 lg:grid-cols-5 xl:grid-cols-10">
+                <ol className="mt-4 grid grid-cols-5 gap-1.5 sm:gap-2 md:grid-cols-10 lg:grid-cols-5 min-[1400px]:grid-cols-10">
                     {strip.map(({ date, read: r }, i) => {
                         const isLatest = i === strip.length - 1;
                         const { glyph, tone } = TILE[r.label];
@@ -110,9 +110,8 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                     {fmt.shortDate(date)}
                                 </span>
                                 <span aria-hidden="true" className={`flex h-11 w-11 items-center justify-center rounded-lg ${tone}`}>{glyph}</span>
-                                {/* All three, so each day visibly adds up to six; gaps instead of spaces keep it on one line.
-                                    12px where five tiles share a row, 11px where ten do */}
-                                <span aria-hidden="true" className="flex gap-px whitespace-nowrap sm:gap-0.5 text-xs font-semibold text-ink-2 md:text-xs lg:text-xs xl:text-xs">
+                                {/* All three, so each day visibly adds up to six; gaps instead of spaces keep it on one line. */}
+                                <span aria-hidden="true" className="flex gap-px whitespace-nowrap sm:gap-0.5 text-xs font-semibold">
                                     <span className="text-up">{r.up}▲</span><span className="text-down">{r.down}▼</span><span className="text-ink-3">{r.neutral}◆</span>
                                 </span>
                             </li>
@@ -134,7 +133,7 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                 {/* The numbers behind the read card's headline; a split read has no direction to pool */}
                 {pooled && (
                     <>
-                        <p className="mt-3 max-w-[60ch] text-base leading-snug text-ink-2">
+                        <p className="mt-3 max-w-[60ch] text-ink-2">
                             {t.signals.pooled(pooled.verdict, pooled.pooled, pooled.pointing, fmt.share(pooled.hit), fmt.share(pooled.baseline))}
                         </p>
                         {/* Only when a row below says otherwise: explains the disagreement, so it reads as a footnote */}
@@ -173,7 +172,7 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                     <td className="col-span-2 py-0 sm:min-w-[180px] sm:py-3">
                                         {verdict === 'same' && rec.baseline !== null ? (
                                             // Same rule as the cards: inside the chance band is one line, no bar
-                                            <p className="max-w-[60ch] text-sm text-ink-3">
+                                            <p className="text-sm text-ink-3">
                                                 <span className="font-semibold text-ink-2">{t.record.verdict.same}{isNoisy && noise.n < 2 && t.record.tail.same}</span>
                                                 {' · '}{t.record.right(fmt.share(hit))} · {t.record.signals(rec.scored)} · {t.record.baseline(fmt.share(rec.baseline))}
                                             </p>
@@ -203,8 +202,8 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                 </table>
             </section>
 
-            <section id="how-it-works" aria-labelledby="how-heading" className="scroll-mt-24 rounded-card bg-surface p-5 shadow-card sm:p-6">
-                <h2 id="how-heading" tabIndex={-1} className="scroll-mt-28 text-lg font-bold text-ink focus:outline-none">{t.how.heading}</h2>
+            <section id="how-it-works" aria-labelledby="how-heading" className="scroll-mt-6 rounded-card bg-surface p-5 shadow-card sm:p-6">
+                <h2 id="how-heading" tabIndex={-1} className="scroll-mt-6 text-lg font-bold text-ink focus:outline-none">{t.how.heading}</h2>
                 <div className="mt-3 divide-y divide-line">
                     {t.how.items.map((item, i) => (
                         // The first answer and the advice answer open; the rest wait to be asked
@@ -214,8 +213,7 @@ export const SignalsTab: React.FC<SignalsTabProps> = ({ rows, signals, read, rec
                                 {/* A chevron, as in Advanced help: a + turned 45° reads as a close button */}
                                 <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-ink-3 transition-transform group-open:rotate-180" />
                             </summary>
-                            {/* 60ch, not 70: Manrope's wide figures make 70ch run past 90 characters */}
-                            <p className="mt-2 max-w-[60ch] text-base leading-relaxed text-ink-2">{item.a}</p>
+                            <p className="mt-2 max-w-[60ch] text-ink-2">{item.a}</p>
                         </details>
                     ))}
                 </div>

@@ -12,7 +12,7 @@ export const ToolMenu: React.FC<{ value: ToolKey; onChange: (key: ToolKey) => vo
                     type="button"
                     aria-current={key === value ? 'page' : undefined}
                     onClick={() => onChange(key)}
-                    className={`h-10 rounded-lg px-3.5 font-semibold transition-colors ${key === value ? 'bg-accent text-on-accent' : 'text-ink-2 hover:bg-surface hover:text-ink'}`}
+                    className={`h-10 rounded-lg px-3 text-sm font-semibold transition-colors sm:px-3.5 sm:text-base ${key === value ? 'bg-accent text-on-accent' : 'text-ink-2 hover:bg-surface hover:text-ink'}`}
                 >
                     {t.tools.names[key]}
                 </button>

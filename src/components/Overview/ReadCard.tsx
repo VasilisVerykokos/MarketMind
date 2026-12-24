@@ -47,7 +47,7 @@ interface ReadCardProps {
     rows: IndicatorData[];
     signals: SignalEvent[];
     headingId: string;
-    /** The Stock tab leads with its readings; the evidence then comes second and the tally is left to Signals. */
+    /** The Stock tab leads with its readings; the evidence comes second; the count, tally and last change are left to Signals. */
     headline?: string;
     onHowItWorks: () => void;
     /** Stock only, with the caution line: on Signals "How this works" already says it with the advice answer open. */
@@ -75,11 +75,11 @@ export const ReadCard: React.FC<ReadCardProps> = ({ read, records, rows, signals
         <section aria-labelledby={headingId} className="rounded-card bg-surface p-5 shadow-card sm:p-6">
             {/* On Signals the heading says how much today's read is worth, in neutral ink; the direction comes second, smaller */}
             {/* tabIndex: the target of the page's "Skip to the read" link */}
-            <h2 id={headingId} tabIndex={-1} className="scroll-mt-28 max-w-[26ch] text-2xl font-extrabold text-ink focus:outline-none">
+            <h2 id={headingId} tabIndex={-1} className="scroll-mt-6 max-w-[26ch] text-2xl font-extrabold text-ink focus:outline-none">
                 {headline ?? t.read.headline(strength, stale)}
             </h2>
             {headline && <p className="mt-3 font-semibold text-ink">{t.read.headline(strength, stale)}.</p>}
-            {read.label !== 'quiet' && (
+            {!headline && read.label !== 'quiet' && (
                 // Baseline, not top: a smaller glyph aligned to the top of the line box floats above the text
                 <p className="mt-2 flex items-baseline gap-2 font-bold text-ink-2">
                     <span aria-hidden="true" className={`${tone} text-base`}>{glyph}</span>
@@ -97,14 +97,14 @@ export const ReadCard: React.FC<ReadCardProps> = ({ read, records, rows, signals
                 {/* The count line already says it on screen; the tally is aria-hidden, so its numbers stay for screen readers */}
                 <p className="sr-only">{t.read.counts(read.up, read.down, read.neutral)}</p>
             </div>
-            <p className="mt-3 max-w-[60ch] text-sm text-ink-2">
+            {!headline && <p className="mt-3 max-w-[60ch] text-sm text-ink-2">
                 {changed !== null
                     ? t.read.lastChange(changed.dir, day(changed.index), changed.since === null ? null : { label: read.label === 'quiet' ? 'quiet' : 'mixed', since: day(changed.since), onLast: changed.since === last })
                     : t.signals.changes(0, Math.min(rows.length, CHANGE_LOOKBACK))}
-            </p>
+            </p>}
 
             {onSeeHistory && (
-                <p className="mt-4 max-w-[60ch] text-base text-ink-2">
+                <p className="mt-3 max-w-[60ch] text-base text-ink-2">
                     {t.read.caution} {t.common.notAdvice}
                 </p>
             )}
