@@ -20,6 +20,7 @@ const initialLang = (): Lang => {
 const makeFormat = (locale: string) => {
     const num2 = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
+    const signedCompact = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1, signDisplay: 'exceptZero' });
     const pct0 = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
     // Building a formatter is slow, and chart axes format every label on every frame while zooming
     const byDigits = new Map<number, Intl.NumberFormat>();
@@ -43,6 +44,10 @@ const makeFormat = (locale: string) => {
         /** A share (0–1) as a whole percent, e.g. 54% */
         share: (fraction: number) => pct0.format(fraction),
         compact: (value: number) => compact.format(value),
+        /** With an explicit + or −, for values that swing around zero. */
+        signed: (value: number, digits: number) =>
+            new Intl.NumberFormat(locale, { signDisplay: 'exceptZero', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value),
+        signedCompact: (value: number) => signedCompact.format(value),
         date: (iso: string, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }) =>
             new Date(iso).toLocaleDateString(locale, opts),
         shortDate: (iso: string) => dayMonth.format(new Date(iso)),

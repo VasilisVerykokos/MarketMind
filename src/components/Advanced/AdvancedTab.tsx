@@ -45,7 +45,7 @@ interface AdvancedTabProps {
 }
 
 const pill = (on: boolean) =>
-    `h-8 rounded-full px-3 text-[13px] font-semibold transition-colors ${on ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink'}`;
+    `h-8 rounded-lg px-3 text-sm font-semibold transition-colors ${on ? 'bg-surface text-ink shadow-card' : 'text-ink-2 hover:text-ink'}`;
 
 /** Phones: chips and chart options in bottom sheets, so they don't push the chart down the page. Same sheet pattern as Compare. */
 const Sheet: React.FC<{ title: string; isOpen: boolean; onClose: () => void; children: React.ReactNode }> = ({ title, isOpen, onClose, children }) => {
@@ -66,11 +66,11 @@ const Sheet: React.FC<{ title: string; isOpen: boolean; onClose: () => void; chi
                         exit={{ opacity: 0, y: 24 }}
                         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                         onClick={e => e.stopPropagation()}
-                        className="max-h-[85vh] w-full overflow-y-auto rounded-t-[28px] bg-surface p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-pop"
+                        className="max-h-[85vh] w-full overflow-y-auto rounded-t-card bg-surface p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-pop"
                     >
                         <div className="mb-4 flex items-center justify-between gap-4">
                             <h2 id={titleId} className="text-lg font-bold text-ink">{title}</h2>
-                            <button type="button" onClick={onClose} aria-label={t.common.close} className="rounded-full p-2 text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink">
+                            <button type="button" onClick={onClose} aria-label={t.common.close} className="rounded-lg p-2 text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink">
                                 <X size={20} aria-hidden="true" />
                             </button>
                         </div>
@@ -96,7 +96,7 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
                 onClick={() => p.onToggle('signals')}
                 aria-pressed={p.visibility.signals}
                 title={t.advanced.legend.signals}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors ${p.visibility.signals ? 'bg-ink-2 text-bg' : 'bg-surface-2 text-ink-2 hover:text-ink'}`}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors ${p.visibility.signals ? 'bg-ink-2 text-bg' : 'bg-surface-2 text-ink-2 hover:text-ink'}`}
             >
                 {/* On, the glyphs take the label's colour: green and red on the ink-2 fill fell to ~2:1 */}
                 <span aria-hidden="true" className={p.visibility.signals ? '' : 'text-up'}>▲</span><span aria-hidden="true" className={`-ml-1 ${p.visibility.signals ? '' : 'text-down'}`}>▼</span>
@@ -109,26 +109,27 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
         <button
             type="button"
             onClick={onClick}
-            className={`inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-semibold text-ink transition-colors ${p.comparisonSymbol ? 'bg-compare/10' : 'bg-surface-2 hover:bg-line'}`}
+            className={`inline-flex h-9 items-center gap-2 rounded-lg px-4 text-sm font-semibold text-ink transition-colors ${p.comparisonSymbol ? 'bg-compare/10' : 'bg-surface-2 hover:bg-line'}`}
         >
             {/* Pink marks the comparison; the label stays ink so it keeps 4.5:1 */}
             <GitCompare size={15} aria-hidden="true" className={p.comparisonSymbol ? 'text-compare' : undefined} />
             {p.comparisonSymbol ? `${t.compare.active} ${p.comparisonSymbol}` : t.compare.button}
         </button>
     );
-    const sheetButton = 'inline-flex h-10 items-center sm:hidden gap-2 rounded-full bg-surface-2 px-4 text-sm font-semibold text-ink transition-colors hover:bg-line';
+    const sheetButton = 'inline-flex h-10 items-center sm:hidden gap-2 rounded-lg bg-surface-2 px-4 text-sm font-semibold text-ink transition-colors hover:bg-line';
     return (
         <div className="grid gap-4">
-            <p className="max-w-3xl text-[15px] text-ink-2">{t.advanced.intro}</p>
+            <p className="max-w-3xl text-base text-ink-2">{t.advanced.intro}</p>
 
+            <div className="grid gap-3 rounded-card bg-surface p-3 shadow-card sm:p-4">
             <div className="flex flex-wrap items-center gap-2">
                 <RangePills rows={p.allRows} value={p.range} onChange={p.onRangeChange} />
                 <ChartModeToggle mode={p.chartMode} onModeChange={p.onChartMode} />
                 {/* Phones keep range, chart type and Export inline; the rest waits in the "Chart options" sheet */}
                 <div className="hidden sm:contents">{signalOptions}</div>
                 {p.visibility.pmo && (
-                    <div className="inline-flex items-center gap-1 rounded-full bg-surface-2 p-1" role="group" aria-labelledby="pmo-method-label">
-                        <span id="pmo-method-label" className="px-2 text-[13px] font-semibold text-ink-3">{t.advanced.pmoMethod}</span>
+                    <div className="inline-flex items-center gap-1 rounded-lg bg-surface-2 p-1" role="group" aria-labelledby="pmo-method-label">
+                        <span id="pmo-method-label" className="px-2 text-sm font-semibold text-ink-3">{t.advanced.pmoMethod}</span>
                         <button type="button" onClick={() => p.onPmoMethod('A')} aria-pressed={p.pmoMethod === 'A'} title={t.advanced.methodATitle} className={pill(p.pmoMethod === 'A')}>{t.advanced.methodA}</button>
                         <button type="button" onClick={() => p.onPmoMethod('B')} aria-pressed={p.pmoMethod === 'B'} title={t.advanced.methodBTitle} className={pill(p.pmoMethod === 'B')}>{t.advanced.methodB}</button>
                     </div>
@@ -148,7 +149,8 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
                 </div>
             </div>
 
-            <div className="hidden sm:block">{legend}</div>
+            <div className="hidden border-t border-line pt-3 sm:block">{legend}</div>
+            </div>
             <Sheet title={t.advanced.indicatorsLabel} isOpen={sheet === 'indicators'} onClose={closeSheet}>{legend}</Sheet>
             <Sheet title={t.advanced.chartOptions} isOpen={sheet === 'options'} onClose={closeSheet}>
                 <div className="grid justify-items-start gap-4">
@@ -178,7 +180,7 @@ export const AdvancedTab: React.FC<AdvancedTabProps> = p => {
                 </div>
                 {/* Desktop: the column takes the chart's height (contain:size keeps the long list from growing the row) and the feed stays in view while the panes scroll by */}
                 <div className="lg:[contain:size]">
-                    <div className="lg:sticky lg:top-24 lg:h-full lg:max-h-[calc(100vh-7rem)]">
+                    <div className="lg:sticky lg:top-6 lg:h-full lg:max-h-[calc(100vh-3rem)]">
                     <SignalPanel
                         signals={p.signals}
                         hoveredSignalIndex={p.hoveredSignalIndex}

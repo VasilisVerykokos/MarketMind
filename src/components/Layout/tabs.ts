@@ -1,5 +1,7 @@
-export type TabKey = 'overview' | 'signals' | 'advanced';
-export const TABS: readonly TabKey[] = ['overview', 'signals', 'advanced'];
+import { Activity, BookOpen, LineChart, SlidersHorizontal } from 'lucide-react';
 
-export const tabId = (key: TabKey) => `tab-${key}`;
-export const panelId = (key: TabKey) => `panel-${key}`;
+/** `overview` is the Stock tab: the key stays so old links work. */
+export const TABS = ['learn', 'overview', 'signals', 'advanced'] as const;
+export type TabKey = (typeof TABS)[number];
+
+export const TAB_ICONS = { learn: BookOpen, overview: LineChart, signals: Activity, advanced: SlidersHorizontal };

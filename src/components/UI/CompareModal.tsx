@@ -35,11 +35,11 @@ export const CompareModal: React.FC<CompareModalProps> = ({ isOpen, onClose, onS
                         exit={{ opacity: 0, y: 24 }}
                         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                         onClick={e => e.stopPropagation()}
-                        className="w-full max-w-lg rounded-t-[28px] bg-surface p-6 shadow-pop sm:rounded-[28px]"
+                        className="w-full max-w-lg rounded-t-card bg-surface p-6 shadow-pop sm:rounded-card"
                     >
                         <div className="mb-5 flex items-start justify-between gap-4">
                             <div className="flex items-center gap-3">
-                                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-compare/10 text-compare" aria-hidden="true">
+                                <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-compare/10 text-compare" aria-hidden="true">
                                     <GitCompare size={20} />
                                 </div>
                                 <div>
@@ -47,7 +47,7 @@ export const CompareModal: React.FC<CompareModalProps> = ({ isOpen, onClose, onS
                                     <p className="text-sm text-ink-3">{t.compare.subtitle}</p>
                                 </div>
                             </div>
-                            <button type="button" onClick={onClose} aria-label={t.common.close} className="rounded-full p-2 text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink">
+                            <button type="button" onClick={onClose} aria-label={t.common.close} className="rounded-lg p-2 text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink">
                                 <X size={20} />
                             </button>
                         </div>
@@ -60,7 +60,7 @@ export const CompareModal: React.FC<CompareModalProps> = ({ isOpen, onClose, onS
                                 }}
                                 isLoading={false}
                             />
-                            <p id="compare-description" className="mt-4 text-center text-[13px] text-ink-3">{t.compare.description}</p>
+                            <p id="compare-description" className="mt-4 text-center text-sm text-ink-3">{t.compare.description}</p>
                         </div>
                     </motion.div>
                 </motion.div>

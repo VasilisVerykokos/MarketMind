@@ -11,10 +11,10 @@ interface StatisticsPanelProps {
 }
 
 const Stat: React.FC<{ label: string; value: string; sub?: React.ReactNode; notes?: string[]; help?: string }> = ({ label, value, sub, notes, help }) => (
-    <div className="min-w-0 rounded-2xl bg-surface p-3.5 shadow-card" title={help}>
+    <div className="min-w-0 border-line px-4 py-3.5 sm:px-5" title={help}>
         <dl>
             <dt className="text-xs font-semibold text-ink-3">{label}</dt>
-            <dd className="mt-1 text-base font-bold text-ink">{value}</dd>
+            <dd className="mt-0.5 text-lg font-bold text-ink">{value}</dd>
             {sub && <dd className="text-xs text-ink-3">{sub}</dd>}
             {notes?.map(n => <dd key={n} className="mt-0.5 text-xs font-semibold text-ink-2">{n}</dd>)}
             {help && <dd className="sr-only">{help}</dd>}
@@ -65,7 +65,7 @@ export const StatisticsPanel: React.FC<StatisticsPanelProps> = ({ data, signals,
     if (!stats) return null;
 
     return (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-y-1 rounded-card bg-surface py-2 shadow-card md:grid-cols-4">
             <Stat label={s.current} value={fmt.price(stats.currentPrice, currency)} sub={<><Change value={stats.totalReturn} /> {t.price.overRange}</>} />
             <Stat label={s.range} value={`${fmt.number(stats.lowPrice)} – ${fmt.number(stats.highPrice)}`} sub={`${s.avg(fmt.price(stats.avgPrice, currency))} · ${t.price.overRange}`} help={s.rangeHelp} />
             <Stat label={s.volatility} value={`${fmt.number(stats.annualizedVolatility)}%`} sub={s.annualized} help={s.volatilityHelp} />

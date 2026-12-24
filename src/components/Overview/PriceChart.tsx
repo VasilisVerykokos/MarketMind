@@ -1,13 +1,15 @@
-import { useId, useMemo, useSyncExternalStore } from 'react';
+import { useId, useMemo } from 'react';
 import {
     ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid, Tooltip,
     ResponsiveContainer, ReferenceLine, ReferenceArea,
 } from 'recharts';
+import { useNarrow } from '../../hooks/useNarrow';
 import { useChartZoom, barTicks, X_PAD } from '../../hooks/useChartZoom';
-import { Histogram, Markers } from '../UI/chartShapes';
+import { Histogram, Markers, Pins } from '../UI/chartShapes';
 import { ZoomIn, ZoomOut, Maximize2 } from 'lucide-react';
 import type { IndicatorData, SignalEvent } from '../../types';
 import type { CoreKey } from '../../utils/read';
+import type { Pin } from '../../utils/pins';
 import { useI18n } from '../../i18n';
 import { useThemeColors } from '../../theme/useThemeColors';
 import { niceScale, spansYears, monthTicks, latestSignals } from '../../utils/chartScale';
@@ -18,6 +20,8 @@ interface PriceChartProps {
     signals: SignalEvent[];
     selected: CoreKey;
     currency: string | null;
+    /** Numbered in this order; their `index` is a position in `rows`. */
+    pins: Pin[];
 }
 
 interface ChartRow {
@@ -47,16 +51,10 @@ const SUB_PANE: Partial<Record<CoreKey, true>> = { macd: true, rsi: true, stocha
 const AXIS_WIDTH = 60;
 
 // Below 640px a long range packs markers into a solid band, so phones draw only the latest ones
-const NARROW = '(max-width: 639px)';
 const PHONE_MARKERS = 20;
-const subscribeNarrow = (cb: () => void) => {
-    const q = window.matchMedia(NARROW);
-    q.addEventListener('change', cb);
-    return () => q.removeEventListener('change', cb);
-};
 
 // One indicator's markers are one path per direction, so wider screens draw them all (the limit box lives on Advanced)
-export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: rangeSignals, selected, currency }) => {
+export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: rangeSignals, selected, currency, pins }) => {
     const { t, fmt } = useI18n();
     const c = useThemeColors();
     const summaryId = useId();
@@ -67,7 +65,8 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: 
     const rows = useMemo(() => allRows.slice(lo, hi + 1), [allRows, lo, hi]);
     // Signals keep their index into allRows, which is also each chart row's x position
     const allSignals = useMemo(() => rangeSignals.filter(s => s.index >= lo && s.index <= hi), [rangeSignals, lo, hi]);
-    const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches);
+    const narrow = useNarrow();
+    const linePrices = useMemo(() => rows.map(r => r.price), [rows]);
     const signals = useMemo(() => (narrow ? latestSignals(allSignals, PHONE_MARKERS) : allSignals), [narrow, allSignals]);
     const { data, yMin, yMax, ups, downs } = useMemo(() => {
         const lows = rows.map(r => r.low).filter(Number.isFinite);
@@ -80,7 +79,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: 
                 if (l !== null) min = Math.min(min, l);
             }
         }
-        const pad = (max - min || max || 1) * 0.035;
+        const pad = (max - min || max || 1) * 0.2; // room for the pins above and below the line
         const byIndex = new Map<number, SignalEvent['type'][]>();
         for (const s of signals) byIndex.set(s.index, [...(byIndex.get(s.index) ?? []), s.type]);
 
@@ -138,12 +137,13 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: 
         return v.length ? niceScale(Math.min(0, ...v), Math.max(0, ...v), 3) : niceScale(-1, 1, 3);
     }, [rows]);
     const longAxis = spansYears(rows);
-    const xTicks = useMemo(() => barTicks(allRows, lo, hi, longAxis ? monthTicks(rows) : null), [allRows, longAxis, rows, lo, hi]);
+    const maxTicks = narrow ? 4 : 6;
+    const xTicks = useMemo(() => barTicks(allRows, lo, hi, longAxis ? monthTicks(rows, maxTicks) : null, maxTicks), [allRows, longAxis, rows, lo, hi, maxTicks]);
 
     const familyColor = selected === 'sma' || selected === 'macd' ? c('trend') : selected === 'bollinger' ? c('volatility') : selected === 'obv' ? c('volume') : c('momentum');
     const hasSubPane = !!SUB_PANE[selected];
     const priceDigits = scale.digits;
-    const axisTick = { fontSize: 12, fill: c('ink-3') };
+    const axisTick = { fontSize: 13, fill: c('ink-3') };
 
     // The picture is not readable by assistive tech, so the same facts are given as text
     const first = rows[0], last = rows[rows.length - 1];
@@ -170,7 +170,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: 
                 if (selected === 'macd' && row.macd !== null) extra.push(['MACD', fmt.number(row.macd, 3)]);
                 if (selected === 'obv' && row.obv !== null) extra.push(['OBV', fmt.compact(row.obv)]);
                 return (
-                    <div className="rounded-xl bg-surface px-3 py-2 text-sm shadow-pop">
+                    <div className="rounded-lg bg-surface px-3 py-2 text-sm shadow-pop">
                         <div className="text-xs font-semibold text-ink-3">{fmt.date(row.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</div>
                         <div className="mt-1 flex justify-between gap-6"><span className="text-ink-2">{t.overview.price}</span><span className="font-bold text-ink">{fmt.price(row.price, currency)}</span></div>
                         {extra.map(([k, v]) => (
@@ -216,7 +216,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: 
                         { label: t.advanced.zoomOut, factor: 1 / 0.6, Icon: ZoomOut },
                         { label: t.advanced.zoomReset, factor: Infinity, Icon: Maximize2 },
                     ].map(({ label, factor, Icon }) => (
-                        <button key={label} type="button" onClick={() => step(factor, 0.5, 0)} aria-label={label} title={label} className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-ink-2 transition-colors hover:text-ink">
+                        <button key={label} type="button" onClick={() => step(factor, 0.5, 0)} aria-label={label} title={label} className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-2 text-ink-2 transition-colors hover:text-ink">
                             <Icon size={16} aria-hidden="true" />
                         </button>
                     ))}
@@ -230,7 +230,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: 
                     {signals.length < allSignals.length ? t.markers.capped(signals.length, allSignals.length) : ''}
                 </p>
             </div>
-            <div className={`w-full select-none ${hasSubPane ? 'h-[220px] sm:h-[290px]' : 'h-[280px] sm:h-[400px]'}`}>
+            <div className={`w-full select-none ${hasSubPane ? 'h-[220px] sm:h-[250px]' : 'h-[260px] sm:h-[300px]'}`}>
                 <ResponsiveContainer width="100%" height="100%">
                     {/* No keyboard layer: its tooltip stayed on screen after focus left, and the summary above already gives the facts */}
                     <ComposedChart
@@ -238,12 +238,6 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: 
                         data={data} syncId="mm-overview" syncMethod="value" accessibilityLayer={false} margin={{ top: 8, right: 0, bottom: 0, left: 0 }} aria-label={t.overview.chartLabel(t.indicators[selected].name)} aria-describedby={summaryId}
                         {...dragHandlers}
                     >
-                        <defs>
-                            <linearGradient id="mm-price-fill" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stopColor={c('ink')} stopOpacity={0.12} />
-                                <stop offset="100%" stopColor={c('ink')} stopOpacity={0} />
-                            </linearGradient>
-                        </defs>
                         <CartesianGrid vertical={false} stroke={c('line')} />
                         {xAxis(!hasSubPane)}
                         <YAxis
@@ -258,7 +252,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: 
                             width={AXIS_WIDTH}
                         />
                         {!gliding && tooltip}
-                        <Area type="monotone" dataKey="price" stroke={c('ink')} strokeWidth={2} fill="url(#mm-price-fill)" isAnimationActive={false} activeDot={{ r: 4, fill: c('ink'), stroke: c('surface'), strokeWidth: 2 }} />
+                        <Area type="monotone" dataKey="price" stroke={c('ink')} strokeWidth={2} fill={c('ink')} fillOpacity={0.06} isAnimationActive={false} activeDot={{ r: 4, fill: c('ink'), stroke: c('surface'), strokeWidth: 2 }} />
                         {selected === 'sma' && (
                             <Line type="monotone" dataKey="sma" stroke={familyColor} strokeWidth={2} dot={false} isAnimationActive={false} connectNulls={false} />
                         )}
@@ -272,13 +266,22 @@ export const PriceChart: React.FC<PriceChartProps> = ({ rows: allRows, signals: 
                         {/* Drawn by hand: a Scatter layer with its own data made the tooltip snap to the markers and drop the price */}
                         <Markers points={ups} x0={zoom.start} x1={zoom.end} y0={yMin} y1={yMax} up fill={c('up')} stroke={c('surface')} big={null} />
                         <Markers points={downs} x0={zoom.start} x1={zoom.end} y0={yMin} y1={yMax} up={false} fill={c('down')} stroke={c('surface')} big={null} />
+                        <Pins
+                            line={linePrices}
+                            points={pins.map((p, i) => ({
+                                n: i + 1, x: p.index, y: allRows[p.index].price,
+                                // Opposite the signal's triangle: down signals sit above the line
+                                below: p.kind === 'fall' || (p.kind === 'signal' && p.signal.type === 'Sell'),
+                            }))}
+                            x0={zoom.start} x1={zoom.end} y0={yMin} y1={yMax} fill={c('flag')} ink={c('on-flag')} stroke={c('surface')}
+                        />
                         {drag && <ReferenceArea x1={drag.from} x2={drag.to} fill={c('ink')} fillOpacity={0.08} stroke={c('ink-3')} strokeOpacity={0.4} />}
                     </ComposedChart>
                 </ResponsiveContainer>
             </div>
 
             {hasSubPane && (
-                <div className="mt-2 h-[130px] w-full border-t border-line pt-2 sm:h-[150px]">
+                <div className="mt-2 h-[120px] w-full border-t border-line pt-2 sm:h-[130px]">
                     <ResponsiveContainer width="100%" height="100%">
                         <ComposedChart data={data} syncId="mm-overview" syncMethod="value" accessibilityLayer={false} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
                             <CartesianGrid vertical={false} stroke={c('line')} />

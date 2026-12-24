@@ -100,19 +100,19 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
                                 {t.watchlist.title}
                                 {/* No "0": the empty state below already says so */}
                                 {watchlist.length > 0 && (
-                                    <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold text-ink-2">
+                                    <span className="rounded-lg bg-surface-2 px-2 py-0.5 text-xs font-semibold text-ink-2">
                                         {watchlist.length}<span className="sr-only"> {t.watchlist.symbols}</span>
                                     </span>
                                 )}
                             </h2>
-                            <button type="button" onClick={handleClose} aria-label={t.watchlist.close} className="rounded-full p-2 text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink">
+                            <button type="button" onClick={handleClose} aria-label={t.watchlist.close} className="rounded-lg p-2 text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink">
                                 <X size={20} />
                             </button>
                         </div>
 
                         <div aria-live="polite">
                             {lastRemoved && !watchlist.includes(lastRemoved.symbol) && (
-                                <div className="mx-4 mb-2 flex items-center justify-between gap-3 rounded-2xl bg-ink px-4 py-2.5 text-sm text-bg">
+                                <div className="mx-4 mb-2 flex items-center justify-between gap-3 rounded-lg bg-ink px-4 py-2.5 text-sm text-bg">
                                     <span>{t.watchlist.removed(parseListing(lastRemoved.symbol).symbol)}</span>
                                     {/* Focus lands here so it isn't lost with the removed row */}
                                     <button
@@ -164,9 +164,9 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
                                                         onSelectSymbol(symbol, name, mic);
                                                         handleClose();
                                                     }}
-                                                    className="flex w-full items-center gap-3 rounded-2xl px-2 py-3 pr-12 text-left transition-colors hover:bg-surface-2"
+                                                    className="flex w-full items-center gap-3 rounded-lg px-2 py-3 pr-12 text-left transition-colors hover:bg-surface-2"
                                                 >
-                                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent-ink" aria-hidden="true">
+                                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-xs font-bold text-accent-ink" aria-hidden="true">
                                                         {symbol.slice(0, 2)}
                                                     </span>
                                                     <span className="min-w-0 flex-1">
@@ -174,7 +174,7 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
                                                             {symbol}
                                                             {mic && <span className="ml-1.5 text-xs font-semibold text-ink-3">{mic}</span>}
                                                         </span>
-                                                        <span className="block truncate text-[13px] text-ink-3">
+                                                        <span className="block truncate text-sm text-ink-3">
                                                             {name ?? (isLoading ? t.watchlist.loading : t.watchlist.unavailable)}
                                                         </span>
                                                     </span>
@@ -182,7 +182,7 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
                                                         {quote ? (
                                                             <>
                                                                 <span className="block font-semibold text-ink">{fmt.number(quote.close)}</span>
-                                                                <span className="block text-[13px]"><Change value={change} /></span>
+                                                                <span className="block text-sm"><Change value={change} /></span>
                                                             </>
                                                         ) : isLoading ? (
                                                             <Loader2 size={14} className="animate-spin text-ink-3" aria-label={t.watchlist.loadingQuote} />
@@ -196,7 +196,7 @@ export const WatchlistSidebar: React.FC<WatchlistSidebarProps> = ({
                                                     onClick={() => handleRemove(key)}
                                                     aria-label={t.watchlist.remove(symbol)}
                                                     title={t.watchlist.remove(symbol)}
-                                                    className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-ink-3 opacity-0 transition-opacity hover:bg-down/10 hover:text-down focus:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                                                    className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-ink-3 opacity-0 transition-opacity hover:bg-down/10 hover:text-down focus:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                                                 >
                                                     <Trash2 size={16} aria-hidden="true" />
                                                 </button>

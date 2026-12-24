@@ -22,6 +22,15 @@ export default {
                 accent: token('accent'),
                 'accent-ink': token('accent-ink'),
                 'on-accent': token('on-accent'),
+                menu: token('menu'),
+                'menu-2': token('menu-2'),
+                'menu-ink': token('menu-ink'),
+                'menu-on': token('menu-on'),
+                'menu-on-ink': token('menu-on-ink'),
+                band: token('band'),
+                flag: token('flag'),
+                'flag-ink': token('flag-ink'),
+                'on-flag': token('on-flag'),
                 up: token('up'),
                 down: token('down'),
                 neutral: token('neutral'),
@@ -32,10 +41,20 @@ export default {
                 compare: token('compare'),
             },
             fontFamily: {
-                sans: ['Manrope', 'system-ui', 'sans-serif'],
+                sans: ['"Source Sans 3"', 'system-ui', 'sans-serif'],
+            },
+            // Source Sans 3 runs small, so every step sits a little above Tailwind's own
+            fontSize: {
+                xs: ['13px', '18px'],
+                sm: ['15px', '21px'],
+                base: ['17px', '25px'],
+                lg: ['19px', '26px'],
+                xl: ['22px', '28px'],
+                '2xl': ['27px', '32px'],
+                price: ['46px', '1'],
             },
             borderRadius: {
-                card: '20px',
+                card: '10px',
             },
             boxShadow: {
                 card: 'var(--shadow-card)',

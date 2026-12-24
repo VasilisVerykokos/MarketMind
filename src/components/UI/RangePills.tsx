@@ -29,7 +29,7 @@ export const RangePills: React.FC<RangePillsProps> = ({ rows, value, onChange })
     };
 
     return (
-        <div ref={groupRef} role="radiogroup" aria-label={t.range.label} onKeyDown={onKeyDown} className="inline-flex rounded-full bg-surface-2 p-1">
+        <div ref={groupRef} role="radiogroup" aria-label={t.range.label} onKeyDown={onKeyDown} className="inline-flex rounded-lg bg-surface-2 p-1">
             <span id={whyId} className="sr-only">{t.range.tooShort}</span>
             {RANGE_KEYS.map(key => {
                 const ok = available.includes(key);
@@ -47,7 +47,7 @@ export const RangePills: React.FC<RangePillsProps> = ({ rows, value, onChange })
                         aria-describedby={ok ? undefined : whyId}
                         title={ok ? t.range.titles[key] : t.range.tooShort}
                         onClick={() => ok && onChange(key)}
-                        className={`min-w-[44px] rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors ${active
+                        className={`min-w-[44px] rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${active
                             ? 'bg-surface text-ink shadow-card'
                             : ok
                                 ? 'text-ink-2 hover:text-ink'

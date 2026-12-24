@@ -9,6 +9,7 @@ import { useI18n } from '../../i18n';
 import { useThemeColors } from '../../theme/useThemeColors';
 import { SERIES_STYLE } from './seriesStyle';
 import { niceScale, spansYears, latestSignals, monthTicks } from '../../utils/chartScale';
+import { useNarrow } from '../../hooks/useNarrow';
 import { useChartZoom, barTicks, X_PAD } from '../../hooks/useChartZoom';
 import { Histogram, Candles, Markers } from '../UI/chartShapes';
 
@@ -151,7 +152,8 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
         return { domain, ticks: nice.ticks.filter(v => v >= domain[0] && v <= domain[1]), digits: nice.digits };
     }, [inViewData, buys, sells, visibility.bollinger, comparisonSymbol]);
     const longAxis = spansYears(view);
-    const xTicks = useMemo(() => barTicks(data, lo, hi, longAxis ? monthTicks(view) : null), [data, lo, hi, longAxis, view]);
+    const maxTicks = useNarrow() ? 4 : 6;
+    const xTicks = useMemo(() => barTicks(data, lo, hi, longAxis ? monthTicks(view, maxTicks) : null, maxTicks), [data, lo, hi, longAxis, view, maxTicks]);
     // Drawn by hand; built once per data change, not per frame
     const candles = useMemo(() => chartData.map(d => ({ x: d.idx, open: d.open, close: d.price, high: d.high, low: d.low })), [chartData]);
     const macdBars = useMemo<Bars>(() => chartData.map(d => ({ x: d.idx, v: val(d.macd?.histogram) })), [chartData]);
@@ -160,7 +162,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
     const zoomPercent = data.length ? Math.round((view.length / data.length) * 100) : 100;
     const hoveredRow = hoveredSignalIndex;
     const selectedRow = selectedSignal ? chartData.find(d => d.idx === selectedSignal.index) : undefined;
-    const axisTick = { fontSize: 12, fill: c('ink-3') };
+    const axisTick = { fontSize: 13, fill: c('ink-3') };
     const style = (key: keyof typeof SERIES_STYLE) => ({ stroke: c(SERIES_STYLE[key].color), strokeDasharray: SERIES_STYLE[key].dash });
 
     // Each oscillator that is on gets its own pane at its real scale, in the legend's order
@@ -204,17 +206,16 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
     return (
         <div ref={zoomArea} className="relative w-full" data-export="main-chart">
         <p id="advanced-chart-summary" className="sr-only">{summary}</p>
-        {/* Always rendered, so screen readers hear the caption change as zoom, range or chips hide markers.
-            Phones: its own line above the chart (floating, it covered the top price tick); from 640px it floats top right */}
-        <p role="status" className="px-2 pb-1 text-right text-xs font-semibold text-ink-3 empty:p-0 sm:absolute sm:right-3 sm:top-3 sm:z-20 sm:max-w-[calc(100%-13rem)] sm:p-0">
+        {/* Always rendered, so screen readers hear the caption change as zoom, range or chips hide markers. */}
+        <p role="status" className="px-2 pb-1 text-right text-xs font-semibold text-ink-3 empty:p-0">
             {visibleSignals.length < inView ? t.markers.capped(visibleSignals.length, inView) : ''}
         </p>
         <div className="relative h-[436px] w-full select-none sm:h-[516px]">
             {comparisonSymbol && (
-                <div className="absolute left-1/2 top-2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-[13px] shadow-pop">
+                <div className="absolute left-1/2 top-2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-lg bg-surface px-3 py-1.5 text-sm shadow-pop">
                     <span className="text-ink-2">{t.compare.with}</span>
                     <span className="flex items-center gap-1.5 font-bold text-ink"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-compare" />{comparisonSymbol}</span>
-                    <button type="button" onClick={onRemoveComparison} aria-label={t.compare.stop(comparisonSymbol)} className="rounded-full p-0.5 text-ink-3 hover:text-ink">
+                    <button type="button" onClick={onRemoveComparison} aria-label={t.compare.stop(comparisonSymbol)} className="rounded-lg p-0.5 text-ink-3 hover:text-ink">
                         <XCircle size={15} aria-hidden="true" />
                     </button>
                 </div>
@@ -226,7 +227,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                     { label: t.advanced.zoomOut, factor: 1 / 0.6, Icon: ZoomOut },
                     { label: t.advanced.zoomReset, factor: Infinity, Icon: Maximize2 },
                 ].map(({ label, factor, Icon }) => (
-                    <button key={label} type="button" onClick={() => step(factor, 0.5, 0)} aria-label={label} title={label} className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-ink-2 transition-colors hover:text-ink">
+                    <button key={label} type="button" onClick={() => step(factor, 0.5, 0)} aria-label={label} title={label} className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-2 text-ink-2 transition-colors hover:text-ink">
                         <Icon size={16} aria-hidden="true" />
                     </button>
                 ))}
@@ -235,7 +236,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
             </div>
 
             {selectedSignal && (
-                <div className="absolute bottom-10 left-2 z-20 max-w-[280px] rounded-xl bg-surface px-3 py-2 text-sm shadow-pop" role="status">
+                <div className="absolute bottom-10 left-2 z-20 max-w-[280px] rounded-lg bg-surface px-3 py-2 text-sm shadow-pop" role="status">
                     <div className={`font-bold ${selectedSignal.type === 'Buy' ? 'text-up' : 'text-down'}`}>
                         {selectedSignal.type === 'Buy' ? '▲' : '▼'} {selectedSignal.type === 'Buy' ? t.advanced.buy : t.advanced.sell} · {fmt.date(selectedSignal.date)}
                     </div>
@@ -247,12 +248,6 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
             <ResponsiveContainer width="100%" height="100%">
                 {/* Synced by x value (bar index), not list position: the marker series made positions disagree between panes */}
                 <ComposedChart data={chartData} syncId="mm-advanced" syncMethod="value" margin={{ top: 56, right: 4, left: 0, bottom: 0 }} aria-label={t.advanced.chartLabel} aria-describedby="advanced-chart-summary" {...dragHandlers}>
-                    <defs>
-                        <linearGradient id="adv-price" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor={c('ink')} stopOpacity={0.12} />
-                            <stop offset="100%" stopColor={c('ink')} stopOpacity={0} />
-                        </linearGradient>
-                    </defs>
                     {/* The grid must name the price axis: there is no default axis 0 here, so it drew nothing */}
                     <CartesianGrid vertical={false} stroke={c('line')} yAxisId="price" />
                     {xAxis(panes.length === 0)}
@@ -330,7 +325,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
 
                     {comparisonSymbol ? (
                         <>
-                            <Area yAxisId="price" type="monotone" dataKey="normalizedPrice" stroke={c('ink')} strokeWidth={2} fill="url(#adv-price)" isAnimationActive={false} />
+                            <Area yAxisId="price" type="monotone" dataKey="normalizedPrice" stroke={c('ink')} strokeWidth={2} fill={c('ink')} fillOpacity={0.06} isAnimationActive={false} />
                             <Line yAxisId="price" type="monotone" dataKey="normalizedCompare" name={comparisonSymbol} stroke={c('compare')} strokeWidth={2} dot={false} isAnimationActive={false} />
                         </>
                     ) : chartMode === 'candlestick' ? (
@@ -340,7 +335,7 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
                             <Line yAxisId="price" dataKey="price" stroke="transparent" dot={false} activeDot={false} isAnimationActive={false} />
                         </>
                     ) : (
-                        <Area yAxisId="price" type="monotone" dataKey="price" stroke={c('ink')} strokeWidth={2} fill="url(#adv-price)" isAnimationActive={false} />
+                        <Area yAxisId="price" type="monotone" dataKey="price" stroke={c('ink')} strokeWidth={2} fill={c('ink')} fillOpacity={0.06} isAnimationActive={false} />
                     )}
 
                     {!comparisonSymbol && visibility.signals && (
@@ -352,8 +347,8 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
 
                     {selectedRow && !comparisonSymbol && (
                         <>
-                            <ReferenceLine yAxisId="price" x={selectedRow.idx} stroke={c('accent')} strokeWidth={2} strokeDasharray="5 5" />
-                            <ReferenceDot yAxisId="price" x={selectedRow.idx} y={selectedRow.price} r={6} fill={c('accent')} stroke={c('surface')} strokeWidth={2.5} />
+                            <ReferenceLine yAxisId="price" x={selectedRow.idx} stroke={c('accent-ink')} strokeWidth={2} strokeDasharray="5 5" />
+                            <ReferenceDot yAxisId="price" x={selectedRow.idx} y={selectedRow.price} r={6} fill={c('accent-ink')} stroke={c('surface')} strokeWidth={2.5} />
                         </>
                     )}
                     {drag && <ReferenceArea yAxisId="price" x1={drag.from} x2={drag.to} fill={c('ink')} fillOpacity={0.08} stroke={c('ink-3')} strokeOpacity={0.4} />}

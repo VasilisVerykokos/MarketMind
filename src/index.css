@@ -8,55 +8,76 @@
    Light is the default; dark follows the device setting.
    ======================================== */
 :root {
-  --bg: 242 243 245;
+  --bg: 230 239 240;
   --surface: 255 255 255;
-  --surface-2: 236 237 240;
-  --line: 225 227 232;
-  --ink: 22 24 29;
-  --ink-2: 74 79 90;
-  --ink-3: 100 106 118;
-  --accent: 6 102 235;
-  --accent-ink: 4 88 206;
+  --surface-2: 232 240 241;
+  --line: 215 227 230;
+  --ink: 16 41 47;
+  --ink-2: 48 78 86;
+  --ink-3: 74 101 109;
+  /* Petrol: fills. accent-ink is the shade that is read */
+  --accent: 11 74 87;
+  --accent-ink: 11 95 111;
   --on-accent: 255 255 255;
-  /* Dark enough to stay ≥ 4.5:1 as small text on the grey surfaces too */
-  --up: 4 114 70;
-  --down: 192 32 46;
-  --neutral: 100 106 118;
-  /* Indicator families: one hue each, never reused for up/down */
-  --trend: 59 91 219;
-  --momentum: 142 68 217;
-  --volatility: 199 110 20;
-  --volume: 13 148 148;
-  --compare: 214 51 132;
+  /* The menu: rail, phone bars and the Learn door */
+  --menu: 11 74 87;
+  --menu-2: 15 98 114;
+  --menu-ink: 214 232 235;
+  --menu-on: 255 255 255;
+  --menu-on-ink: 11 74 87;
+  /* A reading's usual range, and amber for "outside it" and for numbered pins only */
+  --band: 143 195 203;
+  --flag: 217 122 0;
+  --flag-ink: 146 74 0;
+  --on-flag: 16 41 47;
+  /* Dark enough to stay ≥ 4.5:1 as small text on every ground */
+  --up: 8 107 65;
+  --down: 179 32 44;
+  --neutral: 74 101 109;
+  /* Indicator families: one hue each, never amber, green or red */
+  --trend: 21 134 154;
+  --momentum: 122 78 190;
+  --volatility: 47 98 196;
+  --volume: 128 88 62;
+  --compare: 194 50 127;
 
-  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.05), 0 4px 12px rgb(16 24 40 / 0.04);
-  --shadow-pop: 0 12px 32px rgb(16 24 40 / 0.14), 0 2px 6px rgb(16 24 40 / 0.06);
+  --shadow-card: 0 1px 2px rgb(16 41 47 / 0.07);
+  --shadow-pop: 0 14px 34px rgb(16 41 47 / 0.18), 0 2px 6px rgb(16 41 47 / 0.08);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: 11 12 14;
-    --surface: 23 25 28;
-    --surface-2: 34 36 41;
-    --line: 46 49 56;
-    --ink: 242 243 245;
-    --ink-2: 190 195 205;
-    --ink-3: 150 157 170;
-    --accent: 47 111 235;
-    --accent-ink: 110 162 255;
+    --bg: 9 24 28;
+    --surface: 17 38 44;
+    --surface-2: 30 55 62;
+    --line: 42 68 76;
+    --ink: 232 242 244;
+    --ink-2: 190 211 216;
+    --ink-3: 150 177 184;
+    --accent: 20 112 130;
+    --accent-ink: 124 206 219;
     --on-accent: 255 255 255;
-    --up: 52 199 123;
-    --down: 255 107 107;
-    --neutral: 150 157 170;
-    --trend: 110 139 255;
-    --momentum: 181 123 255;
-    --volatility: 240 160 75;
-    --volume: 51 194 194;
-    --compare: 240 106 174;
+    --menu: 7 49 58;
+    --menu-2: 14 80 94;
+    --menu-ink: 200 222 226;
+    --menu-on: 214 232 235;
+    --menu-on-ink: 7 49 58;
+    --band: 58 116 128;
+    --flag: 240 160 48;
+    --flag-ink: 245 178 84;
+    --on-flag: 16 41 47;
+    --up: 84 206 146;
+    --down: 255 134 134;
+    --neutral: 150 177 184;
+    --trend: 70 190 210;
+    --momentum: 184 146 245;
+    --volatility: 122 166 255;
+    --volume: 214 168 136;
+    --compare: 242 124 184;
 
     --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.04);
-    --shadow-pop: 0 16px 40px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.06);
+    --shadow-pop: 0 16px 40px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.08);
     color-scheme: dark;
   }
 }
@@ -71,15 +92,19 @@ html {
 body {
   background: rgb(var(--bg));
   color: rgb(var(--ink));
-  font-family: 'Manrope', system-ui, sans-serif;
+  font-family: 'Source Sans 3', system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
   font-feature-settings: 'tnum' 1, 'lnum' 1;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
+  accent-color: rgb(var(--accent));
+  caret-color: rgb(var(--accent-ink));
 }
 
 ::selection {
-  background: rgb(var(--accent) / 0.22);
+  background: rgb(var(--band) / 0.5);
   color: inherit;
 }
 
@@ -89,8 +114,13 @@ body {
   outline-offset: 2px;
 }
 
+/* The ring in petrol disappears on the petrol menu */
+.on-menu :focus-visible {
+  outline-color: #fff;
+}
+
 a {
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
 }
 
 /* Avoid single-word last lines in body copy, balanced lines in headings */
@@ -130,16 +160,14 @@ h3 {
 .chart-tooltip {
   background: rgb(var(--surface));
   color: rgb(var(--ink));
-  border-radius: 12px;
+  border-radius: 8px;
   padding: 12px;
   box-shadow: var(--shadow-pop);
 }
 
 .signal-card {
   display: block;
-  background: rgb(var(--surface-2) / 0.6);
-  border-radius: 12px;
-  padding: 12px 14px;
+  padding: 12px 16px;
   transition: background-color 0.15s ease;
 }
 
@@ -148,9 +176,8 @@ h3 {
 }
 
 .upload-zone {
-  border: 2px dashed rgb(var(--line));
-  border-radius: 24px;
-  background: rgb(var(--surface));
+  border: 1px dashed rgb(var(--ink-3) / 0.55);
+  border-radius: 10px;
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
@@ -160,13 +187,56 @@ h3 {
   background: rgb(var(--accent) / 0.04);
 }
 
+/* A finance word with a meaning one tap away, and the browser popover that holds it (UI/Term.tsx) */
+.term {
+  padding-block: 1.5px;
+  text-decoration: underline dotted rgb(var(--accent-ink));
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+.term:hover,
+.term[aria-expanded='true'] {
+  color: rgb(var(--accent-ink));
+}
+
+.term-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  max-width: min(340px, calc(100vw - 24px));
+  padding: 14px 16px;
+  border: 1px solid rgb(var(--line));
+  border-radius: 10px;
+  background: rgb(var(--surface));
+  color: rgb(var(--ink));
+  text-align: left;
+  white-space: normal;
+  box-shadow: var(--shadow-pop);
+}
+
+/* The one authored moment: each marker settles from the middle of its usual range to today's place */
+.usual-marker {
+  animation: settle 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: left 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes settle {
+  from {
+    left: 50%;
+  }
+}
+
 /* ========================================
    MOTION
    Reduced motion: framer-motion follows MotionConfig in App; these cover the CSS animations
    ======================================== */
 @media (prefers-reduced-motion: reduce) {
-  .animate-spin {
+  .animate-spin,
+  .usual-marker {
     animation: none;
+    transition: none;
   }
 
   .upload-zone,

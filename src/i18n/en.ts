@@ -16,6 +16,9 @@ export const en = {
         cancel: 'Cancel',
         dismiss: 'Dismiss message',
         loading: 'Loading price data…',
+        loadingPage: 'Opening the page…',
+        pageFailed: "This page didn't load. Check your connection and try again.",
+        reload: 'Reload the page',
         opensNewTab: '(opens in a new tab)',
         sessions: (n: number) => `${n} trading ${n === 1 ? 'day' : 'days'}`,
     },
@@ -43,7 +46,9 @@ export const en = {
         all: 'All',
         capped: (shown: number, total: number) => `Latest ${shown} of ${total} signals shown`,
     },
-    tabs: { label: 'Views', overview: 'Overview', signals: 'Signals', advanced: 'Advanced' },
+    tabs: { label: 'Main menu', learn: 'Learn', overview: 'Stock', signals: 'Signals', advanced: 'Advanced' },
+    // A finance word's popover
+    term: { lesson: 'Open the lesson' },
     search: {
         listLabel: 'Matching stocks',
         noMatch: (q: string) => `No stocks match "${q}". Try the ticker symbol, e.g. AAPL.`,
@@ -176,8 +181,52 @@ export const en = {
         // The 5 trading days are said once, in `period`, which follows this sentence on Signals
         explain: 'How often the price moved the way past signals pointed, next to how often it moved that way on any day.',
     },
+    readings: {
+        heading: 'The six readings',
+        columns: { reading: 'Reading', now: 'Now', range: 'On its usual range', says: 'Signal' },
+        intro: "The shaded band is each reading's [[usual-range|usual range]] on this stock: where it was on 8 of 10 days over the last year. Outside it means unusual, not good or bad.",
+        // Counts only the readings that have a usual range (`total`)
+        headline: (n: number, total: number): string => {
+            const words = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
+            const all = words[total].toLowerCase();
+            return total === 0 ? 'Too little price history to say what is usual here'
+                : n === 0 ? (total === 1 ? 'The one reading we can judge is in its usual range' : `All ${all} readings are in their usual range`)
+                    : n === total ? (total === 1 ? 'The one reading we can judge is outside its usual range' : `All ${all} readings are outside their usual range`)
+                        : `${words[n]} of ${all} readings ${n === 1 ? 'is outside its' : 'are outside their'} usual range`;
+        },
+        now: 'Now',
+        usual: (low: string, high: string) => `Usually ${low} to ${high}`,
+        above: 'Above usual',
+        below: 'Below usual',
+        inside: 'In its usual range',
+        tooShort: 'Too little history for a usual range',
+        names: {
+            sma: 'Price against its average',
+            macd: 'Trend strength',
+            rsi: 'Speed of the move',
+            stochastic: 'Place in its recent range',
+            bollinger: 'How stretched the price is',
+            obv: 'Buying and selling flow',
+        },
+        what: {
+            sma: 'How far the price is above (+) or below (−) its [[moving-average|average]] of the last 20 trading days. Above it, the recent direction has been up.',
+            macd: 'The gap between a fast and a slow [[moving-average|moving average]], in price units. Above zero, the last weeks have been stronger than the ones before.',
+            rsi: 'Compares the size of recent rises and falls, from 0 to 100. Above 70 the price has risen fast; below 30 it has fallen fast.',
+            stochastic: 'Where the price sits between the lowest and highest price of the last 14 trading days. 0 is the bottom, 100 is the top.',
+            bollinger: 'Where the price sits between two bands that widen when it moves a lot. 0 is the lower band, 1 is the upper band.',
+            obv: 'Shares traded on up days minus shares traded on down days, over the last 5 trading days. A plus means more [[volume|volume]] on the up days.',
+        },
+    },
+    pins: {
+        heading: 'What the numbers on the chart show',
+        fall: 'The biggest fall',
+        fallText: (pct: string, from: string, to: string) => `The price fell ${pct} from its high on ${from} to its low on ${to}.`,
+        above: 'The longest run above its average',
+        aboveText: (days: number, from: string, to: string) => `For ${days} trading days, ${from} to ${to}, it closed above its 20-day [[moving-average|average]].`,
+        signal: (name: string) => `The latest ${name} signal`,
+        signalText: (reason: string, date: string) => `${reason}, on ${date}.`,
+    },
     overview: {
-        indicatorsHeading: 'The six indicators',
         // Cards inside the band have no bar, so the definition can't lean on one
         normalOdds: "Normal odds: how often this stock's price moved the signalled way over any 5 trading days, signal or not. A record within what chance alone gives for this many signals reads \"About the same as usual\": its signals added little here. Only records outside that range get a bar, where the tick is normal odds, the shaded band is what chance alone gives and the dot is this indicator's record.",
         chartLabel: (name: string) => `Price chart with ${name}`,
@@ -249,8 +298,13 @@ export const en = {
         ],
     },
     empty: {
-        title: 'Understand any stock in plain words',
-        body: 'Search a stock to see what six established indicators show about it in plain words, and how often each has been right on that stock.',
+        title: 'Understand the market in plain words',
+        needsStock: 'This page needs a stock. Search for one, or try the sample.',
+        learnTitle: 'Learn how the market works',
+        learnBody: '22 short lessons in plain words, from what a stock is to how to handle risk. No account, no key and nothing to install.',
+        learnButton: 'Start lesson 1',
+        stockTitle: 'Look at a stock',
+        stockBody: 'See its price, what stands out on the chart, and six readings compared with what is usual for that stock.',
         searchHint: 'Live prices need a free Twelve Data API key and cover US stocks.',
         csvPrompt: 'Have a price history exported from Investing.com?',
         choose: 'Import the CSV file',
@@ -260,7 +314,13 @@ export const en = {
         sampleName: 'Sample stock',
         sampleDetail: 'Made-up prices, not a real stock',
         example: 'Example',
-        features: ['Investing.com format', 'Six indicators explained', 'English and Greek'],
+        exampleTitle: 'What a reading looks like',
+        exampleBody: 'The shaded band is what is usual for that stock. A marker outside it means unusual, not good or bad.',
+    },
+    learn: {
+        heading: 'Learn how the market works',
+        newHere: 'New here?',
+        firstLesson: 'Start with lesson 1: What is a stock?',
     },
     errors: {
         notCsv: (name: string) => `"${name}" isn't a CSV file. Export the price history from Investing.com as CSV and import that.`,
@@ -396,13 +456,13 @@ export const en = {
             volatilityHelp: 'Standard deviation of daily returns × √252, over the selected date range.',
             drawdown: 'Max drawdown',
             peakToTrough: 'Peak to trough',
-            // Pools only the chips that are on, unlike Overview's one-indicator records
+            // Pools only the chips that are on, unlike Stock's one-indicator records
             hitRate: (h: number) => `${h}-day hit rate of the indicators on`,
             // "right", so it can't be read as the chart caption's "Latest 40 of 110 signals shown"
             hitOf: (hits: number, n: number) => `${hits} right of ${n}`,
             hitNormal: (p: string) => `normal odds ${p}`,
             notEnough: 'Not enough signals yet',
-            hitHelp: (h: number) => `Not a backtest: it ignores exits, costs and position size. Share of signals from the indicators you have on, over this date range, where the close ${h} trading days later moved the signalled way. Signals from the last ${h} days aren't scored yet. The Overview track records count all loaded data, one indicator at a time, so the two can differ.`,
+            hitHelp: (h: number) => `Not a backtest: it ignores exits, costs and position size. Share of signals from the indicators you have on, over this date range, where the close ${h} trading days later moved the signalled way. Signals from the last ${h} days aren't scored yet. The Stock track records count all loaded data, one indicator at a time, so the two can differ.`,
             buys: 'Up signals',
             sells: 'Down signals',
             fromOn: 'From the indicators you have on',
@@ -411,6 +471,16 @@ export const en = {
         },
         tooltip: { close: 'Close', high: 'High', low: 'Low', volume: 'Volume', oscillators: 'Oscillators' },
         oscillators: 'Oscillators',
+    },
+    tools: {
+        menu: 'Advanced tools',
+        names: { chart: 'Chart', practice: 'Practice', strategy: 'Strategy tester', plan: 'Risk planner', report: 'Risk report' },
+        intro: {
+            practice: 'Go through past prices one day at a time and buy and sell with pretend money.',
+            strategy: "See what following one indicator's signals would have done on past prices, with costs, next to simply holding the stock.",
+            plan: 'Decide how much you could lose on a trade before you make it.',
+            report: 'How much this stock moves, how far it has fallen, and how it moves next to another stock.',
+        },
     },
     // Signal reasons are produced in English by utils/analysis.ts; this maps them for display.
     // Display only: CSV export and the matchers (describe.ts, App's PMO filter) keep the source strings.

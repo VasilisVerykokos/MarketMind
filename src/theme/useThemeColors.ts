@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 // Recharts draws SVG with presentation attributes, which can't use CSS var(); this resolves the
 // tokens from src/index.css into concrete colours and re-reads them when light/dark mode flips.
 const NAMES = [
-    'bg', 'surface', 'surface-2', 'line', 'ink', 'ink-2', 'ink-3', 'accent', 'up', 'down', 'neutral',
+    'bg', 'surface', 'surface-2', 'line', 'ink', 'ink-2', 'ink-3', 'accent', 'accent-ink', 'band', 'flag', 'on-flag', 'up', 'down', 'neutral',
     'trend', 'momentum', 'volatility', 'volume', 'compare',
 ] as const;
 

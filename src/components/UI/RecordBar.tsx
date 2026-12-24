@@ -8,7 +8,7 @@ export const RecordBarKey: React.FC<{ className?: string }> = ({ className = '' 
     const { t } = useI18n();
     const k = t.record.barKey;
     return (
-        <ul aria-label={k.label} className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-2 ${className}`}>
+        <ul aria-label={k.label} className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-2 ${className}`}>
             <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-3.5 w-0.5 rounded bg-ink" />{k.tick}</li>
             <li className="flex items-center gap-1.5"><span aria-hidden="true" className={`h-1.5 w-5 rounded-full ${BAND}`} />{k.band}</li>
             <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-ink-2" />{k.dot}</li>

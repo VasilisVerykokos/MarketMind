@@ -49,9 +49,9 @@ export const SignalPanel: React.FC<SignalPanelProps> = ({
                 <span className="shrink-0 text-xs font-semibold text-ink-2" aria-live="polite">{t.advanced.feedCount(signals.length)}</span>
             </div>
 
-            <div className="flex-1 p-2.5 lg:overflow-y-auto">
+            <div className="flex-1 lg:overflow-y-auto">
                 {recentSignals.length > 0 ? (
-                    <ul className="space-y-1.5">
+                    <ul className="divide-y divide-line">
                         {recentSignals.map((signal, i) => {
                             const isBuy = signal.type === 'Buy';
                             const isSelected = selectedSignal?.index === signal.index && selectedSignal?.indicator === signal.indicator;
@@ -60,7 +60,7 @@ export const SignalPanel: React.FC<SignalPanelProps> = ({
                             const label = isBuy ? t.advanced.buy : t.advanced.sell;
                             const text = reason(signal.reason);
                             return (
-                                // Each card animates itself: inheriting variants from the list left later cards at opacity 0
+                                // Each row animates itself: inheriting variants from the list left later rows at opacity 0
                                 <motion.li
                                     key={`${signal.index}-${signal.type}-${signal.indicator}-${signal.reason}`}
                                     initial={{ opacity: 0 }}
@@ -72,7 +72,7 @@ export const SignalPanel: React.FC<SignalPanelProps> = ({
                                         type="button"
                                         aria-pressed={isSelected}
                                         aria-label={t.advanced.signalLabel(label, date, fmt.price(signal.price, currency), text)}
-                                        className={`signal-card w-full text-left ${hoveredSignalIndex === signal.index ? 'bg-surface-2' : ''} ${isSelected ? 'ring-2 ring-accent' : ''}`}
+                                        className={`signal-card w-full text-left ${hoveredSignalIndex === signal.index ? 'bg-surface-2' : ''} ${isSelected ? 'bg-surface-2 ring-2 ring-inset ring-accent-ink' : ''}`}
                                         onMouseEnter={() => onHoverSignal(signal.index)}
                                         onMouseLeave={() => onHoverSignal(null)}
                                         onFocus={() => onHoverSignal(signal.index)}
@@ -86,7 +86,7 @@ export const SignalPanel: React.FC<SignalPanelProps> = ({
                                             <span className="text-xs font-semibold text-ink-3">{date}</span>
                                         </span>
                                         <span className="mt-1 flex items-baseline justify-between gap-3">
-                                            <span className="text-[13px] text-ink-2">{text}</span>
+                                            <span className="text-sm text-ink-2">{text}</span>
                                             <span className="shrink-0 text-sm font-bold text-ink">{fmt.price(signal.price, currency)}</span>
                                         </span>
                                     </button>
@@ -100,7 +100,7 @@ export const SignalPanel: React.FC<SignalPanelProps> = ({
                         type="button"
                         onClick={() => setShowAll(s => !s)}
                         aria-expanded={showAll}
-                        className="mt-2 h-10 w-full rounded-full bg-surface-2 text-sm font-semibold text-ink transition-colors hover:bg-line lg:hidden"
+                        className="h-11 w-full border-t border-line text-sm font-semibold text-ink transition-colors hover:bg-line lg:hidden"
                     >
                         {showAll ? t.advanced.feedShowLatest(PHONE_COUNT) : t.advanced.feedShowAll(recentSignals.length)}
                     </button>

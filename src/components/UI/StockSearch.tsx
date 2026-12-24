@@ -182,9 +182,9 @@ export const StockSearch: React.FC<StockSearchProps> = ({ onSelectSymbol, isLoad
                     onFocus={() => query && setIsOpen(true)}
                     onKeyDown={handleKeyDown}
                     placeholder={t.header.searchPlaceholder}
-                    className={`w-full rounded-full border pl-10 pr-10 text-ink placeholder:text-ink-3 transition-colors focus:border-accent focus:bg-surface ${large
-                        ? 'h-14 border-line bg-surface text-base shadow-card'
-                        : 'h-10 border-transparent bg-surface-2 text-[15px]'}`}
+                    className={`w-full rounded-lg border pl-10 pr-10 text-ink placeholder:text-ink-3 transition-colors focus:border-accent focus:bg-surface ${large
+                        ? 'h-14 border-line bg-surface text-base'
+                        : 'h-11 border-line bg-surface text-base'}`}
                 />
 
                 {query ? (
@@ -192,13 +192,13 @@ export const StockSearch: React.FC<StockSearchProps> = ({ onSelectSymbol, isLoad
                         type="button"
                         onClick={handleClear}
                         aria-label={t.search.clear}
-                        className="absolute right-2 rounded-full p-1.5 text-ink-3 transition-colors hover:text-ink"
+                        className="absolute right-2 rounded-lg p-1.5 text-ink-3 transition-colors hover:text-ink"
                     >
                         <X size={16} />
                     </button>
                 ) : focusShortcut ? (
                     <kbd
-                        className="pointer-events-none absolute right-3 hidden rounded-md border border-line px-1.5 font-sans text-[11px] font-semibold leading-5 text-ink-3 sm:block"
+                        className="pointer-events-none absolute right-3 hidden rounded-md border border-line px-1.5 font-sans text-xs font-semibold leading-5 text-ink-3 sm:block"
                         title={t.header.searchHint}
                     >
                         /
@@ -216,7 +216,7 @@ export const StockSearch: React.FC<StockSearchProps> = ({ onSelectSymbol, isLoad
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -6 }}
                         transition={{ duration: 0.15 }}
-                        className="absolute left-0 right-0 top-full z-[100] mt-2 max-h-80 overflow-y-auto rounded-2xl bg-surface p-1.5 shadow-pop"
+                        className="absolute left-0 right-0 top-full z-[100] mt-2 max-h-80 overflow-y-auto rounded-lg bg-surface p-1.5 shadow-pop"
                     >
                         {results.map((result, index) => {
                             const isActive = index === activeIndex;
@@ -236,9 +236,9 @@ export const StockSearch: React.FC<StockSearchProps> = ({ onSelectSymbol, isLoad
                                     onMouseDown={e => e.preventDefault()}
                                     onMouseEnter={() => setActiveIndex(index)}
                                     onClick={() => handleSelect(result)}
-                                    className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 ${isActive ? 'bg-surface-2' : ''}`}
+                                    className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 ${isActive ? 'bg-surface-2' : ''}`}
                                 >
-                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent-ink" aria-hidden="true">
+                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-xs font-bold text-accent-ink" aria-hidden="true">
                                         {result.symbol.slice(0, 2)}
                                     </div>
                                     <div className="min-w-0 flex-1">
@@ -249,7 +249,7 @@ export const StockSearch: React.FC<StockSearchProps> = ({ onSelectSymbol, isLoad
                                         <div className="flex items-baseline gap-1.5 text-sm text-ink-2">
                                             {/* ETFs, ETNs and the like are not shares in one company; say so before it loads */}
                                             {result.instrument_type && !isCommonStock(result) && (
-                                                <span className="shrink-0 rounded-full bg-surface-2 px-1.5 text-xs font-semibold">{result.instrument_type}</span>
+                                                <span className="shrink-0 rounded-lg bg-surface-2 px-1.5 text-xs font-semibold">{result.instrument_type}</span>
                                             )}
                                             <span className="truncate">{result.instrument_name}</span>
                                         </div>
@@ -269,7 +269,7 @@ export const StockSearch: React.FC<StockSearchProps> = ({ onSelectSymbol, isLoad
                         initial={{ opacity: 0, y: -6 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -6 }}
-                        className="absolute left-0 right-0 top-full z-[100] mt-2 rounded-2xl bg-surface p-4 text-center shadow-pop"
+                        className="absolute left-0 right-0 top-full z-[100] mt-2 rounded-lg bg-surface p-4 text-center shadow-pop"
                     >
                         <p className={`text-sm ${errorText ? 'text-down' : 'text-ink-2'}`}>
                             {errorText ?? t.search.noMatch(query.trim())}
