@@ -10,7 +10,9 @@ web
 
 People who know little about stocks and want to start investing. They don't read charts fluently and don't know what RSI or Bollinger Bands mean. They want a few well-established indicators to watch so their buy/sell decisions rest on something better than a hunch.
 
-They are deciding whether and when to act on a specific stock, often with their own money at stake.
+They are deciding whether and when to act on a specific stock, often with their own money at stake. Some have never bought a stock and first need to learn how the market works.
+
+Experienced users, up to brokers, are a second audience (decided December 2026). They get depth under Advanced, never at the cost of the first screen a beginner sees.
 
 ## Product Purpose
 
@@ -100,6 +102,12 @@ Charting tools like TradingView, Yahoo Finance and broker apps are built for peo
 
   Indicator abbreviations (SMA, RSI, MACD) stay as they are, and so do the names Stochastic and Envelopes on chips and labels.
 
+**Decided on 24 December 2026** (full design: `docs/superpowers/specs/2026-12-24-beginner-academy-design.md`):
+
+- **Learn:** a course of 22 short lessons with interactive pictures, check questions and a word list, usable without a stock or a key. Progress is shown plainly; no points, streaks, badges or celebration, because regulators found such devices raise trading and risk among beginners.
+- **Advanced tools:** practice mode, strategy tester, risk planner and risk report, all calculated from the loaded prices. The strategy tester is a backtest of one indicator on one stock, always shown beside simply holding it and always labelled as the past.
+- **Look:** "The Results Sheet" replaces the November 2026 look. Every reading sits on its usual range for this stock; charts carry numbered pins explained in plain words.
+
 **Open decisions:**
 
 - Indicator periods stay fixed in code, in line with the curated-set principle.
@@ -108,7 +116,7 @@ Charting tools like TradingView, Yahoo Finance and broker apps are built for peo
 
 - **Name:** MarketMind. The current UI header still says "Financial Dashboard", which is a placeholder.
 - **Languages:** English and Greek, switchable by the user.
-- **Look:** chosen in November 2026. MarketMind follows the beginner-investing app standard, executed at full craft, rather than a distinctive invented world. Revolut's stocks experience is the primary craft bar, with Robinhood and Yahoo Finance as secondary references.
+- **Look:** "The Results Sheet", chosen by the user in December 2026 (see the decision above). It replaced the Revolut-style look of November 2026.
 
 ## Evidence on Hand
 
