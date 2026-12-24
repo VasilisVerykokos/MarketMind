@@ -216,6 +216,44 @@ h3 {
   box-shadow: var(--shadow-pop);
 }
 
+/* The lessons' sliders: a thick track and a thumb big enough for a finger */
+.slider {
+  appearance: none;
+  background: transparent;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: rgb(var(--band));
+}
+
+.slider::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: rgb(var(--band));
+}
+
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -9px;
+  border: 3px solid rgb(var(--surface));
+  border-radius: 8px;
+  background: rgb(var(--accent-ink));
+  box-shadow: 0 1px 4px rgb(16 41 47 / 0.4);
+}
+
+.slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 3px solid rgb(var(--surface));
+  border-radius: 8px;
+  background: rgb(var(--accent-ink));
+  box-shadow: 0 1px 4px rgb(16 41 47 / 0.4);
+}
+
 /* The one authored moment: each marker settles from the middle of its usual range to today's place */
 .usual-marker {
   animation: settle 0.7s cubic-bezier(0.16, 1, 0.3, 1);

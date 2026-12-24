@@ -1,6 +1,6 @@
 import { Fragment, useContext, useEffect, useId, useRef, useState } from 'react';
 import { GLOSSARY } from '../../learn/glossary';
-import { OpenLesson } from '../../learn/openLesson';
+import { CurrentLesson, OpenLesson } from '../../learn/openLesson';
 import { useI18n } from '../../i18n';
 
 const MARGIN = 12;
@@ -13,6 +13,7 @@ const MARGIN = 12;
 export const Term: React.FC<{ id: string; children: React.ReactNode }> = ({ id, children }) => {
     const { t, lang } = useI18n();
     const openLesson = useContext(OpenLesson);
+    const currentLesson = useContext(CurrentLesson);
     const popId = useId();
     const word = useRef<HTMLButtonElement>(null);
     const pop = useRef<HTMLSpanElement>(null);
@@ -69,7 +70,7 @@ export const Term: React.FC<{ id: string; children: React.ReactNode }> = ({ id, 
             >
                 <span className="block text-base font-bold text-ink">{entry.term[lang]}</span>
                 <span className="mt-1 block text-base font-normal text-ink-2">{entry.short[lang]}</span>
-                {entry.lesson && (
+                {entry.lesson && entry.lesson !== currentLesson && (
                     <button
                         type="button"
                         onClick={() => {
