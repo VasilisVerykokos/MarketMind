@@ -213,7 +213,7 @@ End of batch: show the user the new EN and EL strings, apply their corrections, 
 
 ## Working notes
 
-- **Port 5173 may be another project's dev server** (LedgerPro CRM, `C:\Users\User\Desktop\temp crm`). Check the page title is "MarketMind" before testing; start MarketMind on 5174 if 5173 is taken.
+- **Port 5173 may be another project's dev server.** Check the page title is "MarketMind" before testing; start MarketMind on 5174 if 5173 is taken.
 
 - **Never open or print `.env`.** It holds the user's Twelve Data key. Git ignores it. The app reads the key through `VITE_TWELVE_DATA_API_KEY`.
 - **Mask the key in test logs.** Twelve Data request URLs contain `apikey=…`, so any test that logs URLs or errors must replace that value.
