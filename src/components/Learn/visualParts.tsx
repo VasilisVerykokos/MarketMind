@@ -76,7 +76,7 @@ export function Choice<T extends string | number>({ label, quiet, options, value
                 {options.map(o => (
                     <label
                         key={o.value}
-                        className="flex min-h-11 cursor-pointer items-center rounded-lg border border-line bg-surface px-3 py-1.5 font-semibold text-ink-2 transition-colors sm:px-3.5 hover:text-ink has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-on-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-ink"
+                        className="flex min-h-11 cursor-pointer items-center rounded-lg border border-field bg-surface px-3 py-1.5 font-semibold text-ink-2 transition-colors sm:px-3.5 hover:text-ink has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-on-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-ink"
                     >
                         <input type="radio" name={name} checked={o.value === value} onChange={() => onChange(o.value)} className="sr-only" />
                         {o.text}

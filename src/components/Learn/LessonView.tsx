@@ -160,7 +160,7 @@ const Question: React.FC<{ check: Check }> = ({ check }) => {
                     const open = picked.includes(i);
                     const Icon = o.correct ? Tick : X;
                     return (
-                        <li key={i} className={`rounded-lg border transition-colors ${open && o.correct ? 'border-accent-ink' : 'border-line'}`}>
+                        <li key={i} className={`rounded-lg border transition-colors ${open && o.correct ? 'border-accent-ink' : 'border-field'}`}>
                             <button
                                 type="button"
                                 aria-expanded={open}

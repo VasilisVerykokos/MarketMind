@@ -54,7 +54,7 @@ export default function OrderTypes() {
                         {type !== 'market' && <line x1={0} x2={s.right} y1={s.y(level)} y2={s.y(level)} className="stroke-accent-ink" strokeWidth={2} strokeDasharray="6 4" />}
                         <path d={s.line(prices.slice(0, step + 1))} className="fill-none stroke-ink" strokeWidth={2.5} strokeLinejoin="round" />
                         <circle cx={s.x(step)} cy={s.y(prices[step])} r={5} className="fill-ink" />
-                        {filled && <circle cx={s.x(filled.at)} cy={s.y(filled.price)} r={9} strokeWidth={3} className="fill-surface/60 stroke-flag" />}
+                        {filled && <circle cx={s.x(filled.at)} cy={s.y(filled.price)} r={9} strokeWidth={3} className="fill-surface/60 stroke-ink" />}
                     </>
                 )}
             </Plot>

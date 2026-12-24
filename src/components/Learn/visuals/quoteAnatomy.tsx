@@ -27,7 +27,7 @@ export default function QuoteAnatomy() {
             type="button"
             aria-pressed={part === key}
             onClick={() => setPart(key)}
-            className={`min-h-14 rounded-lg border px-3 py-2 text-left transition-colors ${part === key ? 'border-accent-ink bg-surface-2' : 'border-line hover:bg-surface-2'}`}
+            className={`min-h-14 rounded-lg border px-3 py-2 text-left transition-colors ${part === key ? 'border-accent-ink bg-surface-2' : 'border-field hover:bg-surface-2'}`}
         >
             <span className="block text-sm text-ink-3">{say(T.names[key])}</span>
             <span className={`block font-bold text-ink ${big}`}>{key === 'change' ? <Change value={CHANGE} /> : shown[key]}</span>

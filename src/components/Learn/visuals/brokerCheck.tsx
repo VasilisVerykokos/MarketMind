@@ -44,7 +44,7 @@ export default function BrokerCheck() {
                                 {checked ? (
                                     <>
                                         {list}
-                                        <span className={`flex items-center gap-1 text-sm font-bold ${same ? 'text-accent-ink' : 'text-flag-ink'}`}>
+                                        <span className={`flex items-center gap-1 text-sm font-bold ${same ? 'text-accent-ink' : 'text-ink'}`}>
                                             {same ? <Check size={16} aria-hidden="true" /> : <X size={16} aria-hidden="true" />}{say(same ? T.same : T.differs)}
                                         </span>
                                     </>

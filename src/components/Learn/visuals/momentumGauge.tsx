@@ -63,7 +63,7 @@ export default function MomentumGauge() {
                         type="button"
                         aria-label={say(rose ? T.up : T.down, { n: i + 1 })}
                         onClick={() => toggle(i)}
-                        className={`min-h-11 rounded-lg border border-line bg-surface font-bold transition-colors hover:border-ink-3 ${rose ? 'text-up' : 'text-down'}`}
+                        className={`min-h-11 rounded-lg border border-field bg-surface font-bold transition-colors hover:border-ink-3 ${rose ? 'text-up' : 'text-down'}`}
                     >
                         {rose ? '▲' : '▼'}
                     </button>

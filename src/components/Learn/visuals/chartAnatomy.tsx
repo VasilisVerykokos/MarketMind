@@ -42,7 +42,7 @@ export default function ChartAnatomy() {
                                     type="button"
                                     aria-pressed={pin === key}
                                     onClick={() => setPin(key)}
-                                    className={`flex min-h-11 items-center gap-2 rounded-lg border bg-surface py-1.5 pl-2 pr-3 font-semibold text-ink transition-colors ${pin === key ? 'border-accent-ink' : 'border-line hover:border-ink-3'}`}
+                                    className={`flex min-h-11 items-center gap-2 rounded-lg border bg-surface py-1.5 pl-2 pr-3 font-semibold text-ink transition-colors ${pin === key ? 'border-accent-ink' : 'border-field hover:border-ink-3'}`}
                                 >
                                     <PinDot n={i + 1} />{say(T.pins[key])}
                                 </button>
