@@ -588,6 +588,7 @@ function App() {
                         currency={view.currency}
                         stockName={displayName}
                         comparison={comparisonSymbol ? { symbol: comparisonSymbol, prices: rawCompareData } : null}
+                        onCompare={() => setShowCompareModal(true)}
                       />
                     </LazyPage>
                   ) : (

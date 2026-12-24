@@ -571,6 +571,42 @@ export const en = {
             showAll: (n: number) => `Show all ${n} trades`,
             showFewer: 'Show fewer',
         },
+        report: {
+            noPrices: 'This history has no closing prices to measure. Load another stock or file.',
+            answer: (pct: string) => `The deepest fall was ${pct} below an earlier high.`,
+            neverFell: 'The price never closed below an earlier high in this history.',
+            nowBelow: (pct: string) => `On the last day of the data it was ${pct} below its highest close.`,
+            nowAtHigh: 'On the last day of the data it was at its highest close.',
+            span: (from: string, to: string) => `Closing prices from ${from} to ${to}. The past only.`,
+            chartTitle: 'Distance below the highest close so far',
+            chartHelp: 'Zero means a new high. The lower the shading goes, the more someone who bought at the high had lost on paper. This is called a [[drawdown|drawdown]].',
+            chartSummary: (from: string, to: string, worst: string, now: string) =>
+                `From ${from} to ${to}, the deepest fall from a high was ${worst}. On the last day it was ${now} below the high.`,
+            belowHigh: 'Below the high',
+            fallsTitle: (n: number) => (n === 1 ? 'The deepest fall' : `The ${n} deepest falls`),
+            fall: (from: string, to: string, days: number) => `From a high on ${from} to a low on ${to}: ${days} trading ${days === 1 ? 'day' : 'days'} down.`,
+            back: (date: string, days: number) => `Back at the old high on ${date}, ${days} trading ${days === 1 ? 'day' : 'days'} after the low.`,
+            notBack: (days: number) => `Not back at the old high yet, ${days} trading ${days === 1 ? 'day' : 'days'} after the low.`,
+            swingsTitle: 'How much it swings',
+            volatility: 'Yearly volatility',
+            volatilitySub: 'from daily closes',
+            volatilityHelp: '[[volatility|Volatility]] says how widely the price usually moves, up or down. A higher figure means bigger swings; it does not say which way.',
+            bestMonth: 'Best month',
+            worstMonth: 'Worst month',
+            noMonth: 'The history is too short to have a whole month to measure.',
+            togetherTitle: 'Moving next to another stock',
+            noComparison: 'Pick a second stock to see how often the two move the same way. Two stocks that move together do not spread your risk much.',
+            compare: 'Compare with another stock',
+            compareOther: 'Compare with a different stock',
+            fewShared: (other: string) => `Not enough to go on with ${other}: it takes at least 30 daily moves on the same dates, and prices that do move.`,
+            together: (name: string, other: string, r: number) => {
+                const how = r >= 0.8 ? 'have moved very closely together' : r >= 0.5 ? 'have often moved together'
+                    : r >= 0.2 ? 'have moved together only loosely' : r > -0.2 ? 'have shown little or no link'
+                        : 'have tended to move in opposite directions';
+                return `${name} and ${other} ${how}.`;
+            },
+            correlation: (r: string) => `[[correlation|Correlation]] of daily moves: ${r}. 1 means in step, 0 no link, −1 opposite.`,
+        },
     },
     // Signal reasons are produced in English by utils/analysis.ts; this maps them for display.
     // Display only: CSV export and the matchers (describe.ts, App's PMO filter) keep the source strings.
