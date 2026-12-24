@@ -343,4 +343,8 @@ assert.deepEqual([broken.fallFromPeak.length, broken.worstFalls[0].startIndex, b
 assert.equal(riskReport([]), null);
 assert.equal(riskReport(closes([NaN, 0])), null);
 
+// The comparison line matches rows by calendar day: a CSV or sample stock (ISO times) beside a Twelve Data one (plain dates)
+const matched = analyze(closes([100, 101]), closes([50, 51], plain), 'X').processedData.map(r => r.comparisonPrice);
+assert.deepEqual(matched, [50, 51]);
+
 console.log('check-tools: all assertions passed');
