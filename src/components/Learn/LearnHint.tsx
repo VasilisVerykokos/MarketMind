@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { closeLearnHint, showsLearnHint } from '../../learn/progress';
 import { useI18n } from '../../i18n';
 
-/** One line on the Stock tab for people who have finished no lesson. */
+/** One line on the Stock tab for people who have finished no lesson. The side menu's card says it on wide screens. */
 export const LearnHint: React.FC<{ onOpen: () => void }> = ({ onOpen }) => {
     const { t } = useI18n();
     const [shown, setShown] = useState(showsLearnHint);
@@ -14,7 +14,7 @@ export const LearnHint: React.FC<{ onOpen: () => void }> = ({ onOpen }) => {
         then();
     };
     return (
-        <div className="mb-2 flex items-start gap-2 text-ink-2">
+        <div className="mb-2 flex items-start gap-2 text-ink-2 lg:hidden">
             <p className="py-2">
                 {t.learn.hint}{' '}
                 <button type="button" onClick={() => leave(onOpen)} className="py-1 font-semibold text-accent-ink underline underline-offset-4">{t.learn.hintOpen}</button>

@@ -1,5 +1,6 @@
 import { Key, List, Upload } from 'lucide-react';
 import { useI18n, type Lang } from '../../i18n';
+import { readProgress } from '../../learn/progress';
 import { TABS, TAB_ICONS, type TabKey } from './tabs';
 
 interface MenuProps {
@@ -75,7 +76,7 @@ export const SideMenu: React.FC<MenuProps & { onFirstLesson: () => void }> = pro
                     );
                 })}
             </nav>
-            {props.tab !== 'learn' && (
+            {props.tab !== 'learn' && readProgress().done.length === 0 && (
                 <button type="button" onClick={props.onFirstLesson} className="rounded-lg bg-menu-2 p-3.5 text-left text-white transition-opacity hover:opacity-90">
                     <span className="block font-bold">{t.learn.newHere}</span>
                     <span className="mt-0.5 block text-sm">{t.learn.firstLesson}</span>
