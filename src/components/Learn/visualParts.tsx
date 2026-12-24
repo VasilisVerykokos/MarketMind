@@ -8,7 +8,7 @@ import { useWidth } from './visualHooks';
  */
 export const Picture: React.FC<{
     result: string;
-    /** Added after "Made-up numbers." */
+    /** Added after "Everything here is made up." */
     note?: string;
     /** Room for the sentence, as a class; the default holds four lines on a phone and two on a wide screen. */
     room?: string;
@@ -60,8 +60,10 @@ export const Slider: React.FC<{
 };
 
 /** One choice out of a few, as real radio buttons. */
-export function Choice<T extends string | number>({ label, options, value, onChange }: {
+export function Choice<T extends string | number>({ label, quiet, options, value, onChange }: {
     label: string;
+    /** The label is already on screen beside the choice, so only screen readers get it here. */
+    quiet?: boolean;
     options: { value: T; text: string }[];
     value: T | null;
     onChange: (value: T) => void;
@@ -69,12 +71,12 @@ export function Choice<T extends string | number>({ label, options, value, onCha
     const name = useId();
     return (
         <fieldset className="min-w-0">
-            <legend className="mb-1.5 text-ink">{label}</legend>
+            <legend className={quiet ? 'sr-only' : 'mb-1.5 text-ink'}>{label}</legend>
             <div className="flex flex-wrap gap-2">
                 {options.map(o => (
                     <label
                         key={o.value}
-                        className="flex min-h-11 cursor-pointer items-center rounded-lg border border-line bg-surface px-3.5 py-1.5 font-semibold text-ink-2 transition-colors hover:text-ink has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-on-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-ink"
+                        className="flex min-h-11 cursor-pointer items-center rounded-lg border border-line bg-surface px-3 py-1.5 font-semibold text-ink-2 transition-colors sm:px-3.5 hover:text-ink has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-on-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-ink"
                     >
                         <input type="radio" name={name} checked={o.value === value} onChange={() => onChange(o.value)} className="sr-only" />
                         {o.text}

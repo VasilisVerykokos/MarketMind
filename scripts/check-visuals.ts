@@ -44,6 +44,17 @@ assert.deepEqual(m.fillOrder('limit', 45, jump), { at: 2, price: 45 });
 assert.deepEqual(m.fillOrder('stop', 42, jump), { at: 3, price: 38 }, 'a stop fills at the price after the jump, not at its level');
 assert.equal(m.fillOrder('limit', 30, jump), null, 'a limit the price never reaches');
 
+const { calm, jump: gap } = m.ORDER_DAYS;
+assert.equal(calm.length, gap.length);
+assert.equal(m.fillOrder('limit', 47, calm), null, 'the ordinary day never reaches a limit of 47');
+assert.ok(m.fillOrder('stop', 48, gap)!.price < 45, 'the other day jumps past a stop of 48');
+
+// The chart to explore falls over its last month and rises over its year
+const yearRows = m.sampleYear(), monthRows = yearRows.slice(-m.MONTH_DAYS);
+const rise = (rows: { price: number }[]) => rows[rows.length - 1].price - rows[0].price;
+assert.ok(rise(yearRows) > 5 && rise(monthRows) < -3, `year ${rise(yearRows)}, month ${rise(monthRows)}`);
+assert.equal(yearRows[yearRows.length - 1].date, '2026-11-30');
+
 // P/E: lesson 12's example (€20 a share, 10 million shares, €1 profit a share), and none for a loss
 assert.deepEqual(m.valuation(20, 10, 10), { marketValue: 200, pe: 20 });
 assert.equal(m.valuation(20, 10, 0).pe, null);

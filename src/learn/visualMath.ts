@@ -47,6 +47,12 @@ export const fillOrder = (type: OrderType, level: number, prices: number[]) => {
     return at < 0 ? null : { at, price: prices[at] };
 };
 
+/** Two made-up days for the order picture: one drifts, one jumps down past 49 to under 45. */
+export const ORDER_DAYS = {
+    calm: [50, 50.2, 49.9, 49.5, 49.1, 48.8, 48.9, 48.5, 48.2, 48.4, 48.8, 49.3, 49, 49.4, 49.9, 50.3, 50.1, 50.6, 51, 50.8, 51.2, 51.5, 51.3, 51.6],
+    jump: [50, 49.8, 50.1, 49.9, 49.6, 49.7, 49.4, 49.5, 44.6, 44.9, 44.4, 44.8, 45.2, 45, 45.3, 45.1, 45.5, 45.4, 45.8, 45.6, 45.9, 45.7, 45.9, 46],
+};
+
 /** Market value and P/E. A company without a profit has no P/E. */
 export const valuation = (price: number, shares: number, profit: number) => ({
     marketValue: price * shares,
@@ -88,6 +94,24 @@ export const bandsFor = (wild: number, days = 60) => {
     const cut = (list: number[]) => list.slice(BAND_LEAD);
     const price = cut(closes), upper = cut(b.upper), middle = cut(b.middle), lower = cut(b.lower);
     return { price, upper, middle, lower, outside: price.flatMap((p, i) => (p > upper[i] || p < lower[i] ? [i] : [])) };
+};
+
+/** A made-up year of closes, on weekdays up to 30 November 2026: higher than a year ago, lower than a month ago. */
+export const YEAR_DAYS = 250, MONTH_DAYS = 22;
+export const sampleYear = () => {
+    const rnd = seeded(3);
+    const day = new Date(Date.UTC(2026, 10, 30));
+    const dates: string[] = [];
+    while (dates.length < YEAR_DAYS) {
+        if (day.getUTCDay() % 6 !== 0) dates.unshift(day.toISOString().slice(0, 10));
+        day.setUTCDate(day.getUTCDate() - 1);
+    }
+    let wobble = 0;
+    return dates.map((date, i) => {
+        wobble = wobble * 0.8 + (rnd() - 0.5) * 1.6;
+        const trend = i < 226 ? 40 + i * 0.1 : i < 244 ? 62.6 - (i - 226) * 0.5 : 53.6 + (i - 244) * 0.3;
+        return { date, price: Math.round((trend + wobble) * 100) / 100 };
+    });
 };
 
 const choose = (n: number, k: number) => {

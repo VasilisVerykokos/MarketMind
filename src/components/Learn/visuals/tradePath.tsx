@@ -12,7 +12,7 @@ export default function TradePath() {
     const [at, setAt] = useState(-1);
     const [reached, setReached] = useState(-1);
     return (
-        <Picture result={at < 0 ? say(T.start) : say(T.says[STOPS[at][0]], { seen: euro(20, true), paid: euro(20.03, true) })}>
+        <Picture room="min-h-[125px] sm:min-h-[78px]" result={at < 0 ? say(T.start) : say(T.says[STOPS[at][0]], { seen: euro(20, true), paid: euro(20.03, true) })}>
             {/* Down the page on a phone, across it on a wider screen; the line behind joins the stops */}
             <ol aria-label={say(T.label)} className="relative grid gap-3 before:absolute before:bottom-6 before:left-6 before:top-6 before:w-0.5 before:bg-band sm:grid-cols-4 sm:gap-0 sm:before:inset-x-[12.5%] sm:before:bottom-auto sm:before:h-0.5 sm:before:w-auto">
                 {STOPS.map(([key, Icon], i) => (

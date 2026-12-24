@@ -364,7 +364,7 @@ export const en = {
         hint: 'New to stocks? Short lessons explain everything on this page.',
         hintOpen: 'Start with the basics',
         hintClose: 'Hide this line',
-        visual: { startOver: 'Start again', madeUp: 'Made-up numbers.' },
+        visual: { startOver: 'Start again', madeUp: 'Everything here is made up.' },
     },
     errors: {
         notCsv: (name: string) => `"${name}" isn't a CSV file. Export the price history from Investing.com as CSV and import that.`,
