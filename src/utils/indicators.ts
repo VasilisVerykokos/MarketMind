@@ -32,14 +32,19 @@ export const calculateEMA = (data: number[], window: number): number[] => {
     const ema = new Array(data.length).fill(NaN);
     const k = 2 / (window + 1);
 
+    // An average of another average starts with NaN: seed from the first real value, or NaN spreads to every day
+    const start = data.findIndex(v => !isNaN(v));
+    const first = start + window - 1;
+    if (start === -1 || first >= data.length) return ema;
+
     // Start with SMA for the first valid point
     let sum = 0;
-    for (let i = 0; i < window; i++) {
+    for (let i = start; i <= first; i++) {
         sum += data[i];
     }
-    ema[window - 1] = sum / window;
+    ema[first] = sum / window;
 
-    for (let i = window; i < data.length; i++) {
+    for (let i = first + 1; i < data.length; i++) {
         ema[i] = data[i] * k + ema[i - 1] * (1 - k);
     }
     return ema;

@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "check": "node scripts/check-read.ts && node scripts/check-learn.ts && node scripts/check-tools.ts && node scripts/check-readings.ts && node scripts/check-visuals.ts",
+    "check": "node scripts/check-read.ts && node scripts/check-learn.ts && node scripts/check-tools.ts && node scripts/check-indicators.ts && node scripts/check-readings.ts && node scripts/check-visuals.ts",
     "preview": "vite preview"
   },
   "dependencies": {
