@@ -1,0 +1,1111 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-24T12:03:56.682Z",
+  "title": "Design System: MarketMind",
+  "extensions": {
+    "colorMeta": {
+      "bg": {
+        "role": "neutral",
+        "displayName": "Pale Petrol Ground",
+        "canonical": "rgb(230 239 240)",
+        "tonalRamp": [
+          "#090c0c",
+          "#212627",
+          "#3d4445",
+          "#5c6364",
+          "#7d8586",
+          "#a0a8a9",
+          "#c6cccc",
+          "#edefef"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Sheet White",
+        "canonical": "rgb(255 255 255)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#626262",
+          "#838383",
+          "#a6a6a6",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "surface-2": {
+        "role": "neutral",
+        "displayName": "Tinted Step",
+        "canonical": "rgb(232 240 241)",
+        "tonalRamp": [
+          "#090c0c",
+          "#222627",
+          "#3d4445",
+          "#5c6364",
+          "#7e8586",
+          "#a0a8a9",
+          "#c7cccc",
+          "#edefef"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "rgb(215 227 230)",
+        "tonalRamp": [
+          "#090c0d",
+          "#202728",
+          "#3b4447",
+          "#5a6467",
+          "#7a8588",
+          "#9da8ab",
+          "#c5ccce",
+          "#ecefef"
+        ]
+      },
+      "field": {
+        "role": "neutral",
+        "displayName": "Field Edge",
+        "canonical": "rgb(112 138 146)",
+        "tonalRamp": [
+          "#050d0f",
+          "#17282d",
+          "#2f474e",
+          "#4e676e",
+          "#6e8890",
+          "#91abb4",
+          "#bdced4",
+          "#eaf0f1"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "rgb(16 41 47)",
+        "tonalRamp": [
+          "#050d0f",
+          "#17282d",
+          "#2e474d",
+          "#4d676e",
+          "#6d8990",
+          "#90acb3",
+          "#bcced3",
+          "#eaf0f1"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Second Ink",
+        "canonical": "rgb(48 78 86)",
+        "tonalRamp": [
+          "#040d10",
+          "#14292e",
+          "#2a484f",
+          "#496870",
+          "#6a8992",
+          "#8cadb6",
+          "#bacfd5",
+          "#e9f0f2"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Third Ink",
+        "canonical": "rgb(74 101 109)",
+        "tonalRamp": [
+          "#050d0f",
+          "#16282e",
+          "#2d474f",
+          "#4c676f",
+          "#6d8991",
+          "#8facb5",
+          "#bcced4",
+          "#eaf0f1"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Petrol",
+        "canonical": "rgb(11 74 87)",
+        "tonalRamp": [
+          "#000e12",
+          "#002b34",
+          "#0c4a57",
+          "#336b78",
+          "#558d9b",
+          "#78b1bf",
+          "#aed2db",
+          "#e6f1f4"
+        ]
+      },
+      "accent-ink": {
+        "role": "primary",
+        "displayName": "Reading Petrol",
+        "canonical": "rgb(11 95 111)",
+        "tonalRamp": [
+          "#000e13",
+          "#002b33",
+          "#054b58",
+          "#206d7d",
+          "#478fa0",
+          "#6bb3c4",
+          "#a7d3df",
+          "#e4f1f5"
+        ]
+      },
+      "on-accent": {
+        "role": "neutral",
+        "displayName": "On Petrol",
+        "canonical": "rgb(255 255 255)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#626262",
+          "#838383",
+          "#a6a6a6",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "menu": {
+        "role": "primary",
+        "displayName": "Menu Petrol",
+        "canonical": "rgb(11 74 87)",
+        "tonalRamp": [
+          "#000e12",
+          "#002b34",
+          "#0c4a57",
+          "#336b78",
+          "#558d9b",
+          "#78b1bf",
+          "#aed2db",
+          "#e6f1f4"
+        ]
+      },
+      "menu-2": {
+        "role": "primary",
+        "displayName": "Menu Petrol, raised",
+        "canonical": "rgb(15 98 114)",
+        "tonalRamp": [
+          "#000e13",
+          "#002b33",
+          "#044b58",
+          "#1f6d7d",
+          "#468fa0",
+          "#6ab3c4",
+          "#a7d3df",
+          "#e4f1f5"
+        ]
+      },
+      "menu-ink": {
+        "role": "neutral",
+        "displayName": "Menu Text",
+        "canonical": "rgb(214 232 235)",
+        "tonalRamp": [
+          "#070c0d",
+          "#1d2729",
+          "#374548",
+          "#556568",
+          "#768789",
+          "#99aaad",
+          "#c2cdcf",
+          "#eceff0"
+        ]
+      },
+      "menu-on": {
+        "role": "neutral",
+        "displayName": "Menu Chosen Tile",
+        "canonical": "rgb(255 255 255)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#626262",
+          "#838383",
+          "#a6a6a6",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "menu-on-ink": {
+        "role": "primary",
+        "displayName": "Menu Chosen Text",
+        "canonical": "rgb(11 74 87)",
+        "tonalRamp": [
+          "#000e12",
+          "#002b34",
+          "#0c4a57",
+          "#336b78",
+          "#558d9b",
+          "#78b1bf",
+          "#aed2db",
+          "#e6f1f4"
+        ]
+      },
+      "band": {
+        "role": "secondary",
+        "displayName": "Usual Band",
+        "canonical": "rgb(143 195 203)",
+        "tonalRamp": [
+          "#010e10",
+          "#052b30",
+          "#164a52",
+          "#396b72",
+          "#5a8d94",
+          "#7db0b8",
+          "#b1d1d7",
+          "#e6f1f2"
+        ]
+      },
+      "flag": {
+        "role": "secondary",
+        "displayName": "Outside Amber",
+        "canonical": "rgb(217 122 0)",
+        "tonalRamp": [
+          "#170600",
+          "#3b1c00",
+          "#643500",
+          "#904f01",
+          "#bf6b04",
+          "#ec8b27",
+          "#fbbb87",
+          "#ffeada"
+        ]
+      },
+      "flag-ink": {
+        "role": "secondary",
+        "displayName": "Outside Amber, text",
+        "canonical": "rgb(146 74 0)",
+        "tonalRamp": [
+          "#180500",
+          "#3d1a00",
+          "#673201",
+          "#944c03",
+          "#b96e33",
+          "#e09158",
+          "#f2be9a",
+          "#fcebe0"
+        ]
+      },
+      "on-flag": {
+        "role": "neutral",
+        "displayName": "On Amber",
+        "canonical": "rgb(16 41 47)",
+        "tonalRamp": [
+          "#050d0f",
+          "#17282d",
+          "#2e474d",
+          "#4d676e",
+          "#6d8990",
+          "#90acb3",
+          "#bcced3",
+          "#eaf0f1"
+        ]
+      },
+      "up": {
+        "role": "tertiary",
+        "displayName": "Direction Green",
+        "canonical": "rgb(8 107 65)",
+        "tonalRamp": [
+          "#001005",
+          "#002e19",
+          "#05502f",
+          "#197449",
+          "#439669",
+          "#68bb8c",
+          "#a6d9b9",
+          "#e3f3e9"
+        ]
+      },
+      "down": {
+        "role": "tertiary",
+        "displayName": "Direction Red",
+        "canonical": "rgb(179 32 44)",
+        "tonalRamp": [
+          "#200001",
+          "#4d0109",
+          "#7f0818",
+          "#b21e2b",
+          "#da4a4c",
+          "#fc7774",
+          "#feb5b0",
+          "#fee9e7"
+        ]
+      },
+      "neutral": {
+        "role": "neutral",
+        "displayName": "No Direction",
+        "canonical": "rgb(74 101 109)",
+        "tonalRamp": [
+          "#050d0f",
+          "#16282e",
+          "#2d474f",
+          "#4c676f",
+          "#6d8991",
+          "#8facb5",
+          "#bcced4",
+          "#eaf0f1"
+        ]
+      },
+      "trend": {
+        "role": "tertiary",
+        "displayName": "Trend Teal",
+        "canonical": "rgb(21 134 154)",
+        "tonalRamp": [
+          "#000e13",
+          "#012b33",
+          "#004b58",
+          "#016e80",
+          "#2992a6",
+          "#54b6cb",
+          "#9cd6e3",
+          "#e1f2f6"
+        ]
+      },
+      "momentum": {
+        "role": "tertiary",
+        "displayName": "Momentum Violet",
+        "canonical": "rgb(122 78 190)",
+        "tonalRamp": [
+          "#100225",
+          "#300959",
+          "#511e8e",
+          "#7044b3",
+          "#9267d9",
+          "#b48dfc",
+          "#d2befd",
+          "#f0ebfe"
+        ]
+      },
+      "volatility": {
+        "role": "tertiary",
+        "displayName": "Volatility Blue",
+        "canonical": "rgb(47 98 196)",
+        "tonalRamp": [
+          "#000728",
+          "#001d60",
+          "#063897",
+          "#295bbd",
+          "#4a7fe4",
+          "#75a5fd",
+          "#afcbfd",
+          "#e6effe"
+        ]
+      },
+      "volume": {
+        "role": "tertiary",
+        "displayName": "Volume Brown",
+        "canonical": "rgb(128 88 62)",
+        "tonalRamp": [
+          "#140802",
+          "#381e0c",
+          "#5d381f",
+          "#7f573d",
+          "#a3795e",
+          "#c89b80",
+          "#e1c4b2",
+          "#f6ece6"
+        ]
+      },
+      "compare": {
+        "role": "tertiary",
+        "displayName": "Comparison Pink",
+        "canonical": "rgb(194 50 127)",
+        "tonalRamp": [
+          "#1e000e",
+          "#48022a",
+          "#7a014a",
+          "#ab166c",
+          "#d4448e",
+          "#fc6ab1",
+          "#feb0d1",
+          "#ffe7f0"
+        ]
+      },
+      "bg-dark": {
+        "role": "neutral",
+        "displayName": "Pale Petrol Ground (dark)",
+        "canonical": "rgb(9 24 28)",
+        "tonalRamp": [
+          "#070c0e",
+          "#1c272b",
+          "#35454a",
+          "#54656a",
+          "#75878c",
+          "#97aaaf",
+          "#c1cdd0",
+          "#ebeff0"
+        ]
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "Sheet White (dark)",
+        "canonical": "rgb(17 38 44)",
+        "tonalRamp": [
+          "#060c0f",
+          "#19282c",
+          "#31464d",
+          "#50666d",
+          "#70888f",
+          "#93abb3",
+          "#beced3",
+          "#eaeff1"
+        ]
+      },
+      "surface-2-dark": {
+        "role": "neutral",
+        "displayName": "Tinted Step (dark)",
+        "canonical": "rgb(30 55 62)",
+        "tonalRamp": [
+          "#050d0f",
+          "#17282d",
+          "#2e474e",
+          "#4d676e",
+          "#6d8891",
+          "#90acb4",
+          "#bcced4",
+          "#eaf0f1"
+        ]
+      },
+      "line-dark": {
+        "role": "neutral",
+        "displayName": "Hairline (dark)",
+        "canonical": "rgb(42 68 76)",
+        "tonalRamp": [
+          "#050d0f",
+          "#16282e",
+          "#2d474f",
+          "#4c676f",
+          "#6d8991",
+          "#8facb5",
+          "#bbced4",
+          "#eaf0f2"
+        ]
+      },
+      "field-dark": {
+        "role": "neutral",
+        "displayName": "Field Edge (dark)",
+        "canonical": "rgb(104 132 140)",
+        "tonalRamp": [
+          "#050d0f",
+          "#16282d",
+          "#2d474e",
+          "#4c676f",
+          "#6d8991",
+          "#8facb4",
+          "#bbced4",
+          "#eaf0f1"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Ink (dark)",
+        "canonical": "rgb(232 242 244)",
+        "tonalRamp": [
+          "#090c0c",
+          "#212627",
+          "#3c4446",
+          "#5b6465",
+          "#7c8587",
+          "#9fa8aa",
+          "#c6cccd",
+          "#edefef"
+        ]
+      },
+      "ink-2-dark": {
+        "role": "neutral",
+        "displayName": "Second Ink (dark)",
+        "canonical": "rgb(190 211 216)",
+        "tonalRamp": [
+          "#070c0e",
+          "#1b282b",
+          "#34464a",
+          "#53666a",
+          "#74878c",
+          "#96aaaf",
+          "#c0cdd0",
+          "#ebeff0"
+        ]
+      },
+      "ink-3-dark": {
+        "role": "neutral",
+        "displayName": "Third Ink (dark)",
+        "canonical": "rgb(150 177 184)",
+        "tonalRamp": [
+          "#050d0f",
+          "#17282c",
+          "#2f474d",
+          "#4e676d",
+          "#6e888f",
+          "#91acb3",
+          "#bdced3",
+          "#eaf0f1"
+        ]
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "Petrol (dark)",
+        "canonical": "rgb(20 112 130)",
+        "tonalRamp": [
+          "#000e13",
+          "#002b33",
+          "#064b58",
+          "#0f6d7f",
+          "#3d90a2",
+          "#63b4c7",
+          "#a3d4e0",
+          "#e3f2f6"
+        ]
+      },
+      "accent-ink-dark": {
+        "role": "primary",
+        "displayName": "Reading Petrol (dark)",
+        "canonical": "rgb(124 206 219)",
+        "tonalRamp": [
+          "#000e12",
+          "#002b31",
+          "#054b54",
+          "#0d6e7b",
+          "#3d919d",
+          "#63b5c1",
+          "#a3d5dd",
+          "#e3f2f4"
+        ]
+      },
+      "on-accent-dark": {
+        "role": "neutral",
+        "displayName": "On Petrol (dark)",
+        "canonical": "rgb(255 255 255)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#626262",
+          "#838383",
+          "#a6a6a6",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "menu-dark": {
+        "role": "primary",
+        "displayName": "Menu Petrol (dark)",
+        "canonical": "rgb(7 49 58)",
+        "tonalRamp": [
+          "#030d10",
+          "#0e2a30",
+          "#224952",
+          "#426973",
+          "#638b95",
+          "#85aeb9",
+          "#b6d0d7",
+          "#e8f0f2"
+        ]
+      },
+      "menu-2-dark": {
+        "role": "primary",
+        "displayName": "Menu Petrol, raised (dark)",
+        "canonical": "rgb(14 80 94)",
+        "tonalRamp": [
+          "#000e13",
+          "#002b34",
+          "#054b59",
+          "#2f6b7a",
+          "#528d9c",
+          "#75b1c1",
+          "#add2dc",
+          "#e5f1f4"
+        ]
+      },
+      "menu-ink-dark": {
+        "role": "neutral",
+        "displayName": "Menu Text (dark)",
+        "canonical": "rgb(200 222 226)",
+        "tonalRamp": [
+          "#060c0e",
+          "#1b282a",
+          "#334649",
+          "#526669",
+          "#73878b",
+          "#96abae",
+          "#c0cdd0",
+          "#ebeff0"
+        ]
+      },
+      "menu-on-dark": {
+        "role": "neutral",
+        "displayName": "Menu Chosen Tile (dark)",
+        "canonical": "rgb(214 232 235)",
+        "tonalRamp": [
+          "#070c0d",
+          "#1d2729",
+          "#374548",
+          "#556568",
+          "#768789",
+          "#99aaad",
+          "#c2cdcf",
+          "#eceff0"
+        ]
+      },
+      "menu-on-ink-dark": {
+        "role": "primary",
+        "displayName": "Menu Chosen Text (dark)",
+        "canonical": "rgb(7 49 58)",
+        "tonalRamp": [
+          "#030d10",
+          "#0e2a30",
+          "#224952",
+          "#426973",
+          "#638b95",
+          "#85aeb9",
+          "#b6d0d7",
+          "#e8f0f2"
+        ]
+      },
+      "band-dark": {
+        "role": "secondary",
+        "displayName": "Usual Band (dark)",
+        "canonical": "rgb(58 116 128)",
+        "tonalRamp": [
+          "#000e12",
+          "#012b32",
+          "#084b56",
+          "#316b77",
+          "#548d9a",
+          "#77b1be",
+          "#add2da",
+          "#e5f1f3"
+        ]
+      },
+      "flag-dark": {
+        "role": "secondary",
+        "displayName": "Outside Amber (dark)",
+        "canonical": "rgb(240 160 48)",
+        "tonalRamp": [
+          "#150800",
+          "#371f00",
+          "#5e3901",
+          "#875504",
+          "#b4730a",
+          "#e29219",
+          "#f4c084",
+          "#fcebd9"
+        ]
+      },
+      "flag-ink-dark": {
+        "role": "secondary",
+        "displayName": "Outside Amber, text (dark)",
+        "canonical": "rgb(245 178 84)",
+        "tonalRamp": [
+          "#150800",
+          "#362000",
+          "#5c3a01",
+          "#855704",
+          "#b17509",
+          "#d99736",
+          "#edc28c",
+          "#faecdb"
+        ]
+      },
+      "on-flag-dark": {
+        "role": "neutral",
+        "displayName": "On Amber (dark)",
+        "canonical": "rgb(16 41 47)",
+        "tonalRamp": [
+          "#050d0f",
+          "#17282d",
+          "#2e474d",
+          "#4d676e",
+          "#6d8990",
+          "#90acb3",
+          "#bcced3",
+          "#eaf0f1"
+        ]
+      },
+      "up-dark": {
+        "role": "tertiary",
+        "displayName": "Direction Green (dark)",
+        "canonical": "rgb(84 206 146)",
+        "tonalRamp": [
+          "#001005",
+          "#012e1a",
+          "#074f31",
+          "#007549",
+          "#019c63",
+          "#44c085",
+          "#97ddb5",
+          "#e0f5e8"
+        ]
+      },
+      "down-dark": {
+        "role": "tertiary",
+        "displayName": "Direction Red (dark)",
+        "canonical": "rgb(255 134 134)",
+        "tonalRamp": [
+          "#1f0002",
+          "#4d000c",
+          "#7f081c",
+          "#a5353b",
+          "#cc595b",
+          "#f57d7d",
+          "#fdb5b2",
+          "#fee9e7"
+        ]
+      },
+      "neutral-dark": {
+        "role": "neutral",
+        "displayName": "No Direction (dark)",
+        "canonical": "rgb(150 177 184)",
+        "tonalRamp": [
+          "#050d0f",
+          "#17282c",
+          "#2f474d",
+          "#4e676d",
+          "#6e888f",
+          "#91acb3",
+          "#bdced3",
+          "#eaf0f1"
+        ]
+      },
+      "trend-dark": {
+        "role": "tertiary",
+        "displayName": "Trend Teal (dark)",
+        "canonical": "rgb(70 190 210)",
+        "tonalRamp": [
+          "#000e12",
+          "#002b32",
+          "#034b56",
+          "#096e7c",
+          "#1293a6",
+          "#3fb8cc",
+          "#95d7e4",
+          "#dff3f7"
+        ]
+      },
+      "momentum-dark": {
+        "role": "tertiary",
+        "displayName": "Momentum Violet (dark)",
+        "canonical": "rgb(184 146 245)",
+        "tonalRamp": [
+          "#100320",
+          "#2f1151",
+          "#502781",
+          "#704aa6",
+          "#926ccb",
+          "#b58ff2",
+          "#d4bdfe",
+          "#f1ebff"
+        ]
+      },
+      "volatility-dark": {
+        "role": "tertiary",
+        "displayName": "Volatility Blue (dark)",
+        "canonical": "rgb(122 166 255)",
+        "tonalRamp": [
+          "#010824",
+          "#082057",
+          "#183b8b",
+          "#375db0",
+          "#5780d6",
+          "#78a4fd",
+          "#b1cbfd",
+          "#e7effe"
+        ]
+      },
+      "volume-dark": {
+        "role": "tertiary",
+        "displayName": "Volume Brown (dark)",
+        "canonical": "rgb(214 168 136)",
+        "tonalRamp": [
+          "#140802",
+          "#381e08",
+          "#5e381a",
+          "#805739",
+          "#a4785a",
+          "#c99b7c",
+          "#e2c4af",
+          "#f6ece6"
+        ]
+      },
+      "compare-dark": {
+        "role": "tertiary",
+        "displayName": "Comparison Pink (dark)",
+        "canonical": "rgb(242 124 184)",
+        "tonalRamp": [
+          "#1d000f",
+          "#48012c",
+          "#79004e",
+          "#9f306e",
+          "#c65491",
+          "#ee78b4",
+          "#feafd4",
+          "#ffe7f1"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "price": {
+        "displayName": "Price",
+        "purpose": "The last close, and the start screen title from 640px."
+      },
+      "page-title": {
+        "displayName": "Page title",
+        "purpose": "Lesson titles on wide screens; the start screen title on phones."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Stock name, summary sentence, tool names and lesson screen headings."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "The readings table and course units; reading figures at 700."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Headings inside a sheet."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Sentences, 60 to 75 characters a line."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Chips, switches and field names; captions at 400."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Phone bar labels, dates and axis figures."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 1px 2px rgb(16 41 47 / 0.07)",
+        "purpose": "Sheets and the chosen switch option, light."
+      },
+      {
+        "name": "card-dark",
+        "value": "0 0 0 1px rgb(255 255 255 / 0.04)",
+        "purpose": "The same, dark."
+      },
+      {
+        "name": "pop",
+        "value": "0 14px 34px rgb(16 41 47 / 0.18), 0 2px 6px rgb(16 41 47 / 0.08)",
+        "purpose": "Anything floating for a while, light."
+      },
+      {
+        "name": "pop-dark",
+        "value": "0 16px 40px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.08)",
+        "purpose": "The same, dark."
+      },
+      {
+        "name": "slider-thumb",
+        "value": "0 1px 4px rgb(16 41 47 / 0.4)",
+        "purpose": "Slider thumb only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "settle",
+        "value": "0.7s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The usual-range marker moving from the middle to its place. Off with reduced motion."
+      },
+      {
+        "name": "dialog",
+        "value": "0.2s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Dialogs rising 24px with a fade."
+      },
+      {
+        "name": "drawer",
+        "value": "0.28s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The watchlist sliding in."
+      },
+      {
+        "name": "state",
+        "value": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Hover and selection colour changes."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action on a sheet, in petrol.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\">Next</button>",
+      "css": ".ds-btn-primary { font-family: 'Source Sans 3', system-ui, sans-serif; font-feature-settings: 'tnum' 1, 'lnum' 1; height: 48px; padding: 0 20px; border: 0; border-radius: 8px; background: rgb(var(--accent)); color: rgb(var(--on-accent)); font-size: 17px; font-weight: 700; cursor: pointer; transition: opacity 0.15s; } .ds-btn-primary:hover { opacity: 0.9; } .ds-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; } .ds-btn-primary:focus-visible { outline: 2px solid rgb(var(--accent-ink)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "A second action, on the tinted step.",
+      "html": "<button type=\"button\" class=\"ds-btn-quiet\">Play another stretch</button>",
+      "css": ".ds-btn-quiet { font-family: 'Source Sans 3', system-ui, sans-serif; font-feature-settings: 'tnum' 1, 'lnum' 1; height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: rgb(var(--surface-2)); color: rgb(var(--ink)); font-size: 17px; font-weight: 600; cursor: pointer; transition: background-color 0.15s; } .ds-btn-quiet:hover { background: rgb(var(--line)); } .ds-btn-quiet:focus-visible { outline: 2px solid rgb(var(--accent-ink)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "The one input style, with its label, edge and unit.",
+      "html": "<div class=\"ds-field\"><label for=\"ds-risk\">Risk on this trade</label><div class=\"ds-field-box\"><input id=\"ds-risk\" type=\"text\" inputmode=\"decimal\" value=\"1\"><span>%</span></div></div>",
+      "css": ".ds-field { font-family: 'Source Sans 3', system-ui, sans-serif; font-feature-settings: 'tnum' 1, 'lnum' 1; max-width: 280px; } .ds-field label { display: block; font-size: 15px; line-height: 21px; font-weight: 600; color: rgb(var(--ink-2)); } .ds-field-box { display: flex; align-items: center; gap: 8px; height: 44px; margin-top: 4px; padding: 0 12px; border: 1px solid rgb(var(--field)); border-radius: 8px; background: rgb(var(--surface)); } .ds-field-box:focus-within { outline: 2px solid rgb(var(--accent-ink)); } .ds-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: rgb(var(--ink)); font: 600 17px/25px 'Source Sans 3', system-ui, sans-serif; } .ds-field span { font-size: 15px; color: rgb(var(--ink-3)); }"
+    },
+    {
+      "name": "Menu",
+      "kind": "nav",
+      "refersTo": "menu-item",
+      "description": "The petrol side menu; the chosen place is a white tile.",
+      "html": "<nav class=\"ds-menu\" aria-label=\"Main\"><button type=\"button\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 7v14\"/><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/></svg>Learn</button><button type=\"button\" aria-current=\"page\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"m19 9-5 5-4-4-3 3\"/></svg>Stock</button></nav>",
+      "css": ".ds-menu { font-family: 'Source Sans 3', system-ui, sans-serif; font-feature-settings: 'tnum' 1, 'lnum' 1; display: grid; gap: 4px; width: 200px; padding: 16px; background: rgb(var(--menu)); } .ds-menu button { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 14px; border: 0; border-radius: 8px; background: transparent; color: rgb(var(--menu-ink)); font-family: inherit; font-size: 17px; font-weight: 600; text-align: left; cursor: pointer; transition: color 0.15s, background-color 0.15s; } .ds-menu button:hover { background: rgb(var(--menu-2)); color: #fff; } .ds-menu button[aria-current] { background: rgb(var(--menu-on)); color: rgb(var(--menu-on-ink)); } .ds-menu button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Tabs",
+      "kind": "nav",
+      "refersTo": "tab-selected",
+      "description": "A second level of pages; selected is petrol with white text.",
+      "html": "<nav class=\"ds-tabs\" aria-label=\"Tools\"><button type=\"button\" aria-current=\"page\">Chart</button><button type=\"button\">Practice</button><button type=\"button\">Risk planner</button></nav>",
+      "css": ".ds-tabs { font-family: 'Source Sans 3', system-ui, sans-serif; font-feature-settings: 'tnum' 1, 'lnum' 1; display: flex; flex-wrap: wrap; gap: 6px; } .ds-tabs button { height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: rgb(var(--ink-2)); font-family: inherit; font-size: 17px; font-weight: 600; cursor: pointer; transition: color 0.15s, background-color 0.15s; } .ds-tabs button:hover { background: rgb(var(--surface)); color: rgb(var(--ink)); } .ds-tabs button[aria-current] { background: rgb(var(--accent)); color: rgb(var(--on-accent)); } .ds-tabs button:focus-visible { outline: 2px solid rgb(var(--accent-ink)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Indicator Chip",
+      "kind": "chip",
+      "refersTo": "chip-selected",
+      "description": "Turns a chart line on or off; its line sample sits on a white tile when on.",
+      "html": "<div class=\"ds-chips\"><button type=\"button\" class=\"ds-chip\" aria-pressed=\"true\"><svg width=\"20\" height=\"10\" aria-hidden=\"true\"><line x1=\"3\" y1=\"5\" x2=\"17\" y2=\"5\"/></svg>SMA 20</button><button type=\"button\" class=\"ds-chip\" aria-pressed=\"false\"><svg width=\"20\" height=\"10\" aria-hidden=\"true\"><line x1=\"3\" y1=\"5\" x2=\"17\" y2=\"5\"/></svg>MACD</button></div>",
+      "css": ".ds-chips { display: flex; gap: 6px; } .ds-chip { font-family: 'Source Sans 3', system-ui, sans-serif; font-feature-settings: 'tnum' 1, 'lnum' 1; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: rgb(var(--surface-2)); color: rgb(var(--ink-2)); font-size: 15px; font-weight: 600; cursor: pointer; transition: color 0.15s, background-color 0.15s; } .ds-chip line { stroke: rgb(var(--trend)); stroke-width: 2.5; stroke-linecap: round; } .ds-chip:hover { color: rgb(var(--ink)); } .ds-chip[aria-pressed=\"true\"] { background: rgb(var(--accent)); color: rgb(var(--on-accent)); } .ds-chip[aria-pressed=\"true\"] svg { background: rgb(var(--surface)); border-radius: 2px; } .ds-chip:focus-visible { outline: 2px solid rgb(var(--accent-ink)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Switch",
+      "kind": "custom",
+      "refersTo": "switch-option-selected",
+      "description": "One of a few modes; the chosen one is a white tile on a tinted track.",
+      "html": "<div class=\"ds-switch\" role=\"group\" aria-label=\"Date range\"><button type=\"button\" aria-pressed=\"false\">6M</button><button type=\"button\" aria-pressed=\"true\">1Y</button><button type=\"button\" aria-pressed=\"false\">All</button></div>",
+      "css": ".ds-switch { font-family: 'Source Sans 3', system-ui, sans-serif; font-feature-settings: 'tnum' 1, 'lnum' 1; display: inline-flex; padding: 4px; border-radius: 8px; background: rgb(var(--surface-2)); } .ds-switch button { min-width: 44px; padding: 6px 12px; border: 0; border-radius: 8px; background: transparent; color: rgb(var(--ink-2)); font-family: inherit; font-size: 15px; line-height: 21px; font-weight: 600; cursor: pointer; transition: color 0.15s, background-color 0.15s; } .ds-switch button:hover { color: rgb(var(--ink)); } .ds-switch button[aria-pressed=\"true\"] { background: rgb(var(--surface)); color: rgb(var(--ink)); box-shadow: var(--shadow-card); } .ds-switch button:focus-visible { outline: 2px solid rgb(var(--accent-ink)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Usual Range Bar",
+      "kind": "custom",
+      "refersTo": "usual-range-marker",
+      "description": "The signature: today on its usual range, ink inside the band and amber outside it.",
+      "html": "<div class=\"ds-sheet\"><div class=\"ds-reading\"><p><strong>Speed of the move</strong><strong>74</strong></p><div class=\"ds-range\" aria-hidden=\"true\"><i></i><b class=\"ds-out\" style=\"left:86%\"></b></div><p class=\"ds-cap\"><span>Usually 38 to 66</span><em>Above usual</em></p></div><div class=\"ds-reading\"><p><strong>Place in its recent range</strong><strong>52</strong></p><div class=\"ds-range\" aria-hidden=\"true\"><i></i><b style=\"left:50%\"></b></div><p class=\"ds-cap\"><span>Usually 12 to 91</span></p></div></div>",
+      "css": ".ds-sheet { font-family: 'Source Sans 3', system-ui, sans-serif; font-feature-settings: 'tnum' 1, 'lnum' 1; display: grid; gap: 20px; padding: 24px; border-radius: 10px; background: rgb(var(--surface)); box-shadow: var(--shadow-card); } .ds-reading p { display: flex; justify-content: space-between; gap: 16px; margin: 0; font-size: 17px; line-height: 25px; color: rgb(var(--ink)); } .ds-reading strong { font-weight: 600; } .ds-range { position: relative; height: 12px; margin: 8px 0; border-radius: 6px; background: rgb(var(--line)); } .ds-range i { position: absolute; inset: 0 28%; border-radius: 2px; background: rgb(var(--band)); } .ds-range b { position: absolute; top: -5px; width: 6px; height: 22px; transform: translateX(-50%); border-radius: 2px; background: rgb(var(--ink)); box-shadow: 0 0 0 2px rgb(var(--surface)); animation: ds-settle 0.7s cubic-bezier(0.16, 1, 0.3, 1); } .ds-range b.ds-out { background: rgb(var(--flag)); } .ds-reading .ds-cap { font-size: 15px; line-height: 21px; color: rgb(var(--ink-3)); } .ds-cap em { font-style: normal; font-weight: 600; color: rgb(var(--flag-ink)); } @keyframes ds-settle { from { left: 50%; } } @media (prefers-reduced-motion: reduce) { .ds-range b { animation: none; } }"
+    },
+    {
+      "name": "Numbered Pin",
+      "kind": "custom",
+      "refersTo": "pin",
+      "description": "A chart pin with the sentence that explains it.",
+      "html": "<ol class=\"ds-pins\"><li><span aria-hidden=\"true\">1</span><div><strong>The biggest fall</strong><p>The price fell 11.6% from its high to its low.</p></div></li></ol>",
+      "css": ".ds-pins { font-family: 'Source Sans 3', system-ui, sans-serif; font-feature-settings: 'tnum' 1, 'lnum' 1; margin: 0; padding: 0; list-style: none; } .ds-pins li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; padding: 8px 0; font-size: 17px; line-height: 1.375; } .ds-pins span { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: rgb(var(--flag)); color: rgb(var(--on-flag)); font-size: 15px; font-weight: 700; } .ds-pins strong { font-weight: 600; color: rgb(var(--ink)); } .ds-pins p { margin: 0; color: rgb(var(--ink-2)); }"
+    },
+    {
+      "name": "Word Popover",
+      "kind": "custom",
+      "refersTo": "word-popover",
+      "description": "A finance word with its meaning, opened above it so the figure stays visible.",
+      "html": "<div class=\"ds-word\"><div class=\"ds-pop\" role=\"note\"><strong>Volume</strong><span>How many shares changed hands that day.</span></div><button type=\"button\" aria-expanded=\"true\">Volume</button><p>32.3M</p></div>",
+      "css": ".ds-word { font-family: 'Source Sans 3', system-ui, sans-serif; font-feature-settings: 'tnum' 1, 'lnum' 1; font-size: 17px; line-height: 25px; color: rgb(var(--ink)); } .ds-pop { width: max-content; max-width: 340px; margin-bottom: 8px; padding: 14px 16px; border: 1px solid rgb(var(--line)); border-radius: 10px; background: rgb(var(--surface)); box-shadow: var(--shadow-pop); } .ds-pop strong { display: block; font-weight: 700; } .ds-pop span { display: block; margin-top: 4px; color: rgb(var(--ink-2)); } .ds-word button { padding: 1.5px 0; border: 0; background: none; color: rgb(var(--ink-3)); font-family: inherit; font-size: 15px; text-decoration: underline dotted rgb(var(--accent-ink)); text-decoration-thickness: 1.5px; text-underline-offset: 4px; cursor: pointer; } .ds-word button:hover, .ds-word button[aria-expanded=\"true\"] { color: rgb(var(--accent-ink)); } .ds-word p { margin: 0; font-weight: 700; } .ds-word button:focus-visible { outline: 2px solid rgb(var(--accent-ink)); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Results Sheet",
+    "overview": "A stock is read the way a lab prints a blood test: the name of the reading, today's figure, and where that figure sits in its own usual range. A newcomer and a broker read the same page. White sheets lie on a pale petrol-grey ground beside a solid petrol menu, and hairlines, not boxes, separate one reading from the next.\n\nThe page is calm and factual. Ink carries almost everything. Colour is held back for a few fixed meanings, so amber, green and red can be trusted when they appear. Figures line up, sentences are plain, and any finance word can be tapped for its meaning without leaving the page.\n\nThe system refuses the grid of same-size indicator cards and the neon trading terminal. It has no gradients, glow, glass or pill-shaped controls, and nothing that rewards activity.",
+    "keyCharacteristics": [
+      "Every reading sits on a band showing its usual range, with one marker.",
+      "Petrol for the menu and for what is chosen; ink for facts.",
+      "Amber means \"outside its usual range\" or \"numbered pin\".",
+      "Direction is always a shape first (▲ ▼ ◆), then a colour.",
+      "One typeface with tabular figures, at a 17px base.",
+      "Light and dark follow the device; English and Greek share every layout."
+    ],
+    "rules": [
+      {
+        "name": "The Amber Rule",
+        "body": "Amber marks only a value outside its usual range, or a numbered pin. It means unusual, never good, bad or urgent. In words it is always spelled out beside the mark (\"Above usual\").",
+        "section": "colors"
+      },
+      {
+        "name": "The Direction Rule",
+        "body": "Green and red say which way a price or signal went. They never colour the user's own buys and sales (those are ink ▲ ▼ on the practice chart), and never mean good or bad. A direction that has not beaten normal odds on this stock keeps its glyph and drops its colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Error Exception",
+        "body": "Red has one other job: an input or loading error. In the tools it colours the field edge and a warning triangle, while the sentence stays in ink.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Family Rule",
+        "body": "Source Sans 3 only. No second face for numbers, headings or code-like values.",
+        "section": "typography"
+      },
+      {
+        "name": "The Heading Stands Alone Rule",
+        "body": "No small label above a heading. Context goes in the heading itself or in a sentence under it.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "No uppercase styling and no letter-spacing. Greek and English are both set as written.",
+        "section": "typography"
+      },
+      {
+        "name": "The First Reading Rule",
+        "body": "At 1440 by 900, in English and in Greek, the first reading must be visible on the first screen of a loaded stock. This is why the table's title and introduction sit side by side from 1280px and why the chart is shorter there (260px instead of 300px).",
+        "section": "layout"
+      },
+      {
+        "name": "The Rows Not Cards Rule",
+        "body": "Readings, lessons and pins are rows in one sheet, divided by hairlines. Do not break them into a grid of matching cards.",
+        "section": "layout"
+      },
+      {
+        "name": "The Only When Floating Rule",
+        "body": "If it does not close or go away, it does not get the floating shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** put a reading on its usual range, with the range in figures beside it.",
+      "**Do** keep amber for \"outside its usual range\" and numbered pins.",
+      "**Do** pair green and red with ▲ or ▼, and use them for price or signal direction.",
+      "**Do** draw the user's own buys and sales in ink.",
+      "**Do** use the Field Edge colour around anything typed in or picked from.",
+      "**Do** fill selected chips and tabs with petrol and white text.",
+      "**Do** open word popovers above the word.",
+      "**Do** check every layout in Greek and in dark mode, at 390px and 1440px.",
+      "**Do** keep the first reading on the first screen at 1440 by 900 in both languages."
+    ],
+    "donts": [
+      "**Don't** add points, streaks, badges, confetti or countdown timers. Regulators found such devices raise trading and risk among beginners.",
+      "**Don't** put a small label above a heading.",
+      "**Don't** use green or red for good and bad, right and wrong answers, or the user's own trades.",
+      "**Don't** use a second typeface, uppercase styling or text under 13px.",
+      "**Don't** use gradients, glow, glass or pill-shaped controls.",
+      "**Don't** turn the readings into a grid of same-size cards.",
+      "**Don't** introduce a second input style."
+    ]
+  }
+}

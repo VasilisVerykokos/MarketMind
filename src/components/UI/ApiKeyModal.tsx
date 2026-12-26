@@ -1,7 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Key, X, ExternalLink, Check } from 'lucide-react';
-import { setApiKey, getApiKey } from '../../services/twelveDataApi';
+import { Key, X, ExternalLink, Loader2, AlertTriangle, CircleCheck } from 'lucide-react';
+import { setApiKey, getApiKey, validateApiKey, ApiError } from '../../services/twelveDataApi';
+import { useDialog } from '../../hooks/useDialog';
+import { useI18n } from '../../i18n';
 
 interface ApiKeyModalProps {
     isOpen: boolean;
@@ -9,133 +11,160 @@ interface ApiKeyModalProps {
     onSave: (key: string) => void;
 }
 
+const STORAGE_KEY = 'twelveDataApiKey';
+
 export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onSave }) => {
-    const [key, setKey] = useState(getApiKey());
-    const [isSaved, setIsSaved] = useState(false);
+    const { t } = useI18n();
+    // Only a key the visitor saved in this browser; a build-time key must never be shown or re-saved from here
+    const [key, setKey] = useState(() => {
+        try { return localStorage.getItem(STORAGE_KEY) ?? ''; } catch { return ''; }
+    });
+    const [isChecking, setIsChecking] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        // Load from localStorage on mount
-        const savedKey = localStorage.getItem('twelveDataApiKey');
-        if (savedKey) {
-            setKey(savedKey);
-            setApiKey(savedKey);
-        }
-    }, []);
+    const handleClose = () => {
+        if (isChecking) return;
+        setError(null);
+        onClose();
+    };
 
-    const handleSave = () => {
-        if (key.trim()) {
-            setApiKey(key.trim());
-            localStorage.setItem('twelveDataApiKey', key.trim());
-            setIsSaved(true);
-            setTimeout(() => {
-                setIsSaved(false);
-                onSave(key.trim());
-                onClose();
-            }, 500);
+    const dialogRef = useDialog<HTMLDivElement>(isOpen, handleClose);
+
+    // Which key, if any, is loading prices right now; the key itself is never shown
+    let saved = false;
+    try { saved = !!localStorage.getItem(STORAGE_KEY); } catch { /* storage blocked */ }
+    const inUse = saved ? t.apiKey.inUseSaved : getApiKey() ? t.apiKey.inUseBuilt : null;
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const trimmed = key.trim();
+        if (!trimmed || isChecking) return;
+
+        setIsChecking(true);
+        setError(null);
+        try {
+            await validateApiKey(trimmed);
+            setApiKey(trimmed);
+            // Blocked storage (private mode) must not turn a valid key into an error: it just lasts until the tab closes
+            try { localStorage.setItem(STORAGE_KEY, trimmed); } catch { /* not persisted */ }
+            onSave(trimmed);
+            onClose();
+        } catch (err) {
+            setError(err instanceof ApiError ? t.errors.api[err.kind] : t.apiKey.checkFailed);
+        } finally {
+            setIsChecking(false);
         }
     };
 
-    if (!isOpen) return null;
-
     return (
         <AnimatePresence>
-            <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-                onClick={onClose}
-            >
+            {isOpen && (
                 <motion.div
-                    initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                    transition={{ duration: 0.2 }}
-                    className="glass-card w-full max-w-md p-6"
-                    onClick={e => e.stopPropagation()}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
+                    onClick={handleClose}
                 >
-                    {/* Header */}
-                    <div className="flex items-center justify-between mb-6">
-                        <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-                                <Key size={20} className="text-white" />
+                    <motion.div
+                        ref={dialogRef}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="api-key-title"
+                        initial={{ opacity: 0, y: 24 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 24 }}
+                        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                        className="w-full max-w-md rounded-t-card bg-surface p-6 shadow-pop sm:rounded-card"
+                        onClick={e => e.stopPropagation()}
+                    >
+                        <div className="mb-5 flex items-start justify-between gap-4">
+                            <div className="flex items-center gap-3">
+                                <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-accent/10 text-accent-ink" aria-hidden="true">
+                                    <Key size={20} />
+                                </div>
+                                <div>
+                                    <h2 id="api-key-title" className="text-lg font-bold text-ink">{t.apiKey.title}</h2>
+                                    <p className="text-sm text-ink-3">{t.apiKey.subtitle}</p>
+                                </div>
                             </div>
-                            <div>
-                                <h2 className="text-lg font-bold text-white">Twelve Data API Key</h2>
-                                <p className="text-xs text-slate-400">Required for live stock data</p>
-                            </div>
-                        </div>
-                        <button
-                            onClick={onClose}
-                            className="p-2 rounded-lg hover:bg-slate-700/50 text-slate-400 hover:text-white transition-colors"
-                        >
-                            <X size={20} />
-                        </button>
-                    </div>
-
-                    {/* Content */}
-                    <div className="space-y-4">
-                        <div>
-                            <label className="block text-sm font-medium text-slate-300 mb-2">
-                                API Key
-                            </label>
-                            <input
-                                type="password"
-                                value={key}
-                                onChange={e => setKey(e.target.value)}
-                                placeholder="Enter your Twelve Data API key"
-                                className="w-full px-4 py-3 bg-slate-800/50 border border-slate-700/50 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all"
-                            />
-                        </div>
-
-                        <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4">
-                            <p className="text-sm text-blue-300 mb-2">
-                                Don't have an API key?
-                            </p>
-                            <a
-                                href="https://twelvedata.com/register"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-2 text-sm text-blue-400 hover:text-blue-300 transition-colors"
-                            >
-                                Get a FREE API key at Twelve Data
-                                <ExternalLink size={14} />
-                            </a>
-                            <p className="text-xs text-slate-400 mt-2">
-                                Free tier includes 800 API calls/day
-                            </p>
-                        </div>
-
-                        {/* Buttons */}
-                        <div className="flex gap-3 pt-2">
-                            <button
-                                onClick={onClose}
-                                className="flex-1 px-4 py-3 rounded-xl bg-slate-700/50 hover:bg-slate-700 text-slate-300 font-medium transition-colors"
-                            >
-                                Cancel
+                            <button type="button" onClick={handleClose} aria-label={t.common.close} className="rounded-lg p-2 text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink">
+                                <X size={20} />
                             </button>
-                            <motion.button
-                                onClick={handleSave}
-                                className={`flex-1 px-4 py-3 rounded-xl font-medium transition-all flex items-center justify-center gap-2 ${isSaved
-                                    ? 'bg-emerald-500 text-white'
-                                    : 'bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:shadow-lg hover:shadow-blue-500/25'
-                                    }`}
-                                whileHover={{ scale: 1.02 }}
-                                whileTap={{ scale: 0.98 }}
-                            >
-                                {isSaved ? (
-                                    <>
-                                        <Check size={18} />
-                                        Saved!
-                                    </>
-                                ) : (
-                                    'Save API Key'
-                                )}
-                            </motion.button>
                         </div>
-                    </div>
+
+                        {inUse && (
+                            <p className="mb-4 flex items-start gap-2 rounded-lg bg-surface-2 px-4 py-3 text-sm text-ink-2">
+                                <CircleCheck size={16} className="mt-0.5 shrink-0 text-accent-ink" aria-hidden="true" />
+                                {inUse}
+                            </p>
+                        )}
+
+                        <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+                            <div>
+                                <label htmlFor="api-key-input" className="mb-2 block text-sm font-semibold text-ink">{t.apiKey.label}</label>
+                                <input
+                                    id="api-key-input"
+                                    data-autofocus
+                                    type="password"
+                                    autoComplete="off"
+                                    spellCheck={false}
+                                    value={key}
+                                    onChange={e => {
+                                        setKey(e.target.value);
+                                        setError(null);
+                                    }}
+                                    placeholder={t.apiKey.placeholder}
+                                    aria-invalid={error ? true : undefined}
+                                    aria-describedby={error ? 'api-key-error api-key-storage' : 'api-key-storage'}
+                                    className="h-12 w-full rounded-lg border border-field bg-surface px-4 text-ink placeholder:text-ink-3 focus:border-accent"
+                                />
+                                {error && (
+                                    <p id="api-key-error" role="alert" className="mt-2 flex items-start gap-2 text-sm text-down">
+                                        <AlertTriangle size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
+                                        {error}
+                                    </p>
+                                )}
+                                <p id="api-key-storage" className="mt-2 text-xs leading-relaxed text-ink-3">{t.apiKey.storage}</p>
+                            </div>
+
+                            <div className="rounded-lg bg-surface-2 p-4">
+                                <p className="text-sm font-semibold text-ink">{t.apiKey.noKey}</p>
+                                <a
+                                    href="https://twelvedata.com/register"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-accent-ink underline"
+                                >
+                                    {t.apiKey.getKey}
+                                    <ExternalLink size={14} aria-hidden="true" />
+                                    <span className="sr-only">{t.common.opensNewTab}</span>
+                                </a>
+                                <p className="mt-1 text-xs text-ink-3">{t.apiKey.freePlan}</p>
+                            </div>
+
+                            <div className="flex gap-3 pt-1">
+                                {/* Cancel takes only its width, so the longer Save label fits on one line on a phone */}
+                                <button type="button" onClick={handleClose} className="h-12 shrink-0 rounded-lg bg-surface-2 px-5 font-semibold text-ink transition-colors hover:bg-line">
+                                    {t.common.cancel}
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={!key.trim() || isChecking}
+                                    className="flex h-12 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-accent px-4 font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    {isChecking ? (
+                                        <>
+                                            <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+                                            {t.apiKey.checking}
+                                        </>
+                                    ) : t.apiKey.save}
+                                </button>
+                            </div>
+                        </form>
+                    </motion.div>
                 </motion.div>
-            </motion.div>
+            )}
         </AnimatePresence>
     );
 };

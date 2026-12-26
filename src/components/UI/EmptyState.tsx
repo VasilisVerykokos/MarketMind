@@ -1,108 +1,149 @@
 import { useRef, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Upload, FileSpreadsheet, ArrowUpCircle } from 'lucide-react';
+import { Upload, ArrowRight } from 'lucide-react';
+import { useI18n } from '../../i18n';
+import type { CoreKey } from '../../utils/read';
+import type { Reading } from '../../utils/readings';
+import { StockSearch } from './StockSearch';
+import { UsualRange } from './UsualRange';
 
 interface EmptyStateProps {
+    /** Receives any dropped or chosen file; the caller validates the type. */
     onFileSelect: (file: File) => void;
+    onTrySample: () => void;
+    onSelectSymbol: (symbol: string, name: string, mic?: string) => void;
+    /** Opens the first lesson. */
+    onLearn: () => void;
+    /** Shown in place of Signals or Advanced, which can't open without a stock. */
+    needsStock: boolean;
+    isLoading: boolean;
 }
 
-export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect }) => {
+const EXAMPLE: { key: CoreKey; value: number; low: number; high: number; position: number; outside: Reading['outside'] }[] = [
+    { key: 'rsi', value: 74, low: 38, high: 66, position: 0.86, outside: 'above' },
+    { key: 'stochastic', value: 52, low: 12, high: 91, position: 0.5, outside: null },
+];
+
+/** A sample of what the Stock tab shows, so the usual-range bar is familiar before the first stock. */
+const Example: React.FC = () => {
+    const { t, fmt } = useI18n();
+    return (
+        <section aria-labelledby="example-heading">
+            <h2 id="example-heading" className="font-bold text-ink">{t.empty.example}: {t.empty.exampleTitle}</h2>
+            <p className="mt-1 max-w-[60ch] text-sm text-ink-2">{t.empty.exampleBody}</p>
+            <ul className="mt-4 grid gap-5">
+                {EXAMPLE.map(e => (
+                    <li key={e.key}>
+                        <p className="flex justify-between gap-4 font-semibold text-ink"><span>{t.readings.names[e.key]}</span><span>{e.value}</span></p>
+                        <div className="mt-2"><UsualRange reading={e} /></div>
+                        <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-sm text-ink-3">
+                            <span>{t.readings.usual(fmt.number(e.low, 0), fmt.number(e.high, 0))}</span>
+                            {e.outside && <span className="font-semibold text-flag-ink">{t.readings[e.outside]}</span>}
+                        </p>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+};
+
+export const EmptyState: React.FC<EmptyStateProps> = ({ onFileSelect, onTrySample, onSelectSymbol, onLearn, needsStock, isLoading }) => {
+    const { t } = useI18n();
     const inputRef = useRef<HTMLInputElement>(null);
     const [isDragOver, setIsDragOver] = useState(false);
-
-    const handleDragOver = (e: React.DragEvent) => {
-        e.preventDefault();
-        setIsDragOver(true);
-    };
-
-    const handleDragLeave = () => {
-        setIsDragOver(false);
-    };
 
     const handleDrop = (e: React.DragEvent) => {
         e.preventDefault();
         setIsDragOver(false);
         const file = e.dataTransfer.files[0];
-        if (file && file.name.endsWith('.csv')) {
-            onFileSelect(file);
-        }
+        if (file) onFileSelect(file);
     };
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files && e.target.files[0]) {
-            onFileSelect(e.target.files[0]);
-        }
-    };
+    const learnDoor = (
+        <section aria-labelledby="door-learn" key="learn" className="on-menu flex flex-col rounded-card bg-menu p-6 text-menu-ink sm:p-8">
+            <h2 id="door-learn" className="text-2xl font-extrabold text-white">{t.empty.learnTitle}</h2>
+            <p className="mt-2 max-w-[44ch]">{t.empty.learnBody}</p>
+            <div className="mt-auto pt-6">
+                <button
+                    type="button"
+                    onClick={onLearn}
+                    className="inline-flex min-h-14 items-center justify-center gap-2 rounded-lg bg-menu-on px-6 py-2 font-bold text-menu-on-ink transition-opacity hover:opacity-90 max-sm:w-full"
+                >
+                    {t.empty.learnButton}
+                    <ArrowRight size={18} aria-hidden="true" />
+                </button>
+            </div>
+        </section>
+    );
+    const stockDoor = (
+        <section key="stock" aria-labelledby="door-stock" className="rounded-card bg-surface p-6 shadow-card sm:p-8">
+            <h2 id="door-stock" className="text-2xl font-extrabold text-ink">{t.empty.stockTitle}</h2>
+            <p className="mt-2 max-w-[56ch] text-ink-2">{t.empty.stockBody}</p>
+            {/* Wraps instead of squeezing: the longer Greek button drops below rather than crushing the search */}
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+                <div className="min-w-[min(100%,16rem)] flex-1">
+                    <StockSearch onSelectSymbol={onSelectSymbol} isLoading={isLoading} focusShortcut large />
+                </div>
+                <button
+                    type="button"
+                    onClick={onTrySample}
+                    disabled={isLoading}
+                    className="inline-flex min-h-14 items-center justify-center rounded-lg bg-accent px-6 py-2 font-bold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 max-sm:w-full"
+                >
+                    {t.empty.sample}
+                </button>
+            </div>
+            <p className="mt-3 max-w-[60ch] text-sm text-ink-3">{t.empty.searchHint} {t.empty.sampleHint}</p>
+        </section>
+    );
 
     return (
-        <div className="flex-1 flex items-center justify-center p-8">
-            <motion.div
-                className={`upload-zone w-full max-w-2xl p-12 cursor-pointer ${isDragOver ? 'drag-over' : ''}`}
-                onClick={() => inputRef.current?.click()}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.5 }}
-            >
-                <input
-                    type="file"
-                    ref={inputRef}
-                    style={{ display: 'none' }}
-                    accept=".csv"
-                    onChange={handleChange}
-                />
+        <div className="mx-auto grid max-w-[1120px] gap-5 py-4 lg:py-8">
+            <h1 className="max-w-[24ch] text-[34px] font-extrabold leading-[1.1] text-ink sm:text-price">{t.empty.title}</h1>
+            {needsStock && <p role="status" className="font-semibold text-ink">{t.empty.needsStock}</p>}
 
-                <div className="flex flex-col items-center text-center">
-                    {/* Floating Icon */}
-                    <motion.div
-                        className="mb-6"
-                        animate={{ y: [0, -8, 0] }}
-                        transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-                    >
-                        <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-500/20 to-indigo-500/20 border border-blue-500/30 flex items-center justify-center">
-                            <FileSpreadsheet size={40} className="text-blue-400" />
-                        </div>
-                    </motion.div>
+            {/* Two doors. On a page that needs a stock, the stock door comes first */}
+            <div className={`grid gap-5 ${needsStock ? 'lg:grid-cols-[7fr_5fr]' : 'lg:grid-cols-[5fr_7fr]'}`}>
+                {needsStock ? [stockDoor, learnDoor] : [learnDoor, stockDoor]}
+            </div>
 
-                    {/* Title */}
-                    <h2 className="text-2xl font-bold text-white mb-2">
-                        Import Stock Data
-                    </h2>
-
-                    {/* Subtitle */}
-                    <p className="text-slate-400 mb-6 max-w-md">
-                        Drag and drop a CSV file from Investing.com, or click to browse your files.
+            <div className="mt-3 grid gap-8 lg:grid-cols-[5fr_7fr] lg:gap-x-5">
+                {/* One place for CSV: the zone takes a dropped file or a click; its link is the way in for keyboard and touch */}
+                <div
+                    className={`upload-zone h-fit cursor-pointer px-5 py-4 max-lg:order-2 lg:mr-8 ${isDragOver ? 'drag-over' : ''}`}
+                    onClick={() => inputRef.current?.click()}
+                    onDragOver={e => { e.preventDefault(); setIsDragOver(true); }}
+                    onDragLeave={() => setIsDragOver(false)}
+                    onDrop={handleDrop}
+                >
+                    <input
+                        type="file"
+                        ref={inputRef}
+                        className="hidden"
+                        accept=".csv,text/csv"
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        onClick={e => e.stopPropagation()}
+                        onChange={e => {
+                            if (e.target.files?.[0]) onFileSelect(e.target.files[0]);
+                            e.target.value = ''; // allow choosing the same file again after an error
+                        }}
+                    />
+                    {/* Inline flow, not flex: the sentence wraps word by word instead of dropping whole pieces to a new line */}
+                    <p className="text-sm text-ink-2">
+                        <Upload size={16} aria-hidden="true" className="mr-1.5 inline align-[-3px] text-ink-3" />
+                        {t.empty.csvPrompt}{' '}
+                        <button
+                            type="button"
+                            onClick={e => { e.stopPropagation(); inputRef.current?.click(); }}
+                            className="font-semibold text-accent-ink underline-offset-2 hover:underline"
+                        >
+                            {t.empty.choose}
+                        </button>
+                        <span className="hidden [@media(hover:hover)_and_(pointer:fine)]:inline"> {t.empty.dropInline}</span>
                     </p>
-
-                    {/* Upload Button */}
-                    <motion.div
-                        className="flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium shadow-lg shadow-blue-500/25"
-                        whileHover={{ scale: 1.02, boxShadow: '0 20px 40px rgba(59, 130, 246, 0.3)' }}
-                        whileTap={{ scale: 0.98 }}
-                    >
-                        <Upload size={20} />
-                        <span>Choose CSV File</span>
-                    </motion.div>
-
-                    {/* Supported Formats */}
-                    <div className="mt-8 flex items-center gap-6 text-sm text-slate-500">
-                        <div className="flex items-center gap-2">
-                            <ArrowUpCircle size={16} className="text-emerald-500" />
-                            <span>Investing.com Format</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <ArrowUpCircle size={16} className="text-emerald-500" />
-                            <span>K/M/B Volume Support</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <ArrowUpCircle size={16} className="text-emerald-500" />
-                            <span>Auto Date Parsing</span>
-                        </div>
-                    </div>
                 </div>
-            </motion.div>
+                <div className="px-1 lg:px-8"><Example /></div>
+            </div>
         </div>
     );
 };

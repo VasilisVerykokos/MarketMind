@@ -1,81 +1,48 @@
-import { motion } from 'framer-motion';
+import { useId } from 'react';
 import type { ChartVisibility } from '../../types';
+import { SERIES_STYLE } from '../Dashboard/seriesStyle';
+import { indicatorGroups } from './indicatorGroups';
+import { useI18n } from '../../i18n';
+import { useThemeColors } from '../../theme/useThemeColors';
 
 interface ChartLegendProps {
     visibility: ChartVisibility;
     onToggle: (key: keyof ChartVisibility) => void;
+    onReset?: () => void;
 }
 
-const legendSections = [
-    {
-        title: 'Moving Averages',
-        items: [
-            { key: 'sma' as const, label: 'SMA (20)', color: '#f97316' },
-            { key: 'wma' as const, label: 'WMA (20)', color: '#06b6d4' },
-            { key: 'ema' as const, label: 'EMA (12)', color: '#a855f7' },
-        ]
-    },
-    {
-        title: 'Bands',
-        items: [
-            { key: 'bollinger' as const, label: 'Bollinger', color: '#ec4899' },
-            { key: 'envelopes' as const, label: 'Envelopes', color: '#84cc16' },
-        ]
-    },
-    {
-        title: 'Oscillators',
-        items: [
-            { key: 'rsi' as const, label: 'RSI', color: '#a855f7' },
-            { key: 'macd' as const, label: 'MACD', color: '#3b82f6' },
-            { key: 'pmo' as const, label: 'PMO', color: '#06b6d4' },
-            { key: 'ppo' as const, label: 'PPO', color: '#ec4899' },
-            { key: 'roc' as const, label: 'ROC', color: '#84cc16' },
-            { key: 'williamsR' as const, label: '%R', color: '#f59e0b' },
-            { key: 'stochastic' as const, label: 'Stoch', color: '#3b82f6' },
-            { key: 'obv' as const, label: 'OBV', color: '#22c55e' },
-        ]
-    },
-    {
-        title: 'Other',
-        items: [
-            { key: 'signals' as const, label: 'Signals', color: '#22c55e' },
-        ]
-    }
-];
+const chip = (on: boolean) =>
+    `inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors ${on ? 'bg-accent text-on-accent' : 'bg-surface-2 text-ink-2 hover:text-ink'}`;
 
-export const ChartLegend: React.FC<ChartLegendProps> = ({ visibility, onToggle }) => {
+/** Indicator toggles; each swatch matches the line drawn on the chart (colour and dash). */
+export const ChartLegend: React.FC<ChartLegendProps> = ({ visibility, onToggle, onReset }) => {
+    const { t } = useI18n();
+    const c = useThemeColors();
+    // Unique per instance: on phones a second copy lives in the indicators sheet
+    const uid = useId();
     return (
-        <motion.div
-            className="flex items-center gap-2.5 px-2.5 py-1 bg-slate-800/50 backdrop-blur-sm rounded-md border border-slate-700/50"
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.2 }}
-        >
-            {legendSections.map((section, sectionIdx) => (
-                <div key={section.title} className="flex items-center gap-2">
-                    {sectionIdx > 0 && <div className="w-px h-3.5 bg-slate-700" />}
-                    <div className="flex items-center gap-1">
-                        {section.items.map((item) => (
-                            <motion.button
-                                key={item.key}
-                                onClick={() => onToggle(item.key)}
-                                className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium transition-all ${visibility[item.key]
-                                        ? 'bg-slate-700/50 text-slate-200 hover:bg-slate-700'
-                                        : 'text-slate-500 hover:text-slate-400'
-                                    }`}
-                                whileHover={{ scale: 1.05 }}
-                                whileTap={{ scale: 0.95 }}
-                            >
-                                <div
-                                    className="w-1.5 h-1.5 rounded-full"
-                                    style={{ backgroundColor: visibility[item.key] ? item.color : '#475569' }}
-                                />
-                                <span>{item.label}</span>
-                            </motion.button>
-                        ))}
-                    </div>
+        <div role="group" aria-label={t.advanced.indicatorsLabel} className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            {indicatorGroups(t.advanced.chips).map(section => (
+                <div key={section.group} role="group" aria-labelledby={`${uid}-${section.group}`} className="flex flex-wrap items-center gap-1.5">
+                    {/* Own line on phones, so a group's chips wrap together instead of stranding one */}
+                    <span id={`${uid}-${section.group}`} className="w-full text-xs font-semibold text-ink-3 sm:mr-1 sm:w-auto">{t.advanced.groups[section.group]}</span>
+                    {section.items.map(({ key, label }) => (
+                        <button key={key} type="button" onClick={() => onToggle(key)} aria-pressed={visibility[key]} title={t.advanced.legend[key]} className={chip(visibility[key])}>
+                            {/* On the sheet's own colour when chosen: the line colours fade on petrol */}
+                            <svg width="20" height="10" aria-hidden="true" className={visibility[key] ? 'rounded-sm bg-surface' : ''}>
+                                <line x1="3" y1="5" x2="17" y2="5" stroke={c(SERIES_STYLE[key].color)} strokeWidth="2.5" strokeDasharray={SERIES_STYLE[key].dash} strokeLinecap="round" />
+                            </svg>
+                            {label}
+                        </button>
+                    ))}
                 </div>
             ))}
-        </motion.div>
+            {onReset && (
+                // Phones: its own line under the last group, instead of floating mid-row
+                <button type="button" onClick={onReset} className="h-8 text-sm font-semibold text-accent-ink hover:underline max-sm:w-full max-sm:text-left">
+                    {t.advanced.resetChips}
+                </button>
+            )}
+        </div>
     );
 };

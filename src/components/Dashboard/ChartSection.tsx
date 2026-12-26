@@ -1,11 +1,19 @@
-import { useMemo, useState, useCallback, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useMemo } from 'react';
 import {
-    ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid,
-    Tooltip, ResponsiveContainer, ReferenceLine, ReferenceDot, Bar, Cell
+    ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+    ReferenceLine, ReferenceDot, ReferenceArea,
 } from 'recharts';
-import type { IndicatorData, ChartVisibility, SignalEvent } from '../../types';
 import { ZoomIn, ZoomOut, Maximize2, XCircle } from 'lucide-react';
+import type { IndicatorData, ChartVisibility, SignalEvent } from '../../types';
+import { useI18n } from '../../i18n';
+import { useThemeColors } from '../../theme/useThemeColors';
+import { SERIES_STYLE } from './seriesStyle';
+import { niceScale, spansYears, latestSignals, monthTicks } from '../../utils/chartScale';
+import { useNarrow } from '../../hooks/useNarrow';
+import { useChartZoom, barTicks, X_PAD } from '../../hooks/useChartZoom';
+import { Histogram, Candles, Markers } from '../UI/chartShapes';
+
+const AXIS_WIDTH = 64;
 
 interface ChartSectionProps {
     data: IndicatorData[];
@@ -18,261 +26,58 @@ interface ChartSectionProps {
     onRemoveComparison?: () => void;
     selectedSignal?: SignalEvent | null;
     pmoMethod?: 'A' | 'B';
+    currency?: string | null;
+    /** Latest signals to draw; null draws all. */
+    markerLimit: number | null;
 }
 
 interface ChartItem extends IndicatorData {
+    /** Position in the full data: the numeric x value. */
+    idx: number;
     normalizedPrice?: number;
     normalizedCompare?: number | null;
-    candleRange?: number[];
-    candleBody?: number[];
-    isUp?: boolean;
-    // Normalized oscillators
-    normalizedRsi?: number | null;
-    normalizedMacd?: number | null;
-    normalizedPmo?: number | null;
-    normalizedPpo?: number | null;
-    normalizedRoc?: number | null;
-    normalizedWilliamsR?: number | null;
-    normalizedStochastic?: number | null;
-    normalizedObv?: number | null;
 }
 
-// Extracted Tooltip Content for reuse
-const TooltipContent = ({ data, comparisonSymbol }: { data: ChartItem, comparisonSymbol?: string | null }) => {
-    // Check if we are in comparison mode (normalized values)
-    const isComparison = !!comparisonSymbol;
-
-    return (
-        <div className="chart-tooltip min-w-[200px]">
-            <div className="text-xs text-slate-400 mb-2 font-medium">
-                {new Date(data.date).toLocaleDateString('en-US', {
-                    weekday: 'short',
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric'
-                })}
-            </div>
-
-            <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                <div className="flex justify-between">
-                    <span className="text-slate-500">Close</span>
-                    <span className="font-mono text-white font-semibold">
-                        {isComparison
-                            ? `${data.normalizedPrice?.toFixed(2)}%`
-                            : `$${data.price?.toFixed(2)}`
-                        }
-                    </span>
-                </div>
-
-                {data.comparisonPrice !== undefined && comparisonSymbol && (
-                    <div className="flex justify-between border-t border-slate-700/50 mt-1 pt-1">
-                        <span className="text-amber-400 font-bold">{comparisonSymbol}</span>
-                        <span className="font-mono text-amber-400 font-semibold">
-                            {data.normalizedCompare?.toFixed(2)}%
-                        </span>
-                    </div>
-                )}
-
-                {!isComparison && (
-                    <>
-                        <div className="flex justify-between">
-                            <span className="text-slate-500">High</span>
-                            <span className="font-mono text-emerald-400">${data.high?.toFixed(2)}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span className="text-slate-500">Low</span>
-                            <span className="font-mono text-red-400">${data.low?.toFixed(2)}</span>
-                        </div>
-                        <div className="flex justify-between col-span-2 pt-2 border-t border-slate-700/50 mt-1">
-                            <span className="text-slate-500">Volume</span>
-                            <span className="font-mono text-slate-300">
-                                {data.volume >= 1000000
-                                    ? `${(data.volume / 1000000).toFixed(2)}M`
-                                    : `${(data.volume / 1000).toFixed(0)}K`}
-                            </span>
-                        </div>
-                    </>
-                )}
-            </div>
-
-            {/* Oscillators Section */}
-            {!isComparison && (
-                <div className="col-span-2 mt-2 border-t border-slate-700/50 pt-2">
-                    <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Oscillators</div>
-                    <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-                        {data.rsi !== undefined && !isNaN(data.rsi) && (
-                            <div className="flex justify-between">
-                                <span className="text-slate-500">RSI</span>
-                                <span className={`font-mono ${data.rsi < 30 ? 'text-emerald-400' : data.rsi > 70 ? 'text-red-400' : 'text-slate-300'}`}>
-                                    {data.rsi.toFixed(1)}
-                                </span>
-                            </div>
-                        )}
-                        {data.macd?.macdLine !== undefined && !isNaN(data.macd.macdLine) && (
-                            <div className="flex justify-between">
-                                <span className="text-slate-500">MACD</span>
-                                <span className="font-mono text-slate-300">{data.macd.macdLine.toFixed(2)}</span>
-                            </div>
-                        )}
-                        {data.pmo?.pmo !== undefined && !isNaN(data.pmo.pmo) && (
-                            <div className="flex justify-between">
-                                <span className="text-slate-500">PMO</span>
-                                <span className="font-mono text-slate-300">{data.pmo.pmo.toFixed(2)}</span>
-                            </div>
-                        )}
-                        {data.ppo?.ppo !== undefined && !isNaN(data.ppo.ppo) && (
-                            <div className="flex justify-between">
-                                <span className="text-slate-500">PPO</span>
-                                <span className="font-mono text-slate-300">{data.ppo.ppo.toFixed(2)}</span>
-                            </div>
-                        )}
-                        {data.roc !== undefined && !isNaN(data.roc) && (
-                            <div className="flex justify-between">
-                                <span className="text-slate-500">ROC</span>
-                                <span className="font-mono text-slate-300">{data.roc.toFixed(2)}</span>
-                            </div>
-                        )}
-                        {data.williamsR !== undefined && !isNaN(data.williamsR) && (
-                            <div className="flex justify-between">
-                                <span className="text-slate-500">%R</span>
-                                <span className="font-mono text-slate-300">{data.williamsR.toFixed(1)}</span>
-                            </div>
-                        )}
-                        {data.stochastic?.k !== undefined && !isNaN(data.stochastic.k) && (
-                            <div className="flex justify-between">
-                                <span className="text-slate-500">Stoch</span>
-                                <span className="font-mono text-slate-300">{data.stochastic.k.toFixed(1)}</span>
-                            </div>
-                        )}
-                        {data.obv !== undefined && !isNaN(data.obv) && (
-                            <div className="flex justify-between">
-                                <span className="text-slate-500">OBV</span>
-                                <span className="font-mono text-slate-300">{(data.obv / 1000000).toFixed(1)}M</span>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            )}
-        </div>
-    );
+type Get = (d: ChartItem) => number | null;
+type Bars = { x: number; v: number | null }[];
+const val = (v: number | undefined) => (v !== undefined && Number.isFinite(v) ? v : null);
+// Accessors live outside the component: a new function each render made recharts re-read every series every frame
+const GET = {
+    rsi: (d: ChartItem) => val(d.rsi),
+    stochK: (d: ChartItem) => val(d.stochastic?.k),
+    stochD: (d: ChartItem) => val(d.stochastic?.d),
+    williamsR: (d: ChartItem) => val(d.williamsR),
+    macd: (d: ChartItem) => val(d.macd?.macdLine),
+    macdSignal: (d: ChartItem) => val(d.macd?.signalLine),
+    ppo: (d: ChartItem) => val(d.ppo?.ppo),
+    ppoSignal: (d: ChartItem) => val(d.ppo?.signal),
+    roc: (d: ChartItem) => val(d.roc),
+    pmo: (d: ChartItem) => val(d.pmo?.t1020),
+    obv: (d: ChartItem) => val(d.obv),
+    bbUpper: (d: ChartItem) => d.bollingerBands?.upper,
+    bbLower: (d: ChartItem) => d.bollingerBands?.lower,
+    envUpper: (d: ChartItem) => d.envelopes?.upper,
+    envLower: (d: ChartItem) => d.envelopes?.lower,
+    sma10: (d: ChartItem) => d.pmo?.sma10,
+    sma20: (d: ChartItem) => d.pmo?.sma20,
 };
 
-// Custom Crosshair Tooltip Wrapper
-const CrosshairTooltip = ({ active, payload, comparisonSymbol }: any) => {
-    if (!active || !payload || payload.length === 0) return null;
-    const data = payload[0]?.payload as ChartItem;
-    if (!data) return null;
+/** One oscillator under the price chart, at its real scale. `lines[0]` is the indicator; later lines are its grey companions. */
+interface Pane {
+    key: keyof typeof SERIES_STYLE;
+    title: string;
+    lines: Get[];
+    histogram?: Bars;
+    /** Fixed scale for bounded oscillators; otherwise a round-number scale fitted to the visible values. */
+    fixed?: [number, number];
+    /** The levels the signal rule crosses; they double as the ticks on a fixed scale. */
+    levels: number[];
+    compact?: boolean;
+}
 
-    return (
-        <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.15 }}
-        >
-            <TooltipContent data={data} comparisonSymbol={comparisonSymbol} />
-        </motion.div>
-    );
-};
-
-// Signal Marker Component
-const SignalMarker: React.FC<{
-    cx: number;
-    cy: number;
-    signal: SignalEvent;
-    isHovered: boolean;
-    isSelected: boolean;
-    onPositionUpdate?: (x: number, y: number) => void;
-}> = ({ cx, cy, signal, isHovered, isSelected, onPositionUpdate }) => {
-    const isBuy = signal.type === 'Buy';
-    const color = isBuy ? '#22c55e' : '#ef4444';
-
-    // Update position when selected
-    useEffect(() => {
-        if (isSelected && onPositionUpdate) {
-            onPositionUpdate(cx, cy);
-        }
-    }, [isSelected, cx, cy, onPositionUpdate]);
-
-    // Format date for title
-    const formattedDate = new Date(signal.date).toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric'
-    });
-
-    const titleText = `${signal.type} Signal\n${signal.reason}\n${signal.indicatorValue !== undefined ? `Value: ${signal.indicatorValue.toFixed(2)}` : ''}\n${formattedDate}\nPrice: $${signal.price.toFixed(2)}`;
-
-    return (
-        <g className="signal-marker-group" style={{ pointerEvents: 'none' }}>
-            <defs>
-                <radialGradient id={`signal-gradient-${signal.index}`}>
-                    <stop offset="0%" stopColor={color} stopOpacity={1} />
-                    <stop offset="100%" stopColor={color} stopOpacity={0.8} />
-                </radialGradient>
-                <filter id={`signal-shadow-${signal.index}`}>
-                    <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor={color} floodOpacity="0.5" />
-                </filter>
-            </defs>
-            <title>{titleText}</title>
-
-            {/* Animated pulse ring when hovered/selected */}
-            {(isHovered || isSelected) && (
-                <>
-                    <circle
-                        cx={cx}
-                        cy={cy}
-                        r={20}
-                        fill="none"
-                        stroke={color}
-                        strokeWidth={2}
-                        opacity={0.15}
-                        className="animate-signal-pulse"
-                    />
-                    <circle
-                        cx={cx}
-                        cy={cy}
-                        r={15}
-                        fill="none"
-                        stroke={color}
-                        strokeWidth={1.5}
-                        opacity={0.25}
-                    />
-                </>
-            )}
-
-            {/* Outer ring */}
-            <circle
-                cx={cx}
-                cy={cy}
-                r={isHovered || isSelected ? 12 : 11}
-                fill="rgba(15, 23, 42, 0.9)"
-                stroke={color}
-                strokeWidth={2}
-                style={{ transition: 'all 0.2s ease' }}
-            />
-
-            {/* Inner gradient circle */}
-            <circle
-                cx={cx}
-                cy={cy}
-                r={isHovered || isSelected ? 9 : 8}
-                fill={`url(#signal-gradient-${signal.index})`}
-                filter={`url(#signal-shadow-${signal.index})`}
-                style={{ transition: 'all 0.2s ease' }}
-            />
-
-            {/* Arrow icon */}
-            <polygon
-                points={isBuy
-                    ? `${cx},${cy - 3.5} ${cx - 2.5},${cy + 1.5} ${cx + 2.5},${cy + 1.5}`
-                    : `${cx},${cy + 3.5} ${cx - 2.5},${cy - 1.5} ${cx + 2.5},${cy - 1.5}`
-                }
-                fill="white"
-                opacity={0.95}
-                style={{ transition: 'all 0.2s ease' }}
-            />
-        </g>
-    );
+const minMax = (values: (number | undefined)[]) => {
+    const v = values.filter((x): x is number => x !== undefined && !isNaN(x));
+    return v.length ? [Math.min(...v), Math.max(...v)] : [0, 1];
 };
 
 export const ChartSection: React.FC<ChartSectionProps> = ({
@@ -284,683 +89,299 @@ export const ChartSection: React.FC<ChartSectionProps> = ({
     comparisonSymbol,
     onRemoveComparison,
     selectedSignal,
-    pmoMethod = 'A'
+    pmoMethod = 'A',
+    currency = null,
+    markerLimit,
 }) => {
-    const chartContainerRef = useRef<HTMLDivElement>(null);
-    const [selectedTooltipPos, setSelectedTooltipPos] = useState<{ x: number; y: number } | null>(null);
+    const { t, fmt, reason } = useI18n();
+    const c = useThemeColors();
+    // Wheel, pinch, swipe and drag zoom; the x axis is the bar index, so the view slides between bars
+    const { zoom, lo, hi, from, to, gliding, step, zoomArea, drag, dragHandlers } = useChartZoom(data, AXIS_WIDTH);
+    // Whole bars in view, for scales, the summary and counts
+    const view = useMemo(() => data.slice(lo, hi + 1), [data, lo, hi]);
 
-    // Zoom state - MUST be declared before useEffects that use it
-    const [zoomRange, setZoomRange] = useState<{ start: number; end: number } | null>(null);
+    // Of the signals in view, only the latest `markerLimit` are drawn (zooming in shows more of them)
+    const { visibleSignals, inView } = useMemo(() => {
+        if (comparisonSymbol || !visibility.signals) return { visibleSignals: [], inView: 0 };
+        const all = signals.filter(s => s.index >= lo && s.index <= hi && visibility[s.indicator]);
+        return { visibleSignals: latestSignals(all, markerLimit), inView: all.length };
+    }, [signals, lo, hi, comparisonSymbol, visibility, markerLimit]);
 
-    // Stable handler to prevent infinite loops
-    const handlePositionUpdate = useCallback((x: number, y: number) => {
-        setSelectedTooltipPos(prev => {
-            if (prev?.x === x && prev?.y === y) return prev;
-            return { x, y };
-        });
-    }, []);
+    // The loaded bars run past the view to the next block edge, so the chart data stays the same object for
+    // several frames of a glide. Dev React deep-compares changed props (big blocks keep that rare); a built app
+    // pays instead for drawing off-screen bars (small blocks). Only off-screen bars differ, never the picture.
+    const block = 2 ** Math.ceil(Math.log2(Math.max(4, (hi - lo) / (import.meta.env.DEV ? 4 : 16))));
+    const dataFrom = Math.floor(from / block) * block;
+    const dataTo = Math.min(data.length - 1, Math.ceil(to / block) * block);
+    // Comparison lines start at 0% on the first bar in view
+    const startPrice = comparisonSymbol ? view[0]?.price || 1 : 1;
+    const firstComp = comparisonSymbol ? view.find(r => r.comparisonPrice !== undefined)?.comparisonPrice || 1 : 1;
+    const chartData = useMemo<ChartItem[]>(() =>
+        data.slice(dataFrom, dataTo + 1).map((d, k) => ({
+            ...d,
+            idx: dataFrom + k,
+            normalizedPrice: comparisonSymbol ? ((d.price - startPrice) / startPrice) * 100 : undefined,
+            normalizedCompare: comparisonSymbol && d.comparisonPrice !== undefined ? ((d.comparisonPrice - firstComp) / firstComp) * 100 : null,
+        })), [data, dataFrom, dataTo, comparisonSymbol, startPrice, firstComp]);
+    const inViewData = useMemo(() => chartData.filter(d => d.idx >= lo && d.idx <= hi), [chartData, lo, hi]);
 
-    // Set tooltip position when signal is selected
-    useEffect(() => {
-        if (!selectedSignal) {
-            setSelectedTooltipPos(null);
-            return;
-        }
+    // Markers anchored to the bar, drawn as one path per direction (a shape per marker cost a component each per frame).
+    // On the plotted close in line mode (the tip touches the line); at the wick's end in candles
+    const { buys, sells } = useMemo(() => {
+        const [min, max] = minMax(view.flatMap(r => [r.low, r.high]));
+        const pad = (max - min || 1) * 0.04;
+        const at = (type: string, mark: (d: IndicatorData) => number) => [...new Set(visibleSignals.filter(s => s.type === type).map(s => s.index))]
+            .filter(i => data[i])
+            .map(i => ({ x: i, y: mark(data[i]) }));
+        return {
+            buys: at('Buy', d => (chartMode === 'candlestick' ? d.low - pad * 0.3 : d.price)),
+            sells: at('Sell', d => (chartMode === 'candlestick' ? d.high + pad * 0.3 : d.price)),
+        };
+    }, [data, view, visibleSignals, chartMode]);
 
-        // Calculate position based on the selected signal's actual position
-        if (chartContainerRef.current && zoomRange) {
-            const container = chartContainerRef.current;
-            const rect = container.getBoundingClientRect();
+    // Fitted to the bars in view (not rounded out to whole ticks), so it moves smoothly while the view glides
+    const priceScale = useMemo(() => {
+        const values = comparisonSymbol
+            ? inViewData.flatMap(d => [d.normalizedPrice ?? 0, d.normalizedCompare ?? NaN])
+            : [...inViewData.flatMap(d => [d.low, d.high, ...(visibility.bollinger && d.bollingerBands ? [d.bollingerBands.upper, d.bollingerBands.lower] : [])]), ...[...buys, ...sells].map(m => m.y)];
+        const finite = values.filter(Number.isFinite);
+        const [min, max] = finite.length ? [Math.min(...finite), Math.max(...finite)] : [0, 100];
+        const pad = (max - min || Math.abs(max) || 1) * 0.035;
+        const domain: [number, number] = [min - pad, max + pad];
+        const nice = niceScale(domain[0], domain[1]);
+        return { domain, ticks: nice.ticks.filter(v => v >= domain[0] && v <= domain[1]), digits: nice.digits };
+    }, [inViewData, buys, sells, visibility.bollinger, comparisonSymbol]);
+    const longAxis = spansYears(view);
+    const maxTicks = useNarrow() ? 4 : 6;
+    const xTicks = useMemo(() => barTicks(data, lo, hi, longAxis ? monthTicks(view, maxTicks) : null, maxTicks), [data, lo, hi, longAxis, view, maxTicks]);
+    // Drawn by hand; built once per data change, not per frame
+    const candles = useMemo(() => chartData.map(d => ({ x: d.idx, open: d.open, close: d.price, high: d.high, low: d.low })), [chartData]);
+    const macdBars = useMemo<Bars>(() => chartData.map(d => ({ x: d.idx, v: val(d.macd?.histogram) })), [chartData]);
+    const ppoBars = useMemo<Bars>(() => chartData.map(d => ({ x: d.idx, v: val(d.ppo?.histogram) })), [chartData]);
 
-            // Calculate where the signal is in the visible data range
-            const signalIndexInRange = selectedSignal.index - zoomRange.start;
-            const totalVisiblePoints = zoomRange.end - zoomRange.start + 1;
-            const relativePosition = signalIndexInRange / totalVisiblePoints;
+    const zoomPercent = data.length ? Math.round((view.length / data.length) * 100) : 100;
+    const hoveredRow = hoveredSignalIndex;
+    const selectedRow = selectedSignal ? chartData.find(d => d.idx === selectedSignal.index) : undefined;
+    const axisTick = { fontSize: 13, fill: c('ink-3') };
+    const style = (key: keyof typeof SERIES_STYLE) => ({ stroke: c(SERIES_STYLE[key].color), strokeDasharray: SERIES_STYLE[key].dash });
 
-            // Calculate x position based on signal location (accounting for chart margins)
-            const chartMarginLeft = 60; // Approximate left margin for Y-axis
-            const chartMarginRight = 75; // Approximate right margin for second Y-axis
-            const chartWidth = rect.width - chartMarginLeft - chartMarginRight;
-            const x = chartMarginLeft + (chartWidth * relativePosition);
+    // Each oscillator that is on gets its own pane at its real scale, in the legend's order
+    const panes = ([
+        visibility.rsi && { key: 'rsi', title: 'RSI 14', lines: [GET.rsi], fixed: [0, 100], levels: [30, 70] },
+        visibility.stochastic && { key: 'stochastic', title: `${t.advanced.chips.stochastic} %K · %D`, lines: [GET.stochK, GET.stochD], fixed: [0, 100], levels: [20, 80] },
+        visibility.williamsR && { key: 'williamsR', title: 'Williams %R 14', lines: [GET.williamsR], fixed: [-100, 0], levels: [-80, -20] },
+        visibility.macd && { key: 'macd', title: 'MACD 12/26/9', lines: [GET.macd, GET.macdSignal], histogram: macdBars, levels: [0] },
+        visibility.ppo && { key: 'ppo', title: 'PPO', lines: [GET.ppo, GET.ppoSignal], histogram: ppoBars, levels: [0] },
+        visibility.roc && { key: 'roc', title: 'ROC 12', lines: [GET.roc], levels: [0] },
+        // Method A's SMA10 and SMA20 are drawn on the price; Method B's signal line crosses zero here
+        visibility.pmo && pmoMethod === 'B' && { key: 'pmo', title: 'PMO · T10-20', lines: [GET.pmo], levels: [0] },
+        visibility.obv && { key: 'obv', title: 'OBV', lines: [GET.obv], levels: [], compact: true },
+    ] as (Pane | false)[]).filter((p): p is Pane => !!p && !comparisonSymbol);
 
-            // Position in the middle vertically
-            const y = rect.height * 0.5;
-
-            setSelectedTooltipPos({ x, y });
-        }
-    }, [selectedSignal, zoomRange]);
-
-    // Initialize zoom range
-    useEffect(() => {
-        if (data.length > 0) {
-            setZoomRange({ start: 0, end: data.length - 1 });
-        }
-    }, [data.length]);
-
-    // Handle mouse wheel zoom
-    const handleWheel = useCallback((e: React.WheelEvent) => {
-        if (!zoomRange || data.length === 0) return;
-
-        e.preventDefault();
-
-        const { start, end } = zoomRange;
-        const range = end - start;
-        const minRange = 10;
-        const zoomIn = e.deltaY < 0;
-        const zoomFactor = 0.1;
-
-        if (zoomIn) {
-            const reduction = Math.max(1, Math.floor(range * zoomFactor));
-            const newRange = Math.max(minRange, range - reduction * 2);
-            const center = Math.floor((start + end) / 2);
-            const newStart = Math.max(0, center - Math.floor(newRange / 2));
-            const newEnd = Math.min(data.length - 1, newStart + newRange);
-            setZoomRange({ start: newStart, end: newEnd });
-        } else {
-            const increase = Math.max(1, Math.floor(range * zoomFactor));
-            const newStart = Math.max(0, start - increase);
-            const newEnd = Math.min(data.length - 1, end + increase);
-            setZoomRange({ start: newStart, end: newEnd });
-        }
-    }, [zoomRange, data.length]);
-
-    // Zoom controls...
-    const handleZoomIn = useCallback(() => {
-        if (!zoomRange || data.length === 0) return;
-        const { start, end } = zoomRange;
-        const range = end - start;
-        const reduction = Math.max(10, Math.floor(range * 0.2));
-        const center = Math.floor((start + end) / 2);
-        const newRange = Math.max(10, range - reduction);
-        const newStart = Math.max(0, center - Math.floor(newRange / 2));
-        const newEnd = Math.min(data.length - 1, newStart + newRange);
-        setZoomRange({ start: newStart, end: newEnd });
-    }, [zoomRange, data.length]);
-
-    const handleZoomOut = useCallback(() => {
-        if (!zoomRange || data.length === 0) return;
-        const { start, end } = zoomRange;
-        const increase = Math.max(10, Math.floor((end - start) * 0.2));
-        const newStart = Math.max(0, start - increase);
-        const newEnd = Math.min(data.length - 1, end + increase);
-        setZoomRange({ start: newStart, end: newEnd });
-    }, [zoomRange, data.length]);
-
-    const handleResetZoom = useCallback(() => {
-        setZoomRange({ start: 0, end: data.length - 1 });
-    }, [data.length]);
-
-    // Get visible data
-    const visibleRawData = useMemo(() => {
-        if (!zoomRange || data.length === 0) return data;
-        return data.slice(zoomRange.start, zoomRange.end + 1);
-    }, [data, zoomRange]);
-
-    // Normalize oscillators helper
-    const normalizeValue = (value: number | undefined, min: number, max: number): number | null => {
-        if (value === undefined || isNaN(value)) return null;
-        return ((value - min) / (max - min)) * 200 - 100;
+    const paneScale = (p: Pane) => {
+        if (p.fixed) return { domain: p.fixed, ticks: p.levels, digits: 0 };
+        const values = [
+            ...inViewData.flatMap(d => p.lines.map(get => get(d))),
+            ...(p.histogram ?? []).filter(b => b.x >= lo && b.x <= hi).map(b => b.v),
+        ].filter((v): v is number => v !== null);
+        return values.length ? niceScale(Math.min(...values, ...p.levels), Math.max(...values, ...p.levels), 3) : niceScale(-1, 1, 3);
     };
 
-    // Normalize data if comparison is active + always normalize oscillators
-    const chartData = useMemo<ChartItem[]>(() => {
-        // Calculate oscillator min/max for normalization
-        const macdValues = visibleRawData.map(item => item.macd?.macdLine).filter(v => v !== undefined) as number[];
-        const macdMin = macdValues.length > 0 ? Math.min(...macdValues) : 0;
-        const macdMax = macdValues.length > 0 ? Math.max(...macdValues) : 1;
+    const xAxis = (show: boolean) => (
+        // Every tick as given (xTicks keeps them apart): the overlap check measured each label every frame
+        <XAxis dataKey="idx" type="number" domain={[zoom.start, zoom.end]} allowDataOverflow ticks={xTicks} interval={0} tickFormatter={i => (data[Math.round(i)] ? fmt.axisDate(data[Math.round(i)].date, longAxis) : '')} tick={axisTick} axisLine={false} tickLine={false} hide={!show} height={show ? 30 : 0} padding={{ left: X_PAD, right: X_PAD }} />
+    );
 
-        const pmoValues = visibleRawData.map(item => item.pmo?.pmo).filter(v => v !== undefined) as number[];
-        const pmoMin = pmoValues.length > 0 ? Math.min(...pmoValues) : 0;
-        const pmoMax = pmoValues.length > 0 ? Math.max(...pmoValues) : 1;
-
-        const ppoValues = visibleRawData.map(item => item.ppo?.ppo).filter(v => v !== undefined) as number[];
-        const ppoMin = ppoValues.length > 0 ? Math.min(...ppoValues) : 0;
-        const ppoMax = ppoValues.length > 0 ? Math.max(...ppoValues) : 1;
-
-        const rocValues = visibleRawData.map(item => item.roc).filter(v => v !== undefined) as number[];
-        const rocMin = rocValues.length > 0 ? Math.min(...rocValues) : 0;
-        const rocMax = rocValues.length > 0 ? Math.max(...rocValues) : 1;
-
-        const obvValues = visibleRawData.map(item => item.obv).filter(v => v !== undefined) as number[];
-        const obvMin = obvValues.length > 0 ? Math.min(...obvValues) : 0;
-        const obvMax = obvValues.length > 0 ? Math.max(...obvValues) : 1;
-
-        if (!comparisonSymbol) {
-            // Normal mode
-            return visibleRawData.map(d => ({
-                ...d,
-                candleRange: [d.low, d.high],
-                candleBody: [Math.min(d.open, d.price), Math.max(d.open, d.price)],
-                isUp: d.price >= d.open,
-                // Normalize oscillators
-                normalizedRsi: normalizeValue(d.rsi, 0, 100),
-                normalizedMacd: normalizeValue(d.macd?.macdLine, macdMin, macdMax),
-                normalizedPmo: normalizeValue(d.pmo?.pmo, pmoMin, pmoMax),
-                normalizedPpo: normalizeValue(d.ppo?.ppo, ppoMin, ppoMax),
-                normalizedRoc: normalizeValue(d.roc, rocMin, rocMax),
-                normalizedWilliamsR: normalizeValue(d.williamsR, -100, 0),
-                normalizedStochastic: normalizeValue(d.stochastic?.k, 0, 100),
-                normalizedObv: normalizeValue(d.obv, obvMin, obvMax),
-            }));
-        } else {
-            // Comparison mode: Normalize to %
-            const startPrice = visibleRawData[0]?.price || 1;
-            // Find first valid comparison price
-            const firstValid = visibleRawData.find(d => d.comparisonPrice !== undefined);
-            const firstValidComp = firstValid?.comparisonPrice || 1;
-
-            return visibleRawData.map(d => ({
-                ...d,
-                normalizedPrice: ((d.price - startPrice) / startPrice) * 100,
-                normalizedCompare: d.comparisonPrice !== undefined
-                    ? ((d.comparisonPrice - firstValidComp) / firstValidComp) * 100
-                    : null,
-                // Normalize oscillators
-                normalizedRsi: normalizeValue(d.rsi, 0, 100),
-                normalizedMacd: normalizeValue(d.macd?.macdLine, macdMin, macdMax),
-                normalizedPmo: normalizeValue(d.pmo?.pmo, pmoMin, pmoMax),
-                normalizedPpo: normalizeValue(d.ppo?.ppo, ppoMin, ppoMax),
-                normalizedRoc: normalizeValue(d.roc, rocMin, rocMax),
-                normalizedWilliamsR: normalizeValue(d.williamsR, -100, 0),
-                normalizedStochastic: normalizeValue(d.stochastic?.k, 0, 100),
-                normalizedObv: normalizeValue(d.obv, obvMin, obvMax),
-            }));
-        }
-    }, [visibleRawData, comparisonSymbol]);
-
-    // Calculate domain
-    const priceDomain = useMemo(() => {
-        if (chartData.length === 0) return [0, 100];
-
-        if (!comparisonSymbol) {
-            // Standard Price Domain logic
-            const prices = chartData.map(d => d.price);
-            const highs = chartData.map(d => d.high);
-            const lows = chartData.map(d => d.low);
-            const allValues = [...prices, ...highs, ...lows];
-
-            // Add bands if visible
-            if (visibility.bollinger) {
-                chartData.forEach(d => {
-                    if (d.bollingerBands) {
-                        allValues.push(d.bollingerBands.upper, d.bollingerBands.lower);
-                    }
-                });
-            }
-            // ... (other indicators)
-
-            const min = Math.min(...allValues);
-            const max = Math.max(...allValues);
-            const padding = (max - min) * 0.05;
-            return [min - padding, max + padding];
-        } else {
-            // Percentage Domain
-            const main = chartData.map(d => d.normalizedPrice || 0);
-            const compare = chartData.map(d => d.normalizedCompare || 0).filter(v => v !== 0 || chartData[0].normalizedCompare === 0);
-            const allValues = [...main, ...compare];
-            const min = Math.min(...allValues);
-            const max = Math.max(...allValues);
-            const padding = Math.max(1, (max - min) * 0.1);
-            return [min - padding, max + padding];
-        }
-    }, [chartData, visibility, comparisonSymbol]);
-
-    // Visible signals (hide in comparison mode to reduce clutter?)
-    const visibleSignals = useMemo(() => {
-        if (!zoomRange || comparisonSymbol) return []; // Hide signals in comparison mode
-
-        // Filter by zoom range AND oscillator visibility
-        return signals.filter(s => {
-            const inZoomRange = s.index >= zoomRange.start && s.index <= zoomRange.end;
-            const oscillatorVisible = visibility[s.indicator];
-            return inZoomRange && oscillatorVisible;
-        });
-    }, [signals, zoomRange, comparisonSymbol, visibility]);
-
-    const formatDate = (date: string) => {
-        const d = new Date(date);
-        return `${d.getMonth() + 1}/${d.getDate()}`;
-    };
-
-    const zoomPercent = zoomRange ? Math.round(((zoomRange.end - zoomRange.start + 1) / data.length) * 100) : 100;
+    // The picture is not readable by assistive tech, so the facts of the visible span are given as text
+    const first = view[0], last = view[view.length - 1];
+    const inSpan = signals.filter(s => s.index >= lo && s.index <= hi && visibility[s.indicator]);
+    const summary = first && last && t.advanced.chartSummary(
+        fmt.date(first.date), fmt.date(last.date),
+        fmt.price(first.price, currency), fmt.price(last.price, currency),
+        fmt.change(((last.price - first.price) / first.price) * 100),
+        fmt.price(Math.min(...view.map(r => r.low)), currency), fmt.price(Math.max(...view.map(r => r.high)), currency),
+        inSpan.filter(s => s.type === 'Buy').length, inSpan.filter(s => s.type === 'Sell').length,
+    );
 
     return (
-        <div className="relative w-full h-full" ref={chartContainerRef}>
-            {/* Comparison Notification */}
-            <AnimatePresence>
-                {comparisonSymbol && (
-                    <motion.div
-                        initial={{ opacity: 0, y: -10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        className="absolute top-12 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 bg-slate-800/80 backdrop-blur-md px-3 py-1.5 rounded-full border border-amber-500/30 text-xs"
-                    >
-                        <span className="text-slate-300">Comparing with</span>
-                        <span className="font-bold text-amber-400">{comparisonSymbol}</span>
-                        <button
-                            onClick={onRemoveComparison}
-                            className="ml-1 p-0.5 hover:bg-white/10 rounded-full transition-colors"
-                        >
-                            <XCircle size={14} className="text-slate-400 hover:text-white" />
-                        </button>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+        <div ref={zoomArea} className="relative w-full" data-export="main-chart">
+        <p id="advanced-chart-summary" className="sr-only">{summary}</p>
+        {/* Always rendered, so screen readers hear the caption change as zoom, range or chips hide markers. */}
+        <p role="status" className="px-2 pb-1 text-right text-xs font-semibold text-ink-3 empty:p-0">
+            {visibleSignals.length < inView ? t.markers.capped(visibleSignals.length, inView) : ''}
+        </p>
+        <div className="relative h-[436px] w-full select-none sm:h-[516px]">
+            {comparisonSymbol && (
+                <div className="absolute left-1/2 top-2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-lg bg-surface px-3 py-1.5 text-sm shadow-pop">
+                    <span className="text-ink-2">{t.compare.with}</span>
+                    <span className="flex items-center gap-1.5 font-bold text-ink"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-compare" />{comparisonSymbol}</span>
+                    <button type="button" onClick={onRemoveComparison} aria-label={t.compare.stop(comparisonSymbol)} className="rounded-lg p-0.5 text-ink-3 hover:text-ink">
+                        <XCircle size={15} aria-hidden="true" />
+                    </button>
+                </div>
+            )}
 
-            {/* Zoom Controls */}
-            <div className="absolute top-2 left-2 z-20 flex items-center gap-1">
-                <motion.button
-                    onClick={handleZoomIn}
-                    className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors border border-slate-700/50"
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                >
-                    <ZoomIn size={14} />
-                </motion.button>
-                <motion.button
-                    onClick={handleZoomOut}
-                    className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors border border-slate-700/50"
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                >
-                    <ZoomOut size={14} />
-                </motion.button>
-                <motion.button
-                    onClick={handleResetZoom}
-                    className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors border border-slate-700/50"
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                >
-                    <Maximize2 size={14} />
-                </motion.button>
-                <span className="text-xs text-slate-500 ml-2 font-mono">{zoomPercent}%</span>
+            <div className="absolute left-2 top-2 z-20 flex items-center gap-1" role="group" aria-label={t.advanced.zoom}>
+                {[
+                    { label: t.advanced.zoomIn, factor: 0.6, Icon: ZoomIn },
+                    { label: t.advanced.zoomOut, factor: 1 / 0.6, Icon: ZoomOut },
+                    { label: t.advanced.zoomReset, factor: Infinity, Icon: Maximize2 },
+                ].map(({ label, factor, Icon }) => (
+                    <button key={label} type="button" onClick={() => step(factor, 0.5, 0)} aria-label={label} title={label} className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-2 text-ink-2 transition-colors hover:text-ink">
+                        <Icon size={16} aria-hidden="true" />
+                    </button>
+                ))}
+                <span className="ml-1.5 text-xs font-semibold text-ink-3">{zoomPercent}%<span className="sr-only"> {t.advanced.zoomShare}</span></span>
+                <span className="ml-2 hidden text-xs text-ink-3 lg:inline">{t.overview.dragToZoom}</span>
             </div>
 
-            {/* Selected Signal Tooltip Overlay */}
-            <AnimatePresence>
-                {selectedSignal && selectedTooltipPos && chartContainerRef.current && (() => {
-                    const rect = chartContainerRef.current.getBoundingClientRect();
-                    const tooltipWidth = 250; // Approximate tooltip width
-                    const isNearRightEdge = selectedTooltipPos.x + tooltipWidth + 30 > rect.width;
+            {selectedSignal && (
+                <div className="absolute bottom-10 left-2 z-20 max-w-[280px] rounded-lg bg-surface px-3 py-2 text-sm shadow-pop" role="status">
+                    <div className={`font-bold ${selectedSignal.type === 'Buy' ? 'text-up' : 'text-down'}`}>
+                        {selectedSignal.type === 'Buy' ? '▲' : '▼'} {selectedSignal.type === 'Buy' ? t.advanced.buy : t.advanced.sell} · {fmt.date(selectedSignal.date)}
+                    </div>
+                    <div className="text-ink-2">{reason(selectedSignal.reason)}</div>
+                    <div className="font-semibold text-ink">{fmt.price(selectedSignal.price, currency)}</div>
+                </div>
+            )}
 
-                    return (
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.95, x: -10 }}
-                            animate={{ opacity: 1, scale: 1, x: 0 }}
-                            exit={{ opacity: 0, scale: 0.95, x: -10 }}
-                            transition={{ duration: 0.2 }}
-                            style={{
-                                position: 'absolute',
-                                // If near right edge, position to the left of the signal
-                                left: isNearRightEdge
-                                    ? selectedTooltipPos.x - tooltipWidth - 30
-                                    : selectedTooltipPos.x + 30,
-                                top: selectedTooltipPos.y + 20,
-                                zIndex: 50,
-                                pointerEvents: 'none'
-                            }}
-                        >
-                            {(() => {
-                                const dataItem = chartData.find(d => d.date === selectedSignal.date);
-                                if (!dataItem) return null;
-                                return (
-                                    <div className="bg-slate-900/95 backdrop-blur-md border border-slate-700/50 rounded-lg shadow-xl p-1">
-                                        <TooltipContent data={dataItem} comparisonSymbol={comparisonSymbol} />
-                                    </div>
-                                );
-                            })()}
-                        </motion.div>
-                    );
-                })()}
-            </AnimatePresence>
-
-            {/* Main Chart */}
-            <div
-                className="w-full h-full"
-                onWheel={handleWheel}
-                style={{ cursor: 'grab' }}
-            >
-                <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart
-                        data={chartData}
-                        margin={{ top: 40, right: 30, left: 0, bottom: 0 }}
-                    >
-                        <defs>
-                            <linearGradient id="priceGradient" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.4} />
-                                <stop offset="100%" stopColor="#3b82f6" stopOpacity={0} />
-                            </linearGradient>
-                            <linearGradient id="compareGradient" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stopColor="#f59e0b" stopOpacity={0.4} />
-                                <stop offset="100%" stopColor="#f59e0b" stopOpacity={0} />
-                            </linearGradient>
-                        </defs>
-
-                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.1)" vertical={false} />
-
-                        <XAxis
-                            dataKey="date"
-                            tickFormatter={formatDate}
-                            stroke="#64748b"
-                            tick={{ fontSize: 11, fill: '#64748b' }}
-                            axisLine={{ stroke: 'rgba(148, 163, 184, 0.2)' }}
-                            tickLine={false}
-                            minTickGap={50}
-                        />
-
-                        <YAxis
-                            domain={priceDomain}
-                            stroke="#64748b"
-                            tick={{ fontSize: 11, fill: '#64748b' }}
-                            axisLine={false}
-                            tickLine={false}
-                            tickFormatter={(value) => comparisonSymbol ? `${value.toFixed(1)}%` : `$${value.toFixed(0)}`}
-                            width={60}
-                        />
-
-                        <Tooltip
-                            content={<CrosshairTooltip comparisonSymbol={comparisonSymbol} />}
-                            cursor={{ stroke: 'rgba(148, 163, 184, 0.3)', strokeWidth: 1 }}
-                        />
-
-                        {/* Standard Indicators (only shown if NO comparison) */}
-                        {!comparisonSymbol && (
-                            <>
-                                {visibility.bollinger && (
-                                    <>
-                                        {/* Bollinger Areas/Lines */}
-                                        <Area type="monotone" dataKey="bollingerBands.upper" stroke="none" fill="transparent" />
-                                        <Line type="monotone" dataKey="bollingerBands.upper" stroke="#ec4899" dot={false} strokeOpacity={0.6} />
-                                        <Line type="monotone" dataKey="bollingerBands.lower" stroke="#ec4899" dot={false} strokeOpacity={0.6} />
-                                    </>
-                                )}
-                                {visibility.envelopes && (
-                                    <>
-                                        {/* Envelopes Lines */}
-                                        <Line type="monotone" dataKey="envelopes.upper" stroke="#8b5cf6" dot={false} strokeOpacity={0.6} />
-                                        <Line type="monotone" dataKey="envelopes.lower" stroke="#8b5cf6" dot={false} strokeOpacity={0.6} />
-                                    </>
-                                )}
-                                {visibility.sma && <Line type="monotone" dataKey="sma" stroke="#f97316" dot={false} strokeWidth={2} />}
-                                {visibility.wma && <Line type="monotone" dataKey="wma" stroke="#06b6d4" dot={false} strokeWidth={2} />}
-                                {visibility.ema && <Line type="monotone" dataKey="ema" stroke="#a855f7" dot={false} strokeWidth={2} strokeDasharray="5 5" />}
-
-                                {/* PMO Method A: Show SMA10 and SMA20 on main chart */}
-                                {visibility.pmo && pmoMethod === 'A' && (
-                                    <>
-                                        <Line type="monotone" dataKey="pmo.sma10" stroke="#3b82f6" dot={false} strokeWidth={2} name="SMA10" />
-                                        <Line type="monotone" dataKey="pmo.sma20" stroke="#22c55e" dot={false} strokeWidth={2} name="SMA20" />
-                                    </>
-                                )}
-                            </>
-                        )}
-
-                        {/* Main Price Line / Body */}
-                        {!comparisonSymbol ? (
-                            chartMode === 'candlestick' ? (
-                                <>
-                                    <Bar dataKey="candleRange" fill="transparent" stroke="transparent" barSize={1} isAnimationActive={false}>
-                                        {chartData.map((entry, index) => (
-                                            <Cell key={`wick-${index}`} fill={entry.isUp ? '#22c55e' : '#ef4444'} stroke={entry.isUp ? '#22c55e' : '#ef4444'} />
-                                        ))}
-                                    </Bar>
-                                    <Bar dataKey="candleBody" barSize={6} isAnimationActive={false}>
-                                        {chartData.map((entry, index) => (
-                                            <Cell key={`body-${index}`} fill={entry.isUp ? '#22c55e' : '#ef4444'} stroke={entry.isUp ? '#22c55e' : '#ef4444'} />
-                                        ))}
-                                    </Bar>
-                                </>
-                            ) : (
-                                <Area type="monotone" dataKey="price" stroke="#3b82f6" strokeWidth={2} fill="url(#priceGradient)" />
-                            )
-                        ) : (
-                            // Comparison Mode - Normalized Main Price
-                            <Area
-                                type="monotone"
-                                dataKey="normalizedPrice"
-                                stroke="#3b82f6"
-                                strokeWidth={2}
-                                fill="url(#priceGradient)"
-                                name="Main"
-                            />
-                        )}
-
-                        {/* Comparison Line */}
-                        {comparisonSymbol && (
-                            <Area
-                                type="monotone"
-                                dataKey="normalizedCompare"
-                                stroke="#f59e0b"
-                                strokeWidth={2}
-                                fill="url(#compareGradient)"
-                                name={comparisonSymbol}
-                                yAxisId="left"
-                            />
-                        )}
-
-                        {/* Dual Y-Axis for Oscillators */}
-                        <YAxis
-                            yAxisId="right"
-                            orientation="right"
-                            domain={[-100, 100]}
-                            ticks={[-100, -50, 0, 50, 100]}
-                            stroke="#64748b"
-                            tick={{ fontSize: 10, fill: '#64748b' }}
-                            axisLine={false}
-                            tickLine={false}
-                            width={45}
-                            label={{ value: 'Oscillators', angle: 90, position: 'insideRight', style: { fontSize: 10, fill: '#64748b' } }}
-                        />
-
-                        {/* Oscillator Reference Lines */}
-                        <ReferenceLine yAxisId="right" y={0} stroke="#64748b" strokeDasharray="3 3" strokeOpacity={0.3} />
-
-                        {/* RSI Threshold Lines (30 = oversold, 70 = overbought) */}
-                        {!comparisonSymbol && visibility.rsi && (
-                            <>
-                                <ReferenceLine yAxisId="right" y={40} stroke="#ef4444" strokeDasharray="5 2" strokeOpacity={0.4} label={{ value: 'RSI 70', position: 'insideTopRight', fontSize: 9, fill: '#ef4444' }} />
-                                <ReferenceLine yAxisId="right" y={-40} stroke="#22c55e" strokeDasharray="5 2" strokeOpacity={0.4} label={{ value: 'RSI 30', position: 'insideBottomRight', fontSize: 9, fill: '#22c55e' }} />
-                            </>
-                        )}
-
-                        {/* Williams %R Threshold Lines (-20 = overbought, -80 = oversold) */}
-                        {!comparisonSymbol && visibility.williamsR && (
-                            <>
-                                <ReferenceLine yAxisId="right" y={60} stroke="#ef4444" strokeDasharray="5 2" strokeOpacity={0.4} label={{ value: '%R -20', position: 'insideTopRight', fontSize: 9, fill: '#ef4444' }} />
-                                <ReferenceLine yAxisId="right" y={-60} stroke="#22c55e" strokeDasharray="5 2" strokeOpacity={0.4} label={{ value: '%R -80', position: 'insideBottomRight', fontSize: 9, fill: '#22c55e' }} />
-                            </>
-                        )}
-
-                        {/* Stochastic Threshold Lines (20 = oversold, 80 = overbought) */}
-                        {!comparisonSymbol && visibility.stochastic && (
-                            <>
-                                <ReferenceLine yAxisId="right" y={60} stroke="#ef4444" strokeDasharray="5 2" strokeOpacity={0.4} label={{ value: 'Stoch 80', position: 'insideTopRight', fontSize: 9, fill: '#ef4444' }} />
-                                <ReferenceLine yAxisId="right" y={-60} stroke="#22c55e" strokeDasharray="5 2" strokeOpacity={0.4} label={{ value: 'Stoch 20', position: 'insideBottomRight', fontSize: 9, fill: '#22c55e' }} />
-                            </>
-                        )}
-
-                        {/* Oscillator Lines */}
-                        {!comparisonSymbol && visibility.rsi && (
-                            <Line yAxisId="right" type="monotone" dataKey="normalizedRsi" stroke="#a855f7" strokeWidth={1.5} dot={false} name="RSI" />
-                        )}
-                        {!comparisonSymbol && visibility.macd && (
-                            <Line yAxisId="right" type="monotone" dataKey="normalizedMacd" stroke="#3b82f6" strokeWidth={1.5} dot={false} name="MACD" />
-                        )}
-                        {!comparisonSymbol && visibility.pmo && (
-                            <Line yAxisId="right" type="monotone" dataKey="normalizedPmo" stroke="#06b6d4" strokeWidth={1.5} dot={false} name="PMO" />
-                        )}
-                        {!comparisonSymbol && visibility.ppo && (
-                            <Line yAxisId="right" type="monotone" dataKey="normalizedPpo" stroke="#ec4899" strokeWidth={1.5} dot={false} name="PPO" />
-                        )}
-                        {!comparisonSymbol && visibility.roc && (
-                            <Line yAxisId="right" type="monotone" dataKey="normalizedRoc" stroke="#84cc16" strokeWidth={1.5} dot={false} name="ROC" />
-                        )}
-                        {!comparisonSymbol && visibility.williamsR && (
-                            <Line yAxisId="right" type="monotone" dataKey="normalizedWilliamsR" stroke="#f59e0b" strokeWidth={1.5} dot={false} name="Williams %R" />
-                        )}
-                        {!comparisonSymbol && visibility.stochastic && (
-                            <Line yAxisId="right" type="monotone" dataKey="normalizedStochastic" stroke="#3b82f6" strokeWidth={1.5} dot={false} name="Stochastic" strokeDasharray="5 5" />
-                        )}
-                        {!comparisonSymbol && visibility.obv && (
-                            <Line yAxisId="right" type="monotone" dataKey="normalizedObv" stroke="#22c55e" strokeWidth={1.5} dot={false} name="OBV" />
-                        )}
-
-                        {/* Signal Markers */}
-                        {!comparisonSymbol && visibility.signals && visibleSignals.map((signal, idx) => (
-                            <ReferenceLine
-                                key={`signal-${idx}`}
-                                x={signal.date}
-                                stroke="transparent"
-                                label={({ viewBox }) => (
-                                    <SignalMarker
-                                        cx={viewBox.x}
-                                        cy={viewBox.y - 20}
-                                        signal={signal}
-                                        isHovered={hoveredSignalIndex === signal.index}
-                                        isSelected={selectedSignal?.index === signal.index && selectedSignal?.indicator === signal.indicator}
-                                        onPositionUpdate={handlePositionUpdate}
-                                    />
-                                )}
-                            />
-                        ))}
-
-                        {/* Selected Signal Dots - Show exact position on chart lines */}
-                        {selectedSignal && !comparisonSymbol && (() => {
-                            const selectedData = chartData.find(d => d.date === selectedSignal.date);
-
-                            // Debug: log if we can't find the data
-                            if (!selectedData) {
-                                console.log('Selected signal date:', selectedSignal.date);
-                                console.log('Available dates:', chartData.slice(0, 3).map(d => d.date));
-                                return null;
-                            }
-
-                            // Determine indicator value and color based on signal type
-                            let indicatorValue: number | null = null;
-                            let indicatorColor = '#3b82f6'; // default blue
-                            let yAxisId: 'left' | 'right' = 'left';
-
-                            switch (selectedSignal.indicator) {
-                                case 'sma':
-                                    indicatorValue = selectedData.sma || null;
-                                    indicatorColor = '#f97316'; // orange
-                                    break;
-                                case 'wma':
-                                    indicatorValue = selectedData.wma || null;
-                                    indicatorColor = '#06b6d4'; // cyan
-                                    break;
-                                case 'ema':
-                                    indicatorValue = selectedData.ema || null;
-                                    indicatorColor = '#a855f7'; // purple
-                                    break;
-                                case 'bollinger':
-                                    // Use the specific band that was touched/broken
-                                    if (selectedSignal.reason.includes('lower')) {
-                                        indicatorValue = selectedData.bollingerBands?.lower || null;
-                                    } else if (selectedSignal.reason.includes('upper')) {
-                                        indicatorValue = selectedData.bollingerBands?.upper || null;
-                                    }
-                                    indicatorColor = '#ec4899'; // pink
-                                    break;
-                                case 'envelopes':
-                                    // Use the specific envelope that was touched/broken
-                                    if (selectedSignal.reason.includes('lower')) {
-                                        indicatorValue = selectedData.envelopes?.lower || null;
-                                    } else if (selectedSignal.reason.includes('upper')) {
-                                        indicatorValue = selectedData.envelopes?.upper || null;
-                                    }
-                                    indicatorColor = '#8b5cf6'; // purple
-                                    break;
-                                case 'rsi':
-                                    indicatorValue = selectedData.normalizedRsi || null;
-                                    indicatorColor = '#a855f7'; // purple
-                                    yAxisId = 'right';
-                                    break;
-                                case 'macd':
-                                    indicatorValue = selectedData.normalizedMacd || null;
-                                    indicatorColor = '#ef4444'; // red
-                                    yAxisId = 'right';
-                                    break;
-                                case 'pmo':
-                                    if (pmoMethod === 'A') {
-                                        // For Method A, show the SMA lines
-                                        indicatorValue = selectedData.pmo?.sma10 || null;
-                                        indicatorColor = '#3b82f6'; // blue for SMA10
-                                    } else {
-                                        indicatorValue = selectedData.normalizedPmo || null;
-                                        indicatorColor = '#06b6d4'; // cyan
-                                        yAxisId = 'right';
-                                    }
-                                    break;
-                                case 'ppo':
-                                    indicatorValue = selectedData.normalizedPpo || null;
-                                    indicatorColor = '#ec4899'; // pink
-                                    yAxisId = 'right';
-                                    break;
-                                case 'roc':
-                                    indicatorValue = selectedData.normalizedRoc || null;
-                                    indicatorColor = '#84cc16'; // lime
-                                    yAxisId = 'right';
-                                    break;
-                                case 'williamsR':
-                                    indicatorValue = selectedData.normalizedWilliamsR || null;
-                                    indicatorColor = '#f59e0b'; // amber
-                                    yAxisId = 'right';
-                                    break;
-                                case 'stochastic':
-                                    indicatorValue = selectedData.normalizedStochastic || null;
-                                    indicatorColor = '#3b82f6'; // blue
-                                    yAxisId = 'right';
-                                    break;
-                                case 'obv':
-                                    indicatorValue = selectedData.normalizedObv || null;
-                                    indicatorColor = '#22c55e'; // green
-                                    yAxisId = 'right';
-                                    break;
-                            }
-
+            <ResponsiveContainer width="100%" height="100%">
+                {/* Synced by x value (bar index), not list position: the marker series made positions disagree between panes */}
+                <ComposedChart data={chartData} syncId="mm-advanced" syncMethod="value" margin={{ top: 56, right: 4, left: 0, bottom: 0 }} aria-label={t.advanced.chartLabel} aria-describedby="advanced-chart-summary" {...dragHandlers}>
+                    {/* The grid must name the price axis: there is no default axis 0 here, so it drew nothing */}
+                    <CartesianGrid vertical={false} stroke={c('line')} yAxisId="price" />
+                    {xAxis(panes.length === 0)}
+                    <YAxis
+                        yAxisId="price"
+                        orientation="right"
+                        domain={priceScale.domain}
+                        ticks={priceScale.ticks}
+                        tick={axisTick}
+                        interval={0}
+                        axisLine={false}
+                        tickLine={false}
+                        width={AXIS_WIDTH}
+                        tickFormatter={v => (comparisonSymbol ? `${fmt.number(v, priceScale.digits)}%` : fmt.number(v, priceScale.digits))}
+                    />
+                    {/* Hidden while the view glides: it re-measures itself every render, which forced a layout each frame */}
+                    {!gliding && <Tooltip
+                        cursor={{ stroke: c('ink-3'), strokeDasharray: '3 3' }}
+                        content={({ active, payload }) => {
+                            if (!active || !payload?.length) return null;
+                            const d = payload.find(e => e.payload && 'date' in e.payload)?.payload as ChartItem | undefined;
+                            if (!d) return null;
+                            const rows: [string, string][] = comparisonSymbol
+                                ? [[t.advanced.tooltip.close, `${fmt.number(d.normalizedPrice ?? 0)}%`], ...(d.normalizedCompare != null ? [[comparisonSymbol, `${fmt.number(d.normalizedCompare)}%`] as [string, string]] : [])]
+                                : [
+                                    [t.advanced.tooltip.close, fmt.price(d.price, currency)],
+                                    [t.advanced.tooltip.high, fmt.price(d.high, currency)],
+                                    [t.advanced.tooltip.low, fmt.price(d.low, currency)],
+                                    [t.advanced.tooltip.volume, fmt.compact(d.volume)],
+                                    ...(['rsi', 'williamsR', 'roc', 'obv'] as const).filter(k => d[k] !== undefined && !isNaN(d[k] as number)).map(k => [k === 'williamsR' ? '%R' : k.toUpperCase(), k === 'obv' ? fmt.compact(d.obv!) : fmt.number(d[k] as number, 1)] as [string, string]),
+                                    ...(d.macd && !isNaN(d.macd.macdLine) ? [['MACD', fmt.number(d.macd.macdLine, 2)] as [string, string]] : []),
+                                    ...(d.stochastic && !isNaN(d.stochastic.k) ? [[t.advanced.chips.stochastic, fmt.number(d.stochastic.k, 1)] as [string, string]] : []),
+                                    ...(visibility.ppo && d.ppo && !isNaN(d.ppo.ppo) ? [['PPO', fmt.number(d.ppo.ppo, 2)] as [string, string]] : []),
+                                    ...(visibility.pmo && pmoMethod === 'B' && d.pmo && !isNaN(d.pmo.t1020) ? [['T10-20', fmt.number(d.pmo.t1020, 2)] as [string, string]] : []),
+                                ];
                             return (
-                                <>
-                                    {/* Vertical line to highlight signal position */}
-                                    <ReferenceLine
-                                        x={selectedData.date}
-                                        stroke="#fbbf24"
-                                        strokeWidth={2}
-                                        strokeDasharray="5 5"
-                                        opacity={0.6}
-                                    />
-
-                                    {/* Dot on price line - larger and more visible */}
-                                    <ReferenceDot
-                                        x={selectedData.date}
-                                        y={selectedData.price}
-                                        r={8}
-                                        fill="#3b82f6"
-                                        stroke="#ffffff"
-                                        strokeWidth={3}
-                                        yAxisId="left"
-                                        opacity={1}
-                                    />
-
-                                    {/* Dot on indicator line (if applicable) - larger and more visible */}
-                                    {indicatorValue !== null && !isNaN(indicatorValue) && (
-                                        <ReferenceDot
-                                            x={selectedData.date}
-                                            y={indicatorValue}
-                                            r={8}
-                                            fill={indicatorColor}
-                                            stroke="#ffffff"
-                                            strokeWidth={3}
-                                            yAxisId={yAxisId}
-                                            opacity={1}
-                                        />
-                                    )}
-                                </>
+                                <div className="chart-tooltip min-w-[200px] text-sm">
+                                    <div className="mb-1 text-xs font-semibold text-ink-3">{fmt.date(d.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</div>
+                                    {rows.map(([k, v]) => (
+                                        <div key={k} className="flex justify-between gap-4"><span className="text-ink-2">{k}</span><span className="font-semibold text-ink">{v}</span></div>
+                                    ))}
+                                    {/* Same rule as the markers: hidden in comparison mode or when signals are off */}
+                                    {!comparisonSymbol && visibility.signals && buys.some(m => m.x === d.idx) && <div className="mt-1 font-semibold text-up">▲ {t.overview.signalUp}</div>}
+                                    {!comparisonSymbol && visibility.signals && sells.some(m => m.x === d.idx) && <div className="mt-1 font-semibold text-down">▼ {t.overview.signalDown}</div>}
+                                </div>
                             );
-                        })()}
-                    </ComposedChart>
-                </ResponsiveContainer>
-            </div>
-        </div >
+                        }}
+                    />}
+
+                    {!comparisonSymbol && (
+                        <>
+                            {visibility.bollinger && (
+                                <>
+                                    <Line yAxisId="price" type="monotone" dataKey={GET.bbUpper} {...style('bollinger')} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                                    <Line yAxisId="price" type="monotone" dataKey={GET.bbLower} {...style('bollinger')} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                                </>
+                            )}
+                            {visibility.envelopes && (
+                                <>
+                                    <Line yAxisId="price" type="monotone" dataKey={GET.envUpper} {...style('envelopes')} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                                    <Line yAxisId="price" type="monotone" dataKey={GET.envLower} {...style('envelopes')} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                                </>
+                            )}
+                            {visibility.sma && <Line yAxisId="price" type="monotone" dataKey="sma" {...style('sma')} strokeWidth={2} dot={false} isAnimationActive={false} />}
+                            {visibility.wma && <Line yAxisId="price" type="monotone" dataKey="wma" {...style('wma')} strokeWidth={2} dot={false} isAnimationActive={false} />}
+                            {visibility.ema && <Line yAxisId="price" type="monotone" dataKey="ema" {...style('ema')} strokeWidth={2} dot={false} isAnimationActive={false} />}
+                            {visibility.pmo && pmoMethod === 'A' && (
+                                <>
+                                    <Line yAxisId="price" type="monotone" dataKey={GET.sma10} name="SMA10" stroke={c('volume')} strokeWidth={2} dot={false} isAnimationActive={false} />
+                                    <Line yAxisId="price" type="monotone" dataKey={GET.sma20} name="SMA20" stroke={c('volume')} strokeDasharray="6 4" strokeWidth={2} dot={false} isAnimationActive={false} />
+                                </>
+                            )}
+                        </>
+                    )}
+
+                    {comparisonSymbol ? (
+                        <>
+                            <Area yAxisId="price" type="monotone" dataKey="normalizedPrice" stroke={c('ink')} strokeWidth={2} fill={c('ink')} fillOpacity={0.06} isAnimationActive={false} />
+                            <Line yAxisId="price" type="monotone" dataKey="normalizedCompare" name={comparisonSymbol} stroke={c('compare')} strokeWidth={2} dot={false} isAnimationActive={false} />
+                        </>
+                    ) : chartMode === 'candlestick' ? (
+                        <>
+                            <Candles points={candles} x0={zoom.start} x1={zoom.end} y0={priceScale.domain[0]} y1={priceScale.domain[1]} up={c('up')} down={c('down')} surface={c('surface')} />
+                            {/* Invisible: gives the tooltip and hover line a series to follow, since the candles are drawn by hand */}
+                            <Line yAxisId="price" dataKey="price" stroke="transparent" dot={false} activeDot={false} isAnimationActive={false} />
+                        </>
+                    ) : (
+                        <Area yAxisId="price" type="monotone" dataKey="price" stroke={c('ink')} strokeWidth={2} fill={c('ink')} fillOpacity={0.06} isAnimationActive={false} />
+                    )}
+
+                    {!comparisonSymbol && visibility.signals && (
+                        <>
+                            <Markers points={buys} x0={zoom.start} x1={zoom.end} y0={priceScale.domain[0]} y1={priceScale.domain[1]} up fill={c('up')} stroke={c('surface')} big={hoveredRow} />
+                            <Markers points={sells} x0={zoom.start} x1={zoom.end} y0={priceScale.domain[0]} y1={priceScale.domain[1]} up={false} fill={c('down')} stroke={c('surface')} big={hoveredRow} />
+                        </>
+                    )}
+
+                    {selectedRow && !comparisonSymbol && (
+                        <>
+                            <ReferenceLine yAxisId="price" x={selectedRow.idx} stroke={c('accent-ink')} strokeWidth={2} strokeDasharray="5 5" />
+                            <ReferenceDot yAxisId="price" x={selectedRow.idx} y={selectedRow.price} r={6} fill={c('accent-ink')} stroke={c('surface')} strokeWidth={2.5} />
+                        </>
+                    )}
+                    {drag && <ReferenceArea yAxisId="price" x1={drag.from} x2={drag.to} fill={c('ink')} fillOpacity={0.08} stroke={c('ink-3')} strokeOpacity={0.4} />}
+                </ComposedChart>
+            </ResponsiveContainer>
+        </div>
+
+            {panes.map((p, i) => {
+                const scale = paneScale(p);
+                const last = i === panes.length - 1;
+                return (
+                    <section key={p.key} aria-label={p.title} className="mt-1 border-t border-line pt-1.5">
+                        <p className="px-1 text-xs font-semibold text-ink-2">{p.title}</p>
+                        {/* Fixed heights: percentage heights inside flexible parents let charts collapse */}
+                        <div className={last ? 'h-[126px] sm:h-[146px]' : 'h-[96px] sm:h-[116px]'}>
+                            <ResponsiveContainer width="100%" height="100%">
+                                <ComposedChart data={chartData} syncId="mm-advanced" syncMethod="value" margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
+                                    <CartesianGrid vertical={false} stroke={c('line')} />
+                                    {xAxis(last)}
+                                    <YAxis orientation="right" domain={scale.domain} ticks={scale.ticks} tick={axisTick} interval={0} axisLine={false} tickLine={false} width={AXIS_WIDTH} tickFormatter={v => (p.compact ? fmt.compact(v) : fmt.number(v, scale.digits))} />
+                                    {/* The price chart's tooltip lists every value; here only the hover line follows along */}
+                                    {!gliding && <Tooltip content={() => null} cursor={{ stroke: c('ink-3'), strokeDasharray: '3 3' }} />}
+                                    {p.levels.map(y => <ReferenceLine key={y} y={y} stroke={c('ink-3')} strokeDasharray="4 4" />)}
+                                    {p.histogram && <Histogram points={p.histogram} x0={zoom.start} x1={zoom.end} y0={scale.domain[0]} y1={scale.domain[1]} fill={c(SERIES_STYLE[p.key].color, 0.25)} />}
+                                    {p.lines.slice(1).map((get, j) => <Line key={j} type="monotone" dataKey={get} stroke={c('ink-3')} strokeWidth={1.5} dot={false} isAnimationActive={false} />)}
+                                    {/* Solid: the chips' dashes only tell lines apart on the shared price chart; here the pane's title names the line */}
+                                    <Line type="monotone" dataKey={p.lines[0]} stroke={c(SERIES_STYLE[p.key].color)} strokeWidth={2} dot={false} isAnimationActive={false} />
+                                </ComposedChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </section>
+                );
+            })}
+        </div>
     );
-}
+};

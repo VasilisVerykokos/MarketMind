@@ -1,367 +1,287 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /* ========================================
-   MIDNIGHT SLATE THEME - CSS VARIABLES
+   TOKENS
+   Channels ("R G B") so Tailwind opacity modifiers work: see tailwind.config.js.
+   Light is the default; dark follows the device setting.
    ======================================== */
 :root {
-  /* Core Palette */
-  --color-background: #0f172a;
-  --color-surface: #1e293b;
-  --color-surface-hover: #334155;
-  --color-border: rgba(255, 255, 255, 0.08);
+  --bg: 230 239 240;
+  --surface: 255 255 255;
+  --surface-2: 232 240 241;
+  --line: 215 227 230;
+  /* The edge of anything you type in or pick from: 3:1 on every ground */
+  --field: 112 138 146;
+  --ink: 16 41 47;
+  --ink-2: 48 78 86;
+  --ink-3: 74 101 109;
+  /* Petrol: fills. accent-ink is the shade that is read */
+  --accent: 11 74 87;
+  --accent-ink: 11 95 111;
+  --on-accent: 255 255 255;
+  /* The menu: rail, phone bars and the Learn door */
+  --menu: 11 74 87;
+  --menu-2: 15 98 114;
+  --menu-ink: 214 232 235;
+  --menu-on: 255 255 255;
+  --menu-on-ink: 11 74 87;
+  /* A reading's usual range, and amber for "outside it" and for numbered pins only */
+  --band: 143 195 203;
+  --flag: 217 122 0;
+  --flag-ink: 146 74 0;
+  --on-flag: 16 41 47;
+  /* Dark enough to stay ≥ 4.5:1 as small text on every ground */
+  --up: 8 107 65;
+  --down: 179 32 44;
+  --neutral: 74 101 109;
+  /* Indicator families: one hue each, never amber, green or red */
+  --trend: 21 134 154;
+  --momentum: 122 78 190;
+  --volatility: 47 98 196;
+  --volume: 128 88 62;
+  --compare: 194 50 127;
 
-  /* Accent Colors */
-  --color-primary: #3b82f6;
-  --color-success: #10b981;
-  --color-danger: #ef4444;
-  --color-warning: #f59e0b;
+  --shadow-card: 0 1px 2px rgb(16 41 47 / 0.07);
+  --shadow-pop: 0 14px 34px rgb(16 41 47 / 0.18), 0 2px 6px rgb(16 41 47 / 0.08);
+  color-scheme: light;
+}
 
-  /* Text Colors */
-  --color-text: #f8fafc;
-  --color-text-dim: #94a3b8;
-  --color-text-muted: #64748b;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: 9 24 28;
+    --surface: 17 38 44;
+    --surface-2: 30 55 62;
+    --line: 42 68 76;
+    --field: 104 132 140;
+    --ink: 232 242 244;
+    --ink-2: 190 211 216;
+    --ink-3: 150 177 184;
+    --accent: 20 112 130;
+    --accent-ink: 124 206 219;
+    --on-accent: 255 255 255;
+    --menu: 7 49 58;
+    --menu-2: 14 80 94;
+    --menu-ink: 200 222 226;
+    --menu-on: 214 232 235;
+    --menu-on-ink: 7 49 58;
+    --band: 58 116 128;
+    --flag: 240 160 48;
+    --flag-ink: 245 178 84;
+    --on-flag: 16 41 47;
+    --up: 84 206 146;
+    --down: 255 134 134;
+    --neutral: 150 177 184;
+    --trend: 70 190 210;
+    --momentum: 184 146 245;
+    --volatility: 122 166 255;
+    --volume: 214 168 136;
+    --compare: 242 124 184;
 
-  /* Chart Colors */
-  --color-chart-green: #22c55e;
-  --color-chart-red: #ef4444;
-  --color-chart-blue: #3b82f6;
-  --color-chart-purple: #a855f7;
-  --color-chart-orange: #f97316;
-
-  /* Glassmorphism */
-  --glass-bg: rgba(30, 41, 59, 0.7);
-  --glass-blur: 12px;
-  --glass-border: rgba(255, 255, 255, 0.1);
-
-  color-scheme: dark;
+    --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.04);
+    --shadow-pop: 0 16px 40px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.08);
+    color-scheme: dark;
+  }
 }
 
 /* ========================================
-   BASE STYLES
+   BASE
    ======================================== */
-
+html {
+  -webkit-text-size-adjust: 100%;
+}
 
 body {
-  background: radial-gradient(ellipse at 50% 0%, #1e293b 0%, #0f172a 50%);
-  color: var(--color-text);
-  font-family: 'Inter', system-ui, sans-serif;
-  overflow: hidden;
+  background: rgb(var(--bg));
+  color: rgb(var(--ink));
+  font-family: 'Source Sans 3', system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  min-height: 100vh;
+  -webkit-tap-highlight-color: transparent;
+  accent-color: rgb(var(--accent));
+  caret-color: rgb(var(--accent-ink));
 }
 
-/* ========================================
-   TYPOGRAPHY UTILITIES
-   ======================================== */
-.font-mono {
-  font-family: 'JetBrains Mono', monospace;
+::selection {
+  background: rgb(var(--band) / 0.5);
+  color: inherit;
 }
 
-.text-price {
-  font-family: 'JetBrains Mono', monospace;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+/* Keyboard focus: one visible ring everywhere */
+:focus-visible {
+  outline: 2px solid rgb(var(--accent-ink));
+  outline-offset: 2px;
 }
 
-/* ========================================
-   GLASSMORPHISM COMPONENTS
-   ======================================== */
-.glass {
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  border: 1px solid var(--glass-border);
+/* The ring in petrol disappears on the petrol menu */
+.on-menu :focus-visible {
+  outline-color: #fff;
 }
 
-.glass-card {
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  border: 1px solid var(--glass-border);
-  border-radius: 16px;
-  box-shadow:
-    0 4px 6px -1px rgba(0, 0, 0, 0.2),
-    0 2px 4px -2px rgba(0, 0, 0, 0.1),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+a {
+  text-underline-offset: 4px;
 }
 
-.glass-header {
-  background: rgba(15, 23, 42, 0.8);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid var(--glass-border);
+/* Avoid single-word last lines in body copy, balanced lines in headings */
+p,
+dd,
+li {
+  text-wrap: pretty;
 }
 
-/* ========================================
-   ANIMATION KEYFRAMES
-   ======================================== */
-@keyframes float {
-
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(-8px);
-  }
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 
-@keyframes pulse-glow {
-
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4);
-    transform: scale(1);
-  }
-
-  50% {
-    box-shadow: 0 0 20px 8px rgba(59, 130, 246, 0.2);
-    transform: scale(1.05);
-  }
+/* Scrollbars in the palette */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--ink-3) / 0.45) transparent;
 }
 
-@keyframes signal-pulse {
-  0% {
-    transform: scale(1);
-    opacity: 1;
-  }
-
-  100% {
-    transform: scale(2);
-    opacity: 0;
-  }
-}
-
-@keyframes draw-line {
-  from {
-    stroke-dashoffset: 1000;
-  }
-
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes fade-in-up {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-/* ========================================
-   ANIMATION UTILITIES
-   ======================================== */
-.animate-float {
-  animation: float 3s ease-in-out infinite;
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 2s ease-in-out infinite;
-}
-
-.animate-signal-pulse {
-  animation: signal-pulse 1.5s ease-out infinite;
-}
-
-.animate-fade-in-up {
-  animation: fade-in-up 0.4s ease-out forwards;
-}
-
-.animate-shimmer {
-  background: linear-gradient(90deg,
-      transparent 0%,
-      rgba(255, 255, 255, 0.08) 50%,
-      transparent 100%);
-  background-size: 200% 100%;
-  animation: shimmer 2s infinite;
-}
-
-/* ========================================
-   SCROLLBAR STYLING
-   ======================================== */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-surface-hover);
-  border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #475569;
-}
-
-/* ========================================
-   CHART COMPONENTS
-   ======================================== */
-.chart-container {
-  position: relative;
-  width: 100%;
-  height: 100%;
-}
-
-.chart-crosshair {
-  position: absolute;
-  pointer-events: none;
-  z-index: 10;
-}
-
-.crosshair-line {
-  position: absolute;
-  background: rgba(148, 163, 184, 0.3);
-}
-
-.crosshair-line-x {
-  width: 100%;
-  height: 1px;
-}
-
-.crosshair-line-y {
-  width: 1px;
-  height: 100%;
+  background: rgb(var(--ink-3) / 0.4);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
 /* ========================================
-   SIGNAL MARKERS
-   ======================================== */
-.signal-marker {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.signal-marker::before {
-  content: '';
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  animation: signal-pulse 2s ease-out infinite;
-}
-
-.signal-marker-buy::before {
-  background: var(--color-success);
-}
-
-.signal-marker-sell::before {
-  background: var(--color-danger);
-}
-
-/* ========================================
-   UPLOAD ZONE
-   ======================================== */
-.upload-zone {
-  border: 2px dashed var(--color-border);
-  border-radius: 16px;
-  transition: all 0.3s ease;
-}
-
-.upload-zone:hover {
-  border-color: var(--color-primary);
-  background: rgba(59, 130, 246, 0.05);
-}
-
-.upload-zone.drag-over {
-  border-color: var(--color-primary);
-  background: rgba(59, 130, 246, 0.1);
-  transform: scale(1.02);
-}
-
-/* ========================================
-   TOOLTIP STYLES
+   SHARED SURFACES (used by the Advanced tab components)
    ======================================== */
 .chart-tooltip {
-  background: rgba(15, 23, 42, 0.95);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--glass-border);
+  background: rgb(var(--surface));
+  color: rgb(var(--ink));
   border-radius: 8px;
   padding: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-pop);
 }
 
-/* ========================================
-   LEGEND STYLES
-   ======================================== */
-.chart-legend {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 20;
-}
-
-.legend-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.legend-item:hover {
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.legend-item.disabled {
-  opacity: 0.4;
-}
-
-.legend-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-
-/* ========================================
-   CARD STYLES
-   ======================================== */
 .signal-card {
-  background: rgba(30, 41, 59, 0.5);
-  border: 1px solid var(--glass-border);
-  border-radius: 12px;
-  padding: 14px;
-  transition: all 0.2s ease;
+  display: block;
+  padding: 12px 16px;
+  transition: background-color 0.15s ease;
 }
 
 .signal-card:hover {
-  background: rgba(30, 41, 59, 0.8);
-  border-color: var(--color-primary);
-  transform: translateX(-4px);
+  background: rgb(var(--surface-2));
 }
 
-.signal-card-buy {
-  border-left: 3px solid var(--color-success);
+.upload-zone {
+  border: 1px dashed rgb(var(--ink-3) / 0.55);
+  border-radius: 10px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
-.signal-card-sell {
-  border-left: 3px solid var(--color-danger);
+.upload-zone:hover,
+.upload-zone.drag-over {
+  border-color: rgb(var(--accent));
+  background: rgb(var(--accent) / 0.04);
+}
+
+/* A finance word with a meaning one tap away, and the browser popover that holds it (UI/Term.tsx) */
+.term {
+  padding-block: 1.5px;
+  text-decoration: underline dotted rgb(var(--accent-ink));
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+.term:hover,
+.term[aria-expanded='true'] {
+  color: rgb(var(--accent-ink));
+}
+
+.term-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  max-width: min(340px, calc(100vw - 24px));
+  padding: 14px 16px;
+  border: 1px solid rgb(var(--line));
+  border-radius: 10px;
+  background: rgb(var(--surface));
+  color: rgb(var(--ink));
+  text-align: left;
+  white-space: normal;
+  box-shadow: var(--shadow-pop);
+}
+
+/* The lessons' sliders: a thick track and a thumb big enough for a finger */
+.slider {
+  appearance: none;
+  background: transparent;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: rgb(var(--band));
+}
+
+.slider::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: rgb(var(--band));
+}
+
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -9px;
+  border: 3px solid rgb(var(--surface));
+  border-radius: 8px;
+  background: rgb(var(--accent-ink));
+  box-shadow: 0 1px 4px rgb(16 41 47 / 0.4);
+}
+
+.slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 3px solid rgb(var(--surface));
+  border-radius: 8px;
+  background: rgb(var(--accent-ink));
+  box-shadow: 0 1px 4px rgb(16 41 47 / 0.4);
+}
+
+/* The one authored moment: each marker settles from the middle of its usual range to today's place */
+.usual-marker {
+  animation: settle 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: left 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes settle {
+  from {
+    left: 50%;
+  }
+}
+
+/* ========================================
+   MOTION
+   Reduced motion: framer-motion follows MotionConfig in App; these cover the CSS animations
+   ======================================== */
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin,
+  .usual-marker {
+    animation: none;
+    transition: none;
+  }
+
+  .upload-zone,
+  .signal-card {
+    transition: none;
+  }
 }

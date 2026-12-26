@@ -1,6 +1,7 @@
-import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowUpCircle, ArrowDownCircle, Clock, DollarSign } from 'lucide-react';
+import { useState } from 'react';
+import { motion } from 'framer-motion';
 import type { SignalEvent } from '../../types';
+import { useI18n } from '../../i18n';
 
 interface SignalPanelProps {
     signals: SignalEvent[];
@@ -8,127 +9,107 @@ interface SignalPanelProps {
     onHoverSignal: (index: number | null) => void;
     selectedSignal: SignalEvent | null;
     onSelectSignal: (signal: SignalEvent) => void;
+    currency?: string | null;
 }
 
-const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-        opacity: 1,
-        transition: {
-            duration: 0.2
-        }
-    }
-};
-
-const cardVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-        opacity: 1,
-        transition: { duration: 0.15 }
-    }
-};
+// Below lg the feed sits under a tall chart, so it opens short instead of becoming a scroll trap
+const PHONE_COUNT = 5;
 
 export const SignalPanel: React.FC<SignalPanelProps> = ({
     signals,
     hoveredSignalIndex,
     onHoverSignal,
     selectedSignal,
-    onSelectSignal
+    onSelectSignal,
+    currency = null,
 }) => {
-    // Show ALL signals (reversed to show newest first)
+    const { t, fmt, reason } = useI18n();
+    const [showAll, setShowAll] = useState(false);
+    // Newest first
     const recentSignals = [...signals].reverse();
+    const extra = recentSignals.length - PHONE_COUNT;
 
     return (
-        <aside className="h-full flex flex-col gap-4 w-[320px]">
-            {/* Feed Content */}
-            <motion.div
-                className="glass-card flex-1 flex flex-col overflow-hidden"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.1 }}
-            >
-                <div className="p-4 border-b border-slate-700/50 flex justify-between items-center">
-                    <div>
-                        <h4 className="text-sm font-semibold text-slate-300">
-                            Signal Feed
-                        </h4>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                            Click to view details • Hover to highlight
-                        </p>
-                    </div>
+        <aside className="flex flex-col overflow-hidden rounded-card bg-surface shadow-card lg:h-full" aria-labelledby="signal-feed-title">
+            {/* The feed can hold 100+ buttons; keyboard users jump past it */}
+            {recentSignals.length > 0 && (
+                <button
+                    type="button"
+                    onClick={() => document.getElementById('signal-feed-end')?.focus()}
+                    className="sr-only px-4 py-2 text-left text-sm font-semibold text-accent-ink focus:not-sr-only"
+                >
+                    {t.advanced.skipFeed}
+                </button>
+            )}
+            <div className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3.5">
+                <div>
+                    <h2 id="signal-feed-title" className="text-sm font-bold text-ink">{t.advanced.feedTitle}</h2>
+                    <p className="mt-0.5 text-xs text-ink-3">{t.advanced.feedHint}</p>
                 </div>
+                <span className="shrink-0 text-xs font-semibold text-ink-2" aria-live="polite">{t.advanced.feedCount(signals.length)}</span>
+            </div>
 
-                <div className="flex-1 overflow-y-auto p-3 space-y-2">
-                    <AnimatePresence>
-                        {recentSignals.length > 0 ? (
-                            <motion.div
-                                variants={containerVariants}
-                                initial="hidden"
-                                animate="visible"
-                                className="space-y-2"
-                            >
-                                {recentSignals.map((signal) => {
-                                    const isBuy = signal.type === 'Buy';
-                                    const isHovered = hoveredSignalIndex === signal.index;
-
-                                    return (
-                                        <motion.div
-                                            key={`${signal.index}-${signal.type}-${signal.indicator}`}
-                                            variants={cardVariants}
-                                            className={`signal-card ${isBuy ? 'signal-card-buy' : 'signal-card-sell'} ${isHovered ? 'ring-2 ring-blue-500/50' : ''
-                                                } ${selectedSignal?.index === signal.index && selectedSignal?.indicator === signal.indicator ? 'ring-2 ring-amber-500' : ''}`}
-                                            onMouseEnter={() => onHoverSignal(signal.index)}
-                                            onMouseLeave={() => onHoverSignal(null)}
-                                            onClick={() => onSelectSignal(signal)}
-                                            whileHover={{ scale: 1.01 }}
-                                            whileTap={{ scale: 0.98 }}
-                                            style={{ cursor: 'pointer' }}
-                                        >
-                                            <div className="flex items-start justify-between mb-2">
-                                                <div className="flex items-center gap-2">
-                                                    {isBuy ? (
-                                                        <div className="w-6 h-6 rounded bg-emerald-500/20 flex items-center justify-center">
-                                                            <ArrowUpCircle size={14} className="text-emerald-400" />
-                                                        </div>
-                                                    ) : (
-                                                        <div className="w-6 h-6 rounded bg-red-500/20 flex items-center justify-center">
-                                                            <ArrowDownCircle size={14} className="text-red-400" />
-                                                        </div>
-                                                    )}
-                                                    <span className={`text-sm font-bold ${isBuy ? 'text-emerald-400' : 'text-red-400'}`}>
-                                                        {signal.type.toUpperCase()}
-                                                    </span>
-                                                </div>
-                                                <span className="text-xs text-slate-500 font-mono flex items-center gap-1">
-                                                    <Clock size={10} />
-                                                    {new Date(signal.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                                                </span>
-                                            </div>
-
-                                            <div className="flex items-center justify-between">
-                                                <div className="flex items-center gap-1 text-sm">
-                                                    <DollarSign size={12} className="text-slate-500" />
-                                                    <span className="font-mono text-white font-semibold">
-                                                        {signal.price.toFixed(2)}
-                                                    </span>
-                                                </div>
-                                                <div className={`text-xs px-2 py-0.5 rounded ${isBuy
-                                                    ? 'bg-emerald-500/10 text-emerald-400'
-                                                    : 'bg-red-500/10 text-red-400'
-                                                    }`}>
-                                                    {signal.reason}
-                                                </div>
-                                            </div>
-                                        </motion.div>
-                                    );
-                                })}
-                            </motion.div>
-                        ) : (
-                            <div className="text-center py-8 text-slate-500 text-sm">No signals detected for current index</div>
-                        )}
-                    </AnimatePresence>
-                </div>
-            </motion.div>
+            <div className="flex-1 lg:overflow-y-auto">
+                {recentSignals.length > 0 ? (
+                    <ul className="divide-y divide-line">
+                        {recentSignals.map((signal, i) => {
+                            const isBuy = signal.type === 'Buy';
+                            const isSelected = selectedSignal?.index === signal.index && selectedSignal?.indicator === signal.indicator;
+                            // With the year: "All" spans years, and "Mar 4" alone doesn't say which
+                            const date = fmt.date(signal.date);
+                            const label = isBuy ? t.advanced.buy : t.advanced.sell;
+                            const text = reason(signal.reason);
+                            return (
+                                // Each row animates itself: inheriting variants from the list left later rows at opacity 0
+                                <motion.li
+                                    key={`${signal.index}-${signal.type}-${signal.indicator}-${signal.reason}`}
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    transition={{ duration: 0.15 }}
+                                    className={i >= PHONE_COUNT && !showAll ? 'max-lg:hidden' : undefined}
+                                >
+                                    <button
+                                        type="button"
+                                        aria-pressed={isSelected}
+                                        aria-label={t.advanced.signalLabel(label, date, fmt.price(signal.price, currency), text)}
+                                        className={`signal-card w-full text-left ${hoveredSignalIndex === signal.index ? 'bg-surface-2' : ''} ${isSelected ? 'bg-surface-2 ring-2 ring-inset ring-accent-ink' : ''}`}
+                                        onMouseEnter={() => onHoverSignal(signal.index)}
+                                        onMouseLeave={() => onHoverSignal(null)}
+                                        onFocus={() => onHoverSignal(signal.index)}
+                                        onBlur={() => onHoverSignal(null)}
+                                        onClick={() => onSelectSignal(signal)}
+                                    >
+                                        <span className="flex items-center justify-between gap-2">
+                                            <span className={`text-sm font-bold ${isBuy ? 'text-up' : 'text-down'}`}>
+                                                <span aria-hidden="true">{isBuy ? '▲' : '▼'} </span>{label}
+                                            </span>
+                                            <span className="text-xs font-semibold text-ink-3">{date}</span>
+                                        </span>
+                                        <span className="mt-1 flex items-baseline justify-between gap-3">
+                                            <span className="text-sm text-ink-2">{text}</span>
+                                            <span className="shrink-0 text-sm font-bold text-ink">{fmt.price(signal.price, currency)}</span>
+                                        </span>
+                                    </button>
+                                </motion.li>
+                            );
+                        })}
+                    </ul>
+                ) : null}
+                {extra > 0 && (
+                    <button
+                        type="button"
+                        onClick={() => setShowAll(s => !s)}
+                        aria-expanded={showAll}
+                        className="h-11 w-full border-t border-line text-sm font-semibold text-ink transition-colors hover:bg-line lg:hidden"
+                    >
+                        {showAll ? t.advanced.feedShowLatest(PHONE_COUNT) : t.advanced.feedShowAll(recentSignals.length)}
+                    </button>
+                )}
+                {recentSignals.length === 0 && (
+                    <p className="px-4 py-8 text-center text-sm text-ink-3">{t.advanced.feedEmpty}</p>
+                )}
+            </div>
+            <p id="signal-feed-end" tabIndex={-1} className="sr-only">{t.advanced.feedEnd}</p>
         </aside>
     );
 };

@@ -1,841 +1,642 @@
-import { useState, useMemo, useRef, useCallback, useEffect, useDeferredValue } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Header } from './components/Layout/Header';
+import { useState, useMemo, useRef, useCallback, useEffect, useDeferredValue, lazy } from 'react';
+import { MotionConfig } from 'framer-motion';
+import { AlertTriangle, X } from 'lucide-react';
+import { SideMenu, PhoneHeader, BottomBar } from './components/Layout/Menu';
+import { TABS, type TabKey } from './components/Layout/tabs';
 import { EmptyState } from './components/UI/EmptyState';
-import { ChartSection } from './components/Dashboard/ChartSection';
-import { SignalPanel } from './components/Dashboard/SignalPanel';
-import { StatisticsPanel } from './components/Dashboard/StatisticsPanel';
+import { LazyPage } from './components/UI/LazyPage';
+import { StockSearch } from './components/UI/StockSearch';
 import { WatchlistSidebar } from './components/Dashboard/WatchlistSidebar';
-import { PMOPane } from './components/Dashboard/PMOPane';
-import { OscillatorPane } from './components/Dashboard/OscillatorPane';
-import { DateRangeSelector } from './components/UI/DateRangeSelector';
-import { ChartModeToggle } from './components/UI/ChartModeToggle';
 import { ApiKeyModal } from './components/UI/ApiKeyModal';
 import { CompareModal } from './components/UI/CompareModal';
-import { ChartLegend } from './components/UI/ChartLegend';
-import { GitCompare } from 'lucide-react';
+import { OverviewTab, type StockIdentity } from './components/Overview/OverviewTab';
+import { SignalsTab } from './components/Signals/SignalsTab';
+import { AdvancedTab } from './components/Advanced/AdvancedTab';
+import { ToolMenu } from './components/Advanced/ToolMenu';
+import { TOOLS, TOOL_SCREENS, type ToolKey } from './components/Advanced/tools';
+import { LearnHint } from './components/Learn/LearnHint';
+import { OpenLesson } from './learn/openLesson';
+import { restartIfDone } from './learn/progress';
 import { parseCSV } from './utils/csvParser';
-import {
-  calculateRSI, calculateMACD, calculateSMA, calculateEMA, calculateWMA,
-  calculateROC, calculatePMO, calculatePPO, calculateBollingerBands,
-  calculateEnvelopes, calculateWilliamsR, calculateStochastic, calculateOBV
-} from './utils/indicators';
-import { detectCrossAbove, detectCrossBelow, calculateSlope, detectSlopeCross } from './utils/signalDetection';
-import { getTimeSeries, convertToStockData, getApiKey, setApiKey } from './services/twelveDataApi';
-import type { StockData, IndicatorData, SignalEvent, ChartVisibility } from './types';
+import { analyze } from './utils/analysis';
+import { CORE, readAt, trackRecord, type CoreKey, type TrackRecord } from './utils/read';
+import { DEFAULT_MARKER_LIMIT, MAX_MARKER_LIMIT } from './utils/chartScale';
+import { sliceByRange, rangeAvailable, RANGE_KEYS, type RangeKey } from './utils/dateRange';
+import { getTimeSeries, convertToStockData, getApiKey, setApiKey, ApiError, listingKey, parseListing } from './services/twelveDataApi';
+import { useI18n } from './i18n';
+import type { Dict } from './i18n/en';
+import type { StockData, SignalEvent, ChartVisibility } from './types';
+
+const LearnTab = lazy(() => import('./components/Learn/LearnTab'));
+/** The course's first lesson, for the start screen's door and the menu's card. */
+const FIRST_LESSON = 'what-is-a-stock';
+
+// Errors are kept as message builders so they re-render in the current language
+type ErrorMessage = (t: Dict) => string;
+const apiReason = (t: Dict, err: unknown) => (err instanceof ApiError ? t.errors.api[err.kind] : t.errors.api.other);
+
+const API_KEY_STORAGE = 'twelveDataApiKey';
+const SAMPLE_FILE = 'sample-stock.csv';
+// An imported file can't be re-read after a reload, so its text is kept for this tab only (sessionStorage)
+const IMPORT_STORAGE = 'mm-imported-file';
+const MARKER_STORAGE = 'mm-marker-limit';
+
+interface Source {
+  data: StockData[];
+  name: string | null;
+  symbol: string | null;
+  /** Exchange the listing was picked on (null for imported files and older watchlist entries). */
+  mic: string | null;
+  currency: string | null;
+  fileName: string | null;
+  /** The bundled made-up prices, labelled as such everywhere. */
+  isSample: boolean;
+}
+const EMPTY_SOURCE: Source = { data: [], name: null, symbol: null, mic: null, currency: null, fileName: null, isSample: false };
+
+// Advanced's chips; volume has no chip and stays on
+const CHIPS = ['sma', 'wma', 'ema', 'bollinger', 'envelopes', 'rsi', 'macd', 'pmo', 'ppo', 'roc', 'williamsR', 'stochastic', 'obv', 'signals'] as const;
+const DEFAULT_VISIBILITY: ChartVisibility = {
+  sma: false, wma: false, ema: false, bollinger: false, envelopes: false,
+  rsi: false, macd: false, pmo: false, ppo: false, roc: false, williamsR: false, stochastic: false, obv: false,
+  volume: true, signals: true,
+};
+const chipsParam = (v: ChartVisibility) => CHIPS.filter(k => v[k]).join('.');
+const DEFAULT_CHIPS = chipsParam(DEFAULT_VISIBILITY);
+
+// Source (symbol, sample or imported file), tab, lesson, Advanced tool, range, indicator and Advanced chips live in the address bar, so a reload or a shared link returns to the same view.
+// Everything is validated: the address is user-editable.
+const readUrl = () => {
+  const q = new URLSearchParams(window.location.search);
+  const symbol = q.get('symbol');
+  const on = q.get('on');
+  return {
+    // Unknown names are ignored; an empty list means every chip off
+    visibility: on === null ? DEFAULT_VISIBILITY
+      : { ...DEFAULT_VISIBILITY, ...Object.fromEntries(CHIPS.map(k => [k, on.split('.').includes(k)])) },
+    tab: TABS.find(k => k === q.get('tab')) ?? 'overview',
+    tool: TOOLS.find(k => k === q.get('tool')) ?? 'chart',
+    lesson: /^[a-z0-9-]{1,40}$/.test(q.get('lesson') ?? '') ? q.get('lesson') : null,
+    range: RANGE_KEYS.find(k => k === q.get('range')) ?? null,
+    indicator: CORE.find(c => c.key === q.get('ind'))?.key ?? 'sma',
+    symbol: symbol && /^[\w.\-/^]{1,24}(:\w{1,8})?$/.test(symbol) ? symbol : null,
+    sample: q.get('sample') === '1',
+    file: q.get('file') === '1',
+  };
+};
+const initialUrl = readUrl();
+/** The screen an address opens: moving to another one adds a history entry. */
+const placeOf = (u: { tab: TabKey; tool: ToolKey; lesson: string | null }) =>
+  u.tab === 'advanced' ? `advanced/${u.tool}` : u.tab === 'learn' ? `learn/${u.lesson ?? ''}` : u.tab;
 
 function App() {
-  // Data State
-  const [rawData, setRawData] = useState<StockData[]>([]);
+  const { t } = useI18n();
+
+  // Data: prices and the identity they belong to change together, so the screen never shows
+  // one stock's name over another's prices while the new analysis is still computing
+  const [source, setSource] = useState<Source>(EMPTY_SOURCE);
+  const view = useDeferredValue(source);
   const [rawCompareData, setRawCompareData] = useState<StockData[]>([]);
-  const [fileName, setFileName] = useState<string | null>(null);
-  const [stockName, setStockName] = useState<string | null>(null);
-  const [currentSymbol, setCurrentSymbol] = useState<string | null>(null);
   const [comparisonSymbol, setComparisonSymbol] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setErrorState] = useState<ErrorMessage | null>(null);
+  const showError = useCallback((message: ErrorMessage | null) => setErrorState(() => message), []);
 
-  // Modal State
+  // Dialogs
   const [showApiKeyModal, setShowApiKeyModal] = useState(false);
   const [showWatchlist, setShowWatchlist] = useState(false);
   const [showCompareModal, setShowCompareModal] = useState(false);
 
-  // Watchlist State
+  // View
+  const [tab, setTab] = useState<TabKey>(initialUrl.tab);
+  const [tool, setTool] = useState<ToolKey>(initialUrl.tool);
+  const [lesson, setLesson] = useState<string | null>(initialUrl.lesson);
+  const [range, setRange] = useState<RangeKey>(initialUrl.range ?? 'all');
+  const [selectedCore, setSelectedCore] = useState<CoreKey>(initialUrl.indicator);
+  const [selectedSignal, setSelectedSignal] = useState<SignalEvent | null>(null);
+  const [hoveredSignalIndex, setHoveredSignalIndex] = useState<number | null>(null);
+  // How many signal markers the charts draw (null = all); a preference, so it is kept in this browser
+  const [markerLimit, setMarkerLimit] = useState<number | null>(() => {
+    try {
+      const saved = localStorage.getItem(MARKER_STORAGE);
+      if (saved === 'all') return null;
+      const n = Number(saved);
+      return Number.isInteger(n) && n >= 1 && n <= MAX_MARKER_LIMIT ? n : DEFAULT_MARKER_LIMIT;
+    } catch {
+      return DEFAULT_MARKER_LIMIT;
+    }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(MARKER_STORAGE, markerLimit === null ? 'all' : String(markerLimit)); } catch { /* preference just will not persist */ }
+  }, [markerLimit]);
+  const [chartMode, setChartMode] = useState<'line' | 'candlestick'>('line');
+  const [pmoMethod, setPmoMethod] = useState<'A' | 'B'>('A');
+  const [visibility, setVisibility] = useState<ChartVisibility>(initialUrl.visibility);
+
+  // Watchlist
   const [watchlist, setWatchlist] = useState<string[]>(() => {
-    const saved = localStorage.getItem('stockWatchlist');
-    return saved ? JSON.parse(saved) : [];
+    try {
+      const saved = JSON.parse(localStorage.getItem('stockWatchlist') ?? '[]');
+      return Array.isArray(saved) ? saved.filter((s): s is string => typeof s === 'string') : [];
+    } catch {
+      return []; // corrupted storage shouldn't stop the app from loading
+    }
   });
 
-  // Save watchlist on change
   useEffect(() => {
-    localStorage.setItem('stockWatchlist', JSON.stringify(watchlist));
+    try { localStorage.setItem('stockWatchlist', JSON.stringify(watchlist)); } catch { /* storage blocked */ }
   }, [watchlist]);
 
+  // Watchlist entries keep the exchange ("SAP:XETR") so the same listing reloads
+  const currentKey = view.symbol ? listingKey(view.symbol, view.mic) : null;
   const toggleWatchlist = useCallback(() => {
-    if (!currentSymbol) return;
-
-    setWatchlist(prev => {
-      if (prev.includes(currentSymbol)) {
-        return prev.filter(s => s !== currentSymbol);
-      } else {
-        return [...prev, currentSymbol];
-      }
-    });
-  }, [currentSymbol]);
+    if (!currentKey) return;
+    setWatchlist(prev => (prev.includes(currentKey) ? prev.filter(s => s !== currentKey) : [...prev, currentKey]));
+  }, [currentKey]);
 
   const removeFromWatchlist = useCallback((symbol: string) => {
     setWatchlist(prev => prev.filter(s => s !== symbol));
   }, []);
 
-  // UI State
-  const [selectedSignal, setSelectedSignal] = useState<SignalEvent | null>(null);
-  const [hoveredSignalIndex, setHoveredSignalIndex] = useState<number | null>(null);
-
-  // Handle signal selection with toggle behavior
-  const handleSelectSignal = useCallback((signal: SignalEvent) => {
-    setSelectedSignal(prev => {
-      // If clicking the same signal, deselect it
-      if (prev?.index === signal.index && prev?.indicator === signal.indicator) {
-        return null;
-      }
-      // Otherwise, select the new signal
-      return signal;
-    });
+  const restoreToWatchlist = useCallback((symbol: string, index: number) => {
+    setWatchlist(prev => (prev.includes(symbol) ? prev : [...prev.slice(0, index), symbol, ...prev.slice(index)]));
   }, []);
-  const [dateRange, setDateRange] = useState<number | null>(null);
-  const [chartMode, setChartMode] = useState<'line' | 'candlestick'>('line');
-  const [pmoMethod, setPmoMethod] = useState<'A' | 'B'>('A');
-  const [visibility, setVisibility] = useState<ChartVisibility>({
-    sma: true,
-    wma: false,
-    ema: false,
-    bollinger: true,  // Enable Bollinger by default
-    envelopes: true,  // Enable Envelopes by default
-    rsi: false,
-    macd: false,
-    pmo: false,
-    ppo: false,
-    roc: false,
-    williamsR: false,
-    stochastic: false,
-    obv: false,
-    volume: true,
-    signals: true,
+
+  const handleSelectSignal = useCallback((signal: SignalEvent) => {
+    setSelectedSignal(prev => (prev?.index === signal.index && prev?.indicator === signal.indicator ? null : signal));
+  }, []);
+
+  // API key: one saved in this browser wins; otherwise the VITE_TWELVE_DATA_API_KEY build setting, if any
+  const [hasApiKey, setHasApiKey] = useState(() => {
+    try {
+      const saved = localStorage.getItem(API_KEY_STORAGE);
+      if (saved) setApiKey(saved);
+    } catch {
+      // storage blocked: fall back to the build setting
+    }
+    return !!getApiKey();
   });
 
-  // Hidden file input ref
+  // A symbol picked before an API key existed; loaded once the key is saved
+  const pendingSymbolRef = useRef<{ symbol: string; name?: string; mic?: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Check for API key on mount
-  const [hasApiKey, setHasApiKey] = useState(false);
+  // A year is the readable default; ten years of markers is noise. Shorter files show everything.
+  // The first load after opening a link keeps the range the link asked for
+  const urlRange = useRef(initialUrl.range);
+  const resetView = (data: StockData[]) => {
+    const wanted = urlRange.current;
+    urlRange.current = null;
+    setRange(wanted && rangeAvailable(data, wanted) ? wanted : rangeAvailable(data, '1Y') ? '1Y' : 'all');
+    setSelectedSignal(null);
+    setComparisonSymbol(null);
+    setRawCompareData([]);
+  };
 
-  useEffect(() => {
-    const savedKey = localStorage.getItem('twelveDataApiKey');
-    if (savedKey) {
-      setApiKey(savedKey);
-      setHasApiKey(true);
+  const fetchStockData = useCallback(async (symbol: string, name?: string, mic?: string) => {
+    if (!getApiKey()) {
+      pendingSymbolRef.current = { symbol, name, mic };
+      setShowApiKeyModal(true);
+      return;
     }
-  }, []);
+    setIsLoading(true);
+    showError(null);
+    try {
+      const { values, currency } = await getTimeSeries(symbol, '1day', undefined, mic);
+      if (values.length === 0) {
+        showError(tr => tr.errors.noDaily(symbol));
+        return;
+      }
+      const data = convertToStockData(values);
+      setSource({ ...EMPTY_SOURCE, data, name: name ?? symbol, symbol, mic: mic ?? null, currency });
+      resetView(data);
+    } catch (err) {
+      console.error('Error fetching stock data:', err);
+      showError(tr => tr.errors.couldntLoad(symbol, apiReason(tr, err)));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [showError]);
 
-  // Fetch stock data from API
-  const fetchStockData = useCallback(async (symbol: string) => {
+  const fetchComparisonData = useCallback(async (symbol: string, mic?: string) => {
     if (!getApiKey()) {
       setShowApiKeyModal(true);
       return;
     }
-
     setIsLoading(true);
+    showError(null);
     try {
-      const timeSeriesData = await getTimeSeries(symbol, '1day', 365);
-
-      if (timeSeriesData.length === 0) {
-        alert(`No data found for ${symbol}.`);
+      const { values } = await getTimeSeries(symbol, '1day', undefined, mic);
+      if (values.length === 0) {
+        showError(tr => tr.errors.compareNoDaily(symbol));
         return;
       }
-
-      const stockData = convertToStockData(timeSeriesData);
-      setRawData(stockData);
-      setFileName(null);
-      setCurrentSymbol(symbol);
-      setDateRange(null);
-      // Reset comparison when main symbol changes
-      setComparisonSymbol(null);
-      setRawCompareData([]);
-    } catch (error) {
-      console.error('Error fetching stock data:', error);
-      alert('Failed to fetch stock data.');
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  // Fetch Comparison Data
-  const fetchComparisonData = useCallback(async (symbol: string) => {
-    if (!getApiKey()) return;
-
-    setIsLoading(true);
-    try {
-      const timeSeriesData = await getTimeSeries(symbol, '1day', 365);
-
-      if (timeSeriesData.length === 0) {
-        alert(`No comparison data found for ${symbol}.`);
-        return;
-      }
-
-      const stockData = convertToStockData(timeSeriesData);
-      setRawCompareData(stockData);
+      setRawCompareData(convertToStockData(values));
       setComparisonSymbol(symbol);
-    } catch (error) {
-      console.error('Error fetching comparison data:', error);
-      alert('Failed to request comparison data.');
+    } catch (err) {
+      console.error('Error fetching comparison data:', err);
+      showError(tr => tr.errors.compareCouldnt(symbol, apiReason(tr, err)));
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [showError]);
 
-  // Handle symbol selection from search
-  const handleSelectSymbol = useCallback((symbol: string, name: string) => {
-    setStockName(name);
-    fetchStockData(symbol);
-  }, [fetchStockData]);
-
-  // Handle refresh
-  const handleRefresh = useCallback(() => {
-    if (currentSymbol) {
-      fetchStockData(currentSymbol);
-    }
-  }, [currentSymbol, fetchStockData]);
-
-  // Filter data by date range
-  const filteredRawData = useMemo(() => {
-    if (dateRange === null || rawData.length === 0) {
-      return rawData;
-    }
-    return rawData.slice(-dateRange);
-  }, [rawData, dateRange]);
-
-  // Defer the expensive calculation to keep UI responsive
-  const deferredFilteredData = useDeferredValue(filteredRawData);
-
-  // Process data with ALL indicators AND Comparison
-  const { processedData, signals } = useMemo(() => {
-    if (deferredFilteredData.length === 0) {
-      return { processedData: [], signals: [] };
-    }
-
-    // Create Comparison Map if available
-    const compareMap = new Map<string, number>();
-    if (comparisonSymbol && rawCompareData.length > 0) {
-      rawCompareData.forEach(d => {
-        // Use simpler date string matching
-        compareMap.set(d.date.split(' ')[0], d.price);
-      });
-    }
-
-    const prices = deferredFilteredData.map(d => d.price);
-    const highs = deferredFilteredData.map(d => d.high);
-    const lows = deferredFilteredData.map(d => d.low);
-    const volumes = deferredFilteredData.map(d => d.volume);
-
-    // Moving Averages
-    const sma = calculateSMA(prices, 20);
-    const wma = calculateWMA(prices, 20);
-    const ema = calculateEMA(prices, 12);
-
-    // PMO Moving Averages (for Method A)
-    const sma10 = calculateSMA(prices, 10);
-    const sma20_pmo = calculateSMA(prices, 20);
-
-    // Oscillators
-    const rsi = calculateRSI(prices, 14);
-    const macd = calculateMACD(prices, 12, 26, 9);
-    const pmo = calculatePMO(prices);
-    const ppo = calculatePPO(prices);
-    const roc = calculateROC(prices, 12);
-    const williamsR = calculateWilliamsR(highs, lows, prices, 14);
-    const stochastic = calculateStochastic(highs, lows, prices, 14, 3);
-
-    // Volume Indicators
-    const obv = calculateOBV(prices, volumes);
-
-    // Bands & Envelopes
-    const bollinger = calculateBollingerBands(prices, 20, 2);
-    const envelopes = calculateEnvelopes(prices, 20, 2.5);
-
-    // Generate EVENT-BASED signals (no spam, only on crossovers/zone entries)
-    const signalEvents: SignalEvent[] = [];
-
-    const processed: IndicatorData[] = deferredFilteredData.map((d, i) => {
-      // Collect all signals from different indicators
-      const signals: Array<{
-        type: 'Buy' | 'Sell';
-        reason: string;
-        value?: number;
-        indicator: 'sma' | 'wma' | 'ema' | 'bollinger' | 'envelopes' | 'rsi' | 'macd' | 'pmo' | 'ppo' | 'roc' | 'williamsR' | 'stochastic' | 'obv';
-      }> = [];
-
-      // Previous values for crossover detection
-      const prevPrice = i > 0 ? deferredFilteredData[i - 1].price : NaN;
-      const prevClose = i > 0 ? deferredFilteredData[i - 1].price : NaN;
-
-      // ============================================
-      // MOVING AVERAGE CROSSOVERS
-      // ============================================
-
-      // SMA Crossover
-      const prevSma = i > 0 ? sma[i - 1] : NaN;
-      if (detectCrossAbove(prevPrice, d.price, prevSma, sma[i])) {
-        signals.push({ type: 'Buy', reason: 'Price crossed above SMA', value: sma[i], indicator: 'sma' });
-      }
-      if (detectCrossBelow(prevPrice, d.price, prevSma, sma[i])) {
-        signals.push({ type: 'Sell', reason: 'Price crossed below SMA', value: sma[i], indicator: 'sma' });
-      }
-
-      // WMA Crossover
-      const prevWma = i > 0 ? wma[i - 1] : NaN;
-      if (detectCrossAbove(prevPrice, d.price, prevWma, wma[i])) {
-        signals.push({ type: 'Buy', reason: 'Price crossed above WMA', value: wma[i], indicator: 'wma' });
-      }
-      if (detectCrossBelow(prevPrice, d.price, prevWma, wma[i])) {
-        signals.push({ type: 'Sell', reason: 'Price crossed below WMA', value: wma[i], indicator: 'wma' });
-      }
-
-      // EMA Crossover
-      const prevEma = i > 0 ? ema[i - 1] : NaN;
-      if (detectCrossAbove(prevPrice, d.price, prevEma, ema[i])) {
-        signals.push({ type: 'Buy', reason: 'Price crossed above EMA', value: ema[i], indicator: 'ema' });
-      }
-      if (detectCrossBelow(prevPrice, d.price, prevEma, ema[i])) {
-        signals.push({ type: 'Sell', reason: 'Price crossed below EMA', value: ema[i], indicator: 'ema' });
-      }
-
-      // ============================================
-      // RSI - EVENT-BASED (no spam)
-      // ============================================
-
-      const rsiVal = rsi[i];
-      const prevRsi = i > 0 ? rsi[i - 1] : NaN;
-
-      // BUY: First bar where RSI < 30 after being >= 30
-      if (!isNaN(prevRsi) && prevRsi >= 30 && rsiVal < 30) {
-        signals.push({ type: 'Buy', reason: 'RSI entered oversold', value: rsiVal, indicator: 'rsi' });
-      }
-
-      // SELL: First bar where RSI > 70 after being <= 70
-      if (!isNaN(prevRsi) && prevRsi <= 70 && rsiVal > 70) {
-        signals.push({ type: 'Sell', reason: 'RSI entered overbought', value: rsiVal, indicator: 'rsi' });
-      }
-
-      // ============================================
-      // MACD - Crossover Detection
-      // ============================================
-
-      const macdLine = macd.macdLine[i];
-      const signalLine = macd.signalLine[i];
-      const prevMacdLine = i > 0 ? macd.macdLine[i - 1] : NaN;
-      const prevSignalLine = i > 0 ? macd.signalLine[i - 1] : NaN;
-
-      if (detectCrossAbove(prevMacdLine, macdLine, prevSignalLine, signalLine)) {
-        signals.push({ type: 'Buy', reason: 'MACD bullish cross', value: macdLine, indicator: 'macd' });
-      }
-      if (detectCrossBelow(prevMacdLine, macdLine, prevSignalLine, signalLine)) {
-        signals.push({ type: 'Sell', reason: 'MACD bearish cross', value: macdLine, indicator: 'macd' });
-      }
-
-      // ============================================
-      // PMO - Two Methods
-      // ============================================
-
-      const sma10Val = sma10[i];
-      const sma20Val = sma20_pmo[i];
-      const prevSma10 = i > 0 ? sma10[i - 1] : NaN;
-      const prevSma20 = i > 0 ? sma20_pmo[i - 1] : NaN;
-
-      // METHOD A: SMA10 crosses SMA20
-      if (detectCrossAbove(prevSma10, sma10Val, prevSma20, sma20Val)) {
-        signals.push({ type: 'Buy', reason: 'PMO: SMA10 crossed above SMA20', value: sma10Val, indicator: 'pmo' });
-      }
-      if (detectCrossBelow(prevSma10, sma10Val, prevSma20, sma20Val)) {
-        signals.push({ type: 'Sell', reason: 'PMO: SMA10 crossed below SMA20', value: sma10Val, indicator: 'pmo' });
-      }
-
-      // METHOD B: T10-20 crosses zero line
-      const t1020 = !isNaN(sma10Val) && !isNaN(sma20Val) ? sma10Val - sma20Val : NaN;
-      const prevT1020 = !isNaN(prevSma10) && !isNaN(prevSma20) ? prevSma10 - prevSma20 : NaN;
-
-      if (detectCrossAbove(prevT1020, t1020, 0, 0)) {
-        signals.push({ type: 'Buy', reason: 'PMO: T10-20 crossed above 0', value: t1020, indicator: 'pmo' });
-      }
-      if (detectCrossBelow(prevT1020, t1020, 0, 0)) {
-        signals.push({ type: 'Sell', reason: 'PMO: T10-20 crossed below 0', value: t1020, indicator: 'pmo' });
-      }
-
-      // ============================================
-      // PPO - Dual Mode (Signal Line + Centerline)
-      // ============================================
-
-      const ppoVal = ppo.ppo[i];
-      const ppoSignal = ppo.signal[i];
-      const prevPpo = i > 0 ? ppo.ppo[i - 1] : NaN;
-      const prevPpoSignal = i > 0 ? ppo.signal[i - 1] : NaN;
-
-      // Mode 1: Signal-line crossover
-      if (detectCrossAbove(prevPpo, ppoVal, prevPpoSignal, ppoSignal)) {
-        signals.push({ type: 'Buy', reason: 'PPO crossed above signal', value: ppoVal, indicator: 'ppo' });
-      }
-      if (detectCrossBelow(prevPpo, ppoVal, prevPpoSignal, ppoSignal)) {
-        signals.push({ type: 'Sell', reason: 'PPO crossed below signal', value: ppoVal, indicator: 'ppo' });
-      }
-
-      // Mode 2: Centerline cross
-      if (detectCrossAbove(prevPpo, ppoVal, 0, 0)) {
-        signals.push({ type: 'Buy', reason: 'PPO crossed above 0', value: ppoVal, indicator: 'ppo' });
-      }
-      if (detectCrossBelow(prevPpo, ppoVal, 0, 0)) {
-        signals.push({ type: 'Sell', reason: 'PPO crossed below 0', value: ppoVal, indicator: 'ppo' });
-      }
-
-      // ============================================
-      // ROC - Zero Line Cross
-      // ============================================
-
-      const rocVal = roc[i];
-      const prevRoc = i > 0 ? roc[i - 1] : NaN;
-
-      if (detectCrossAbove(prevRoc, rocVal, 0, 0)) {
-        signals.push({ type: 'Buy', reason: 'ROC crossed above 0', value: rocVal, indicator: 'roc' });
-      }
-      if (detectCrossBelow(prevRoc, rocVal, 0, 0)) {
-        signals.push({ type: 'Sell', reason: 'ROC crossed below 0', value: rocVal, indicator: 'roc' });
-      }
-
-      // ============================================
-      // BOLLINGER BANDS - Touch/Break Logic
-      // ============================================
-
-      const prevBBUpper = i > 0 ? bollinger.upper[i - 1] : NaN;
-      const prevBBLower = i > 0 ? bollinger.lower[i - 1] : NaN;
-
-      // RULE 1: Touch lower band but don't break → BUY (reversal signal)
-      if (d.low <= bollinger.lower[i] && d.price >= bollinger.lower[i]) {
-        if (prevClose > prevBBLower) { // Avoid repeated triggers
-          signals.push({ type: 'Buy', reason: 'BB: Touched lower band (reversal)', value: bollinger.lower[i], indicator: 'bollinger' });
-        }
-      }
-
-      // RULE 2: Touch upper band but don't break → SELL (reversal signal)
-      if (d.high >= bollinger.upper[i] && d.price <= bollinger.upper[i]) {
-        if (prevClose < prevBBUpper) {
-          signals.push({ type: 'Sell', reason: 'BB: Touched upper band (reversal)', value: bollinger.upper[i], indicator: 'bollinger' });
-        }
-      }
-
-      // RULE 3: Break ABOVE upper band → BUY (trend continuation)
-      if (detectCrossAbove(prevClose, d.price, prevBBUpper, bollinger.upper[i])) {
-        signals.push({ type: 'Buy', reason: 'BB: Broke above upper band (bullish trend)', value: bollinger.upper[i], indicator: 'bollinger' });
-      }
-
-      // RULE 4: Break BELOW lower band → SELL (trend continuation)
-      if (detectCrossBelow(prevClose, d.price, prevBBLower, bollinger.lower[i])) {
-        signals.push({ type: 'Sell', reason: 'BB: Broke below lower band (bearish trend)', value: bollinger.lower[i], indicator: 'bollinger' });
-      }
-
-      // ============================================
-      // MOVING AVERAGE ENVELOPES - Touch/Break Logic
-      // ============================================
-
-      const prevEnvUpper = i > 0 ? envelopes.upper[i - 1] : NaN;
-      const prevEnvLower = i > 0 ? envelopes.lower[i - 1] : NaN;
-
-      // RULE 1: Touch lower envelope but don't break → BUY (reversal signal)
-      if (d.low <= envelopes.lower[i] && d.price >= envelopes.lower[i]) {
-        if (prevClose > prevEnvLower) { // Avoid repeated triggers
-          signals.push({ type: 'Buy', reason: 'Envelope: Touched lower band (reversal)', value: envelopes.lower[i], indicator: 'envelopes' });
-        }
-      }
-
-      // RULE 2: Touch upper envelope but don't break → SELL (reversal signal)
-      if (d.high >= envelopes.upper[i] && d.price <= envelopes.upper[i]) {
-        if (prevClose < prevEnvUpper) {
-          signals.push({ type: 'Sell', reason: 'Envelope: Touched upper band (reversal)', value: envelopes.upper[i], indicator: 'envelopes' });
-        }
-      }
-
-      // RULE 3: Break ABOVE upper envelope → BUY (trend continuation)
-      if (detectCrossAbove(prevClose, d.price, prevEnvUpper, envelopes.upper[i])) {
-        signals.push({ type: 'Buy', reason: 'Envelope: Broke above upper band (bullish trend)', value: envelopes.upper[i], indicator: 'envelopes' });
-      }
-
-      // RULE 4: Break BELOW lower envelope → SELL (trend continuation)
-      if (detectCrossBelow(prevClose, d.price, prevEnvLower, envelopes.lower[i])) {
-        signals.push({ type: 'Sell', reason: 'Envelope: Broke below lower band (bearish trend)', value: envelopes.lower[i], indicator: 'envelopes' });
-      }
-
-      // ============================================
-      // WILLIAMS %R - Zone Entry/Exit Events
-      // ============================================
-
-      const wrVal = williamsR[i];
-      const prevWR = i > 0 ? williamsR[i - 1] : NaN;
-
-      // Cross up into overbought (above -20)
-      if (prevWR < -20 && wrVal >= -20) {
-        signals.push({ type: 'Buy', reason: 'Williams %R entered overbought', value: wrVal, indicator: 'williamsR' });
-      }
-
-      // Cross down out of overbought (below -20)
-      if (prevWR >= -20 && wrVal < -20) {
-        signals.push({ type: 'Sell', reason: 'Williams %R exited overbought', value: wrVal, indicator: 'williamsR' });
-      }
-
-      // Cross down into oversold (below -80)
-      if (prevWR > -80 && wrVal <= -80) {
-        signals.push({ type: 'Sell', reason: 'Williams %R entered oversold', value: wrVal, indicator: 'williamsR' });
-      }
-
-      // Cross up out of oversold (above -80)
-      if (prevWR <= -80 && wrVal > -80) {
-        signals.push({ type: 'Buy', reason: 'Williams %R exited oversold', value: wrVal, indicator: 'williamsR' });
-      }
-
-      // ============================================
-      // STOCHASTIC - Zone Entry/Exit Events
-      // ============================================
-
-      const stochK = stochastic.k[i];
-      const prevStochK = i > 0 ? stochastic.k[i - 1] : NaN;
-
-      // Entry/exit at 20 (oversold boundary)
-      if (prevStochK > 20 && stochK <= 20) {
-        signals.push({ type: 'Sell', reason: 'Stochastic entered oversold', value: stochK, indicator: 'stochastic' });
-      }
-      if (prevStochK <= 20 && stochK > 20) {
-        signals.push({ type: 'Buy', reason: 'Stochastic exited oversold', value: stochK, indicator: 'stochastic' });
-      }
-
-      // Entry/exit at 80 (overbought boundary)
-      if (prevStochK < 80 && stochK >= 80) {
-        signals.push({ type: 'Buy', reason: 'Stochastic entered overbought', value: stochK, indicator: 'stochastic' });
-      }
-      if (prevStochK >= 80 && stochK < 80) {
-        signals.push({ type: 'Sell', reason: 'Stochastic exited overbought', value: stochK, indicator: 'stochastic' });
-      }
-
-      // ============================================
-      // OBV - Slope-Based Trend Detection
-      // ============================================
-
-      const obvSlopePeriod = 5;
-      if (i >= obvSlopePeriod) {
-        const obvSlice = obv.slice(i - obvSlopePeriod + 1, i + 1);
-        const slope = calculateSlope(obvSlice, obvSlopePeriod);
-
-        const prevObvSlice = obv.slice(i - obvSlopePeriod, i);
-        const prevSlope = calculateSlope(prevObvSlice, obvSlopePeriod);
-
-        const slopeCross = detectSlopeCross(prevSlope, slope);
-        if (slopeCross === 'up') {
-          signals.push({ type: 'Buy', reason: 'OBV trend turned up', value: obv[i], indicator: 'obv' });
-        } else if (slopeCross === 'down') {
-          signals.push({ type: 'Sell', reason: 'OBV trend turned down', value: obv[i], indicator: 'obv' });
-        }
-      }
-
-      // Add all signals to the events array
-      signals.forEach(sig => {
-        signalEvents.push({
-          index: i,
-          date: d.date,
-          price: d.price,
-          type: sig.type,
-          reason: sig.reason,
-          indicatorValue: sig.value,
-          indicator: sig.indicator
-        });
-      });
-
-      // Comparison Lookups
-      const dateKey = d.date.split(' ')[0]; // Ensure key format matches
-      const compPrice = compareMap.get(dateKey);
-
-      return {
-        ...d,
-        sma: sma[i],
-        wma: wma[i],
-        ema: ema[i],
-        rsi: rsiVal,
-        macd: {
-          macdLine: macd.macdLine[i],
-          signalLine: macd.signalLine[i],
-          histogram: macd.histogram[i],
-        },
-        pmo: {
-          pmo: pmo.pmo[i],
-          signal: pmo.signal[i],
-          sma10: sma10[i],
-          sma20: sma20_pmo[i],
-          t1020: !isNaN(sma10[i]) && !isNaN(sma20_pmo[i]) ? sma10[i] - sma20_pmo[i] : NaN,
-        },
-        ppo: {
-          ppo: ppo.ppo[i],
-          signal: ppo.signal[i],
-          histogram: ppo.histogram[i],
-        },
-        roc: roc[i],
-        williamsR: williamsR[i],
-        stochastic: {
-          k: stochastic.k[i],
-          d: stochastic.d[i],
-        },
-        obv: obv[i],
-        bollingerBands: {
-          upper: bollinger.upper[i],
-          middle: bollinger.middle[i],
-          lower: bollinger.lower[i],
-        },
-        envelopes: {
-          upper: envelopes.upper[i],
-          middle: envelopes.middle[i],
-          lower: envelopes.lower[i],
-        },
-        comparisonPrice: compPrice // Add comparison price
-      };
-    });
-
-    return { processedData: processed, signals: signalEvents };
-  }, [deferredFilteredData, rawCompareData, comparisonSymbol]);
-
-  // Show ONLY signals from visible indicators
-  // If you toggle SMA on → see only SMA signals
-  // If you toggle Bollinger + Envelopes on → see only those signals
-  const filteredSignals = useMemo(() => {
-    return signals.filter(signal => {
-      // Check if the indicator that produced this signal is currently visible
-      return visibility[signal.indicator];
-    });
-  }, [signals, visibility]);
-
-  // Handle file selection
   const handleFileSelect = useCallback(async (file: File) => {
+    if (!file.name.toLowerCase().endsWith('.csv')) {
+      showError(tr => tr.errors.notCsv(file.name));
+      return;
+    }
     setIsLoading(true);
+    showError(null);
     try {
       const data = await parseCSV(file);
-      setRawData(data);
-      setFileName(file.name);
-      setStockName(null);
-      setCurrentSymbol(null);
-      setDateRange(null);
-    } catch (error) {
-      console.error('Error parsing CSV:', error);
-      alert('Failed to parse CSV. Please check the file format.');
+      if (data.length === 0) {
+        showError(tr => tr.errors.noRows(file.name));
+        return;
+      }
+      // Investing.com CSVs don't say which currency they use
+      setSource({ ...EMPTY_SOURCE, data, fileName: file.name });
+      resetView(data);
+      file.text().then(text => sessionStorage.setItem(IMPORT_STORAGE, JSON.stringify({ name: file.name, text }))).catch(() => { /* too big or blocked: a reload just returns to the start screen */ });
+    } catch (err) {
+      console.error('Error parsing CSV:', err);
+      showError(tr => tr.errors.unreadable(file.name));
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [showError]);
 
-  // Handle import button click
-  const handleImportClick = useCallback(() => {
-    fileInputRef.current?.click();
-  }, []);
-
-  // Handle visibility toggle
-  const handleVisibilityToggle = useCallback((key: keyof ChartVisibility) => {
-    setVisibility(prev => ({ ...prev, [key]: !prev[key] }));
-  }, []);
-
-  // Handle file input change
-  const handleFileInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      handleFileSelect(e.target.files[0]);
+  // Made-up prices bundled in public/ (scripts/make-sample.ts), so a first visit works without a key or a file
+  const loadSample = useCallback(async () => {
+    setIsLoading(true);
+    showError(null);
+    try {
+      const res = await fetch(`${import.meta.env.BASE_URL}${SAMPLE_FILE}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await parseCSV(new File([await res.text()], SAMPLE_FILE));
+      if (data.length === 0) throw new Error('empty sample');
+      setSource({ ...EMPTY_SOURCE, data, fileName: SAMPLE_FILE, isSample: true });
+      resetView(data);
+    } catch (err) {
+      console.error('Error loading sample:', err);
+      showError(tr => tr.errors.sampleFailed);
+    } finally {
+      setIsLoading(false);
     }
-  }, [handleFileSelect]);
+  }, [showError]);
 
-  // Handle API key save
+  // Opened with a source in the address: load it once (the ref keeps StrictMode's second effect run from loading twice)
+  const boot = useRef<typeof initialUrl | null>(initialUrl);
+  useEffect(() => {
+    const b = boot.current;
+    boot.current = null;
+    if (!b) return;
+    if (b.symbol) {
+      const { symbol, mic } = parseListing(b.symbol);
+      fetchStockData(symbol, undefined, mic);
+    } else if (b.sample) {
+      loadSample();
+    } else if (b.file) {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(IMPORT_STORAGE) ?? 'null');
+        if (typeof saved?.name === 'string' && typeof saved?.text === 'string') handleFileSelect(new File([saved.text], saved.name));
+      } catch { /* nothing saved in this tab: stay on the start screen */ }
+    }
+  }, [fetchStockData, loadSample, handleFileSelect]);
+
   const handleApiKeySave = useCallback((key: string) => {
     setHasApiKey(!!key);
+    const pending = pendingSymbolRef.current;
+    pendingSymbolRef.current = null;
+    if (key && pending) fetchStockData(pending.symbol, pending.name, pending.mic);
+  }, [fetchStockData]);
+
+  // Overview and Signals: indicators on the full history (so a short range still has warmed-up values)
+  const deferredRaw = view.data;
+  const full = useMemo(() => analyze(deferredRaw), [deferredRaw]);
+  const hasData = full.processedData.length > 0;
+  const latestRead = useMemo(() => readAt(full.signals, full.processedData.length - 1), [full]);
+  const records = useMemo(
+    () => Object.fromEntries(CORE.map(c => [c.key, trackRecord(full.processedData, full.signals, c.key)])) as Record<CoreKey, TrackRecord>,
+    [full]
+  );
+
+  // Advanced: the original behaviour, indicators computed on the selected range only
+  const rangedRaw = useMemo(() => sliceByRange(deferredRaw, range), [deferredRaw, range]);
+  const advanced = useMemo(
+    () => (tab === 'advanced' && tool === 'chart' ? analyze(rangedRaw, rawCompareData, comparisonSymbol) : { processedData: [], signals: [] }),
+    [tab, tool, rangedRaw, rawCompareData, comparisonSymbol]
+  );
+  const advancedSignals = useMemo(
+    () => advanced.signals.filter(s => {
+      if (!visibility[s.indicator]) return false;
+      // PMO methods A and B fire on the same bar (SMA10 crossing SMA20 is T10-20 crossing 0); count the selected one
+      if (s.indicator === 'pmo') return s.reason.startsWith(pmoMethod === 'A' ? 'PMO: SMA10' : 'PMO: T10-20');
+      return true;
+    }),
+    [advanced.signals, visibility, pmoMethod]
+  );
+
+  // Moving to another screen adds a history entry so Back steps through them; range and indicator changes just update the current one.
+  const place = placeOf({ tab, tool, lesson });
+  const lastPlace = useRef(placeOf(initialUrl));
+  useEffect(() => {
+    // With no stock on screen the rest of the address is left alone: it may name one that is still loading or failed to load
+    const q = new URLSearchParams(hasData ? '' : window.location.search);
+    const put = (key: string, value: string | false | null) => (value ? q.set(key, value) : q.delete(key));
+    if (hasData) {
+      if (currentKey) q.set('symbol', currentKey);
+      else q.set(view.isSample ? 'sample' : 'file', '1');
+    }
+    put('tab', tab !== 'overview' && tab);
+    put('lesson', tab === 'learn' && lesson);
+    put('tool', tab === 'advanced' && tool !== 'chart' && tool);
+    if (hasData) {
+      q.set('range', range);
+      if (selectedCore !== 'sma') q.set('ind', selectedCore);
+      const chips = chipsParam(visibility);
+      if (chips !== DEFAULT_CHIPS) q.set('on', chips);
+    }
+    const query = q.toString();
+    const moved = place !== lastPlace.current;
+    lastPlace.current = place;
+    window.history[moved ? 'pushState' : 'replaceState'](null, '', window.location.pathname + (query && `?${query}`));
+  }, [hasData, currentKey, view.isSample, place, tab, tool, lesson, range, selectedCore, visibility]);
+
+  useEffect(() => {
+    const onPop = () => {
+      const u = readUrl();
+      lastPlace.current = placeOf(u); // so the effect above rewrites this entry instead of pushing a new one
+      setTab(u.tab);
+      setTool(u.tool);
+      setLesson(u.lesson);
+      if (u.range) setRange(u.range);
+      setSelectedCore(u.indicator);
+      setVisibility(u.visibility);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  const hasData = processedData.length > 0;
+  // The menu stays in reach while a page is scrolled, so a new screen starts from its top
+  const goTo = useCallback((next: TabKey) => {
+    setTab(next);
+    if (next === 'learn') setLesson(null); // the menu always opens the course home
+    window.scrollTo(0, 0);
+  }, []);
+  const openTool = (next: ToolKey) => {
+    setTool(next);
+    window.scrollTo(0, 0);
+  };
+  const openLesson = useCallback((id: string | null) => {
+    if (id) restartIfDone(id);
+    setLesson(id);
+    setTab('learn');
+    window.scrollTo(0, 0);
+  }, []);
+  // Picking a stock while in the course shows that stock
+  const leaveLearn = () => setTab(current => (current === 'learn' ? 'overview' : current));
+  const openStock = (symbol: string, name?: string, mic?: string) => {
+    leaveLearn();
+    fetchStockData(symbol, name, mic);
+  };
+  const openFile = (file: File) => {
+    leaveLearn();
+    handleFileSelect(file);
+  };
+
+  // "How this works" and the ten-day strip live on the Signals tab; scroll to the heading after the tab renders
+  const pendingSection = useRef<'strip' | 'how' | null>(null);
+  const openSignals = useCallback((section: 'strip' | 'how') => {
+    pendingSection.current = section;
+    setTab('signals');
+  }, []);
+  useEffect(() => {
+    if (tab !== 'signals' || !pendingSection.current) return;
+    const target = document.getElementById(pendingSection.current === 'how' ? 'how-heading' : 'strip-heading');
+    pendingSection.current = null;
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    target?.focus({ preventScroll: true });
+  }, [tab]);
+
+  const { isSample } = view;
+  const displayName = isSample ? t.empty.sampleName
+    : view.name ?? (view.fileName ? view.fileName.replace(/^\d+-/, '').replace(/_.*$/, '').replace(/\.csv$/i, '').toUpperCase() : '');
+  // Practice mode plays on an unnamed stretch, so neither the tab title nor the hidden heading names the stock there
+  const heading = tab === 'advanced' && tool === 'practice' ? t.tools.names.practice : displayName;
+  // The browser tab names the stock, so several open tabs can be told apart
+  useEffect(() => {
+    const page = tab === 'learn' ? t.tabs.learn : hasData && heading;
+    document.title = page ? `${page} · MarketMind` : 'MarketMind';
+  }, [hasData, heading, tab, t]);
+
+  // An error clears itself after a while, but not while the pointer or focus is on it
+  // Tied to the error itself: a bar closed while hovered must not hold the next one open
+  const [heldError, setHeldError] = useState<ErrorMessage | null>(null);
+  const errorHeld = heldError !== null && heldError === error;
+  useEffect(() => {
+    if (!error || errorHeld) return;
+    const timer = window.setTimeout(() => showError(null), 12000);
+    return () => window.clearTimeout(timer);
+  }, [error, errorHeld, showError]);
+
+  const stock: StockIdentity = {
+    name: displayName,
+    detail: view.symbol
+      ? [view.symbol, view.mic, view.currency].filter(Boolean).join(' · ')
+      : isSample ? t.empty.sampleDetail : t.price.fromFile(view.fileName ?? ''),
+    currency: view.currency,
+    watch: currentKey ? { isWatched: watchlist.includes(currentKey), onToggle: toggleWatchlist } : null,
+    onReload: view.symbol ? () => fetchStockData(view.symbol!, view.name ?? undefined, view.mic ?? undefined) : undefined,
+    isLoading,
+  };
+
+  const Tool = tool === 'chart' ? null : TOOL_SCREENS[tool];
+  const showsRead = hasData && (tab === 'overview' || tab === 'signals');
+  const menu = {
+    tab,
+    onTab: goTo,
+    onOpenWatchlist: () => setShowWatchlist(true),
+    onApiKeyClick: () => setShowApiKeyModal(true),
+    onImportClick: () => fileInputRef.current?.click(),
+    hasApiKey,
+  };
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden">
-      <input
-        type="file"
-        ref={fileInputRef}
-        style={{ display: 'none' }}
-        accept=".csv"
-        onChange={handleFileInputChange}
-      />
+    <MotionConfig reducedMotion="user">
+      <OpenLesson.Provider value={openLesson}>
+      <div className="min-h-screen bg-bg lg:flex">
+        <input
+          type="file"
+          ref={fileInputRef}
+          className="hidden"
+          accept=".csv,text/csv"
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={e => {
+            if (e.target.files?.[0]) openFile(e.target.files[0]);
+            e.target.value = ''; // allow re-importing the same file
+          }}
+        />
 
-      <ApiKeyModal
-        isOpen={showApiKeyModal}
-        onClose={() => setShowApiKeyModal(false)}
-        onSave={handleApiKeySave}
-      />
+        <ApiKeyModal
+          isOpen={showApiKeyModal}
+          onClose={() => {
+            setShowApiKeyModal(false);
+            pendingSymbolRef.current = null;
+          }}
+          onSave={handleApiKeySave}
+        />
+        <WatchlistSidebar
+          isOpen={showWatchlist}
+          onClose={() => setShowWatchlist(false)}
+          onSelectSymbol={openStock}
+          watchlist={watchlist}
+          onRemoveFromWatchlist={removeFromWatchlist}
+          onRestoreToWatchlist={restoreToWatchlist}
+          current={currentKey ? 'live' : hasData ? 'local' : 'none'}
+        />
+        <CompareModal isOpen={showCompareModal} onClose={() => setShowCompareModal(false)} onSelectSymbol={(symbol, _name, mic) => fetchComparisonData(symbol, mic)} />
 
-      <WatchlistSidebar
-        isOpen={showWatchlist}
-        onClose={() => setShowWatchlist(false)}
-        onSelectSymbol={(s) => fetchStockData(s)}
-        watchlist={watchlist}
-        onRemoveFromWatchlist={removeFromWatchlist}
-      />
+        {/* First tab stop: past the menu straight to the read */}
+        <a
+          href={showsRead ? `#${tab === 'signals' ? 'signals-read-heading' : 'read-heading'}` : '#main'}
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-accent-ink focus:shadow-pop"
+        >
+          {showsRead ? t.common.skipToRead : t.common.skipToMain}
+        </a>
+        <SideMenu {...menu} onFirstLesson={() => openLesson(FIRST_LESSON)} />
+        <PhoneHeader {...menu} />
 
-      <CompareModal
-        isOpen={showCompareModal}
-        onClose={() => setShowCompareModal(false)}
-        onSelectSymbol={(symbol) => fetchComparisonData(symbol)}
-      />
+        {/* Announces loading to screen readers; the visible cue is the spinner in the search box */}
+        <p className="sr-only" role="status">{isLoading ? t.common.loading : ''}</p>
 
-      <Header
-        fileName={fileName}
-        stockName={stockName}
-        data={processedData}
-        onImportClick={handleImportClick}
-        onSelectSymbol={handleSelectSymbol}
-        onApiKeyClick={() => setShowApiKeyModal(true)}
-        onRefresh={handleRefresh}
-        isLoading={isLoading}
-        hasApiKey={hasApiKey}
-        isInWatchlist={currentSymbol ? watchlist.includes(currentSymbol) : false}
-        onToggleWatchlist={toggleWatchlist}
-        onOpenWatchlist={() => setShowWatchlist(true)}
-      />
-
-      <main className="flex-1 flex flex-col overflow-hidden">
-        <AnimatePresence mode="wait">
-          {!hasData ? (
-            <motion.div
-              key="empty"
-              className="flex-1"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+        {/* Room for the bottom bar on phones, and more while an error shows, so the page can scroll out from under both */}
+        <main id="main" tabIndex={-1} className={`mx-auto min-w-0 max-w-[1240px] flex-1 px-4 pt-4 focus:outline-none sm:px-6 lg:px-8 lg:pt-6 ${error ? 'pb-56 lg:pb-40' : 'pb-28 lg:pb-16'}`}>
+          {error && (
+            // Fixed to the bottom so it is seen wherever the page is scrolled, and within thumb reach on a phone, above the bottom bar
+            <div
+              role="alert"
+              onPointerEnter={() => setHeldError(() => error)}
+              onPointerLeave={() => setHeldError(null)}
+              onFocus={() => setHeldError(() => error)}
+              onBlur={() => setHeldError(null)}
+              className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-2xl items-start gap-3 rounded-card bg-surface px-4 py-3 text-sm text-ink shadow-pop ring-1 ring-down/40 lg:bottom-4 lg:left-[248px]"
             >
-              <EmptyState onFileSelect={handleFileSelect} />
-            </motion.div>
+              <AlertTriangle size={18} className="mt-px shrink-0 text-down" aria-hidden="true" />
+              <p className="flex-1">{error(t)}</p>
+              <button type="button" onClick={() => showError(null)} aria-label={t.common.dismiss} className="-m-1 rounded-lg p-1 text-ink-2 transition-colors hover:text-ink">
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          {/* The start screen has its own large search, so the page top only carries one once a stock is loaded */}
+          {hasData && (
+            <div className="mb-4 max-w-md lg:mb-5">
+              <StockSearch onSelectSymbol={openStock} isLoading={isLoading} focusShortcut />
+            </div>
+          )}
+
+          {tab === 'learn' ? (
+            <LazyPage>
+              <LearnTab lesson={lesson} onOpenLesson={openLesson} onOpenTab={goTo} />
+            </LazyPage>
+          ) : !hasData ? (
+            <EmptyState
+              onFileSelect={openFile}
+              onTrySample={loadSample}
+              onSelectSymbol={openStock}
+              onLearn={() => openLesson(FIRST_LESSON)}
+              needsStock={tab !== 'overview'}
+              isLoading={isLoading}
+            />
           ) : (
-            <motion.div
-              key="dashboard"
-              className="flex-1 flex flex-col p-4 gap-3 overflow-hidden"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            >
-              {/* Top Control Bar */}
-              <div className="shrink-0 flex flex-col gap-3">
-                <StatisticsPanel data={processedData} signals={signals} />
-                <div className="flex items-center justify-between">
-                  <DateRangeSelector
-                    totalDays={rawData.length}
-                    selectedRange={dateRange}
-                    onRangeChange={setDateRange}
-                  />
-
-                  <ChartLegend visibility={visibility} onToggle={handleVisibilityToggle} />
-
-                  {/* PMO Method Toggle - Only visible when PMO is enabled */}
-                  {visibility.pmo && (
-                    <div className="flex items-center gap-2 px-3 py-1 bg-slate-800/50 rounded-lg border border-slate-700">
-                      <span className="text-xs text-slate-400">PMO:</span>
-                      <div className="flex bg-slate-900/50 rounded p-0.5">
-                        <button
-                          onClick={() => setPmoMethod('A')}
-                          className={`px-2 py-0.5 text-xs font-medium rounded transition-all ${
-                            pmoMethod === 'A'
-                              ? 'bg-blue-500 text-white'
-                              : 'text-slate-400 hover:text-slate-300'
-                          }`}
-                        >
-                          Method A
-                        </button>
-                        <button
-                          onClick={() => setPmoMethod('B')}
-                          className={`px-2 py-0.5 text-xs font-medium rounded transition-all ${
-                            pmoMethod === 'B'
-                              ? 'bg-blue-500 text-white'
-                              : 'text-slate-400 hover:text-slate-300'
-                          }`}
-                        >
-                          Method B
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setShowCompareModal(true)}
-                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors border ${comparisonSymbol
-                        ? 'bg-amber-500/20 text-amber-400 border-amber-500/30 hover:bg-amber-500/30'
-                        : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700 hover:text-white'
-                        }`}
-                    >
-                      <GitCompare size={14} />
-                      <span>{comparisonSymbol ? 'Comparing' : 'Compare'}</span>
-                    </button>
-
-                    <ChartModeToggle
-                      mode={chartMode}
-                      onModeChange={setChartMode}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Chart + Sidebar */}
-              <div className="flex-1 flex gap-4 min-h-0">
-                <SignalPanel
-                  signals={filteredSignals}
-                  hoveredSignalIndex={hoveredSignalIndex}
-                  onHoverSignal={setHoveredSignalIndex}
-                  selectedSignal={selectedSignal}
-                  onSelectSignal={handleSelectSignal}
+            <>
+              {/* Stock's price card carries the visible h1; the other tabs name the stock for screen readers */}
+              {tab !== 'overview' && <h1 className="sr-only">{heading}</h1>}
+              {tab === 'overview' && <LearnHint onOpen={() => openLesson(null)} />}
+              {tab === 'overview' && (
+                <OverviewTab
+                  rows={full.processedData}
+                  signals={full.signals}
+                  read={latestRead}
+                  records={records}
+                  stock={stock}
+                  range={range}
+                  onRangeChange={setRange}
+                  selected={selectedCore}
+                  onSelect={setSelectedCore}
+                  onOpenSignals={openSignals}
                 />
-
-                <div className="flex-1 flex flex-col gap-4 min-w-0">
-                  <motion.div
-                    className="glass-card flex-1 min-h-0 overflow-hidden"
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4 }}
-                  >
-                    <ChartSection
-                      data={processedData}
-                      signals={signals}
+              )}
+              {tab === 'signals' && (
+                <SignalsTab
+                  rows={full.processedData}
+                  signals={full.signals}
+                  read={latestRead}
+                  records={records}
+                  stockName={displayName}
+                  isSample={isSample}
+                  onHowItWorks={() => openSignals('how')}
+                />
+              )}
+              {tab === 'advanced' && (
+                <div className="grid gap-4">
+                  <ToolMenu value={tool} onChange={openTool} />
+                  {Tool ? (
+                    // The key gives each tool its own failure message instead of keeping the last one's
+                    <LazyPage key={tool}>
+                      <Tool
+                        prices={view.data}
+                        rows={full.processedData}
+                        signals={full.signals}
+                        currency={view.currency}
+                        stockName={displayName}
+                        comparison={comparisonSymbol ? { symbol: comparisonSymbol, prices: rawCompareData } : null}
+                        onCompare={() => setShowCompareModal(true)}
+                      />
+                    </LazyPage>
+                  ) : (
+                    <AdvancedTab
+                      allRows={view.data}
+                      data={advanced.processedData}
+                      signals={advancedSignals}
+                      currency={view.currency}
+                      range={range}
+                      onRangeChange={setRange}
                       visibility={visibility}
-                      hoveredSignalIndex={hoveredSignalIndex}
-                      onHoverSignal={setHoveredSignalIndex}
+                      onToggle={key => setVisibility(prev => ({ ...prev, [key]: !prev[key] }))}
+                      onResetChips={chipsParam(visibility) !== DEFAULT_CHIPS ? () => setVisibility(DEFAULT_VISIBILITY) : undefined}
+                      pmoMethod={pmoMethod}
+                      onPmoMethod={setPmoMethod}
                       chartMode={chartMode}
+                      onChartMode={setChartMode}
                       comparisonSymbol={comparisonSymbol}
+                      onCompare={() => setShowCompareModal(true)}
                       onRemoveComparison={() => {
                         setComparisonSymbol(null);
                         setRawCompareData([]);
                       }}
                       selectedSignal={selectedSignal}
-                      pmoMethod={pmoMethod}
+                      onSelectSignal={handleSelectSignal}
+                      hoveredSignalIndex={hoveredSignalIndex}
+                      onHoverSignal={setHoveredSignalIndex}
+                      onError={message => showError(() => message)}
+                      exportName={currentKey ?? (isSample ? 'sample' : displayName)}
+                      markerLimit={markerLimit}
+                      onMarkerLimit={setMarkerLimit}
                     />
-                  </motion.div>
-
-                  {/* MACD Panel - Shows when MACD is enabled */}
-                  {visibility.macd && (
-                    <motion.div
-                      className="h-[300px] min-h-[200px]"
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.4, delay: 0.15 }}
-                    >
-                      <OscillatorPane
-                        data={processedData}
-                        activeOscillator="MACD"
-                        onOscillatorChange={() => {}}
-                      />
-                    </motion.div>
-                  )}
-
-                  {/* PMO Panel - Shows only when PMO is enabled AND Method B is selected */}
-                  {visibility.pmo && pmoMethod === 'B' && (
-                    <motion.div
-                      className="h-[300px] min-h-[200px]"
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.4, delay: 0.15 }}
-                    >
-                      <PMOPane
-                        data={processedData}
-                        activeOscillator="PMO"
-                        onOscillatorChange={() => {}}
-                        method={pmoMethod}
-                        onMethodChange={setPmoMethod}
-                      />
-                    </motion.div>
                   )}
                 </div>
-              </div>
-            </motion.div>
+              )}
+            </>
           )}
-        </AnimatePresence>
-      </main>
-    </div>
+        </main>
+        <BottomBar tab={tab} onTab={goTo} />
+      </div>
+      </OpenLesson.Provider>
+    </MotionConfig>
   );
 }
 

@@ -1,5 +1,6 @@
 // Twelve Data API Service
 // Get your free API key at: https://twelvedata.com/register
+import { rankListings } from '../utils/listings';
 
 const BASE_URL = 'https://api.twelvedata.com';
 
@@ -64,50 +65,98 @@ export interface TimeSeriesResponse {
 
 // API Functions
 
+/** What went wrong, so the interface can explain it in the user's language (see i18n errors.api). */
+export type ApiErrorKind = 'auth' | 'rate' | 'plan' | 'network' | 'unreadable' | 'noKey' | 'other';
+
+export class ApiError extends Error {
+    readonly kind: ApiErrorKind;
+    readonly code?: number;
+    constructor(kind: ApiErrorKind, message: string, code?: number) {
+        super(message);
+        this.kind = kind;
+        this.code = code;
+    }
+}
+
+const kindFor = (code?: number, message = ''): ApiErrorKind => {
+    // Twelve Data answers symbols outside the user's plan (e.g. non-US exchanges on the free plan)
+    // with a 4xx whose message points to upgrading
+    if (/\b(plan|upgrad)/i.test(message)) return 'plan';
+    return code === 401 || code === 403 ? 'auth' : code === 429 ? 'rate' : 'other';
+};
+
+/**
+ * Fetch a Twelve Data endpoint. Throws an ApiError on network failures and API errors
+ * (Twelve Data reports errors as { status: 'error', code, message }).
+ */
+const request = async <T>(path: string): Promise<T> => {
+    let response: Response;
+    try {
+        response = await fetch(`${BASE_URL}${path}`);
+    } catch {
+        throw new ApiError('network', "Couldn't reach Twelve Data.");
+    }
+
+    const data = await response.json().catch(() => null);
+    if (!data) {
+        throw new ApiError('unreadable', 'Twelve Data sent a response that could not be read.');
+    }
+    if (data.status === 'error' || data.code) {
+        throw new ApiError(kindFor(data.code, data.message), data.message || 'Twelve Data returned an error.', data.code);
+    }
+    return data as T;
+};
+
+/**
+ * Check a key before saving it. Resolves when Twelve Data accepts it, throws otherwise.
+ */
+export const validateApiKey = async (key: string): Promise<void> => {
+    try {
+        await request(`/api_usage?apikey=${encodeURIComponent(key)}`);
+    } catch (error) {
+        // Only an auth failure (or no answer at all) proves nothing good; other API errors shouldn't block saving.
+        if (!(error instanceof ApiError) || (error.kind !== 'other' && error.kind !== 'plan')) throw error;
+    }
+};
+
 /**
  * Search for stock symbols
  */
 export const searchSymbol = async (query: string): Promise<SymbolSearchResult[]> => {
-    if (!query || query.length < 1) return [];
+    if (!query) return [];
 
-    try {
-        const response = await fetch(
-            `${BASE_URL}/symbol_search?symbol=${encodeURIComponent(query)}&outputsize=10`
-        );
+    const data = await request<{ data?: SymbolSearchResult[] }>(
+        `/symbol_search?symbol=${encodeURIComponent(query)}&outputsize=10`
+    );
+    return Array.isArray(data.data) ? rankListings(data.data) : [];
+};
 
-        const data = await response.json();
+// A listing is a ticker plus the exchange (MIC) it was picked on. Without the MIC, Twelve Data
+// assumes the US market, so "SAP" picked on XETRA would load the US listing and "MC" (LVMH, Paris)
+// a different company altogether.
+const micParam = (mic?: string) => (mic ? `&mic_code=${encodeURIComponent(mic)}` : '');
 
-        if (data.data && Array.isArray(data.data)) {
-            return data.data;
-        }
-
-        return [];
-    } catch (error) {
-        console.error('Symbol search error:', error);
-        return [];
-    }
+/** Storage form for a listing, e.g. "SAP:XETR"; a bare "AAPL" (older watchlists) still parses. */
+export const listingKey = (symbol: string, mic?: string | null) => (mic ? `${symbol}:${mic}` : symbol);
+export const parseListing = (key: string) => {
+    const [symbol, mic] = key.split(':');
+    return { symbol, mic: mic || undefined };
 };
 
 /**
  * Get real-time quote for a symbol
  */
-export const getQuote = async (symbol: string): Promise<StockQuote | null> => {
+export const getQuote = async (symbol: string, mic?: string): Promise<StockQuote | null> => {
     if (!apiKey) {
         console.warn('No API key set. Get one at https://twelvedata.com/register');
         return null;
     }
 
     try {
-        const response = await fetch(
-            `${BASE_URL}/quote?symbol=${encodeURIComponent(symbol)}&apikey=${apiKey}`
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- raw Twelve Data quote payload, fields parsed below
+        const data = await request<any>(
+            `/quote?symbol=${encodeURIComponent(symbol)}${micParam(mic)}&apikey=${encodeURIComponent(apiKey)}`
         );
-
-        const data = await response.json();
-
-        if (data.code) {
-            console.error('Quote API error:', data.message);
-            return null;
-        }
 
         return {
             symbol: data.symbol,
@@ -136,40 +185,33 @@ export const getQuote = async (symbol: string): Promise<StockQuote | null> => {
 export const getTimeSeries = async (
     symbol: string,
     interval: '1day' | '1week' | '1month' | '1min' | '5min' | '15min' | '30min' | '1h' = '1day',
-    outputsize: number = 365
-): Promise<TimeSeriesData[]> => {
+    // About 5 years of daily bars: one API call either way, and enough signals for meaningful track records.
+    outputsize: number = 1260,
+    mic?: string
+): Promise<{ values: TimeSeriesData[]; currency: string | null }> => {
     if (!apiKey) {
-        console.warn('No API key set. Get one at https://twelvedata.com/register');
-        return [];
+        throw new ApiError('noKey', 'No Twelve Data API key set.');
     }
 
-    try {
-        const response = await fetch(
-            `${BASE_URL}/time_series?symbol=${encodeURIComponent(symbol)}&interval=${interval}&outputsize=${outputsize}&apikey=${apiKey}`
-        );
+    const data = await request<TimeSeriesResponse>(
+        `/time_series?symbol=${encodeURIComponent(symbol)}${micParam(mic)}&interval=${interval}&outputsize=${outputsize}&apikey=${encodeURIComponent(apiKey)}`
+    );
 
-        const data: TimeSeriesResponse = await response.json();
+    const currency = data.meta?.currency || null;
+    if (!Array.isArray(data.values)) return { values: [], currency };
 
-        if (!data.values || !Array.isArray(data.values)) {
-            console.error('Time series API error:', data);
-            return [];
-        }
-
-        // Parse and reverse (API returns newest first)
-        return data.values
-            .map(item => ({
-                datetime: item.datetime,
-                open: parseFloat(item.open as unknown as string),
-                high: parseFloat(item.high as unknown as string),
-                low: parseFloat(item.low as unknown as string),
-                close: parseFloat(item.close as unknown as string),
-                volume: parseInt(item.volume as unknown as string),
-            }))
-            .reverse(); // Oldest first for charting
-    } catch (error) {
-        console.error('Time series fetch error:', error);
-        return [];
-    }
+    // Parse and reverse (API returns newest first)
+    const values = data.values
+        .map(item => ({
+            datetime: item.datetime,
+            open: parseFloat(item.open as unknown as string),
+            high: parseFloat(item.high as unknown as string),
+            low: parseFloat(item.low as unknown as string),
+            close: parseFloat(item.close as unknown as string),
+            volume: parseInt(item.volume as unknown as string),
+        }))
+        .reverse(); // Oldest first for charting
+    return { values, currency };
 };
 
 /**
